@@ -22,6 +22,7 @@
 
 import { core } from "../theme/coreTokens";
 import { appActionButtonClasses, appDetailsClasses, appDetailsHeaderClasses, findSP } from "./deckyUiInternals";
+import { currentPlayBarLayout } from "./coreGameView";
 
 export const CORE_PAGE_STYLE_ID = "romm-core-page-styles";
 /** The wrapper in place of Steam's overview panel: screen one's play bar, then screen two. */
@@ -66,6 +67,11 @@ export function corePageCss(): string {
   const playContainer = sel(appActionButtonClasses?.PlayButtonContainer);
   const bar = `var(--romm-gv-playbar, ${GAME_VIEW.playbar}px)`;
   const foot = `var(--romm-gv-footer, ${GAME_VIEW.footer}px)`;
+  const pb = currentPlayBarLayout();
+  const play = `${view} .romm-native-play, ${view} .romm-btn-play${playContainer ? `, ${view} ${playContainer}` : ""}`;
+  const playFocus = [".romm-native-play", ".romm-btn-play"]
+    .flatMap((c) => [`${view} ${c}.gpfocus`, `${view} ${c}:focus`, `${view} ${c}:focus-visible`])
+    .join(", ");
   const rules: string[] = [];
   if (inner) {
     const on = `${inner}:has(> ${view})`;
@@ -94,16 +100,17 @@ ${page} { position: relative; isolation: isolate; background-color: ${core.black
 ${page} > .romm-core-stars { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: -1; pointer-events: none; background-image: ${starfieldSvg()}; background-repeat: repeat; }
 html[data-core-ui] ${page}:not([data-core-ui-host="1"]) > .romm-core-stars { display: block; }
 ${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: 0 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: center; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
-${view} .romm-native-play, ${view} .romm-btn-play${playContainer ? `, ${view} ${playContainer}` : ""} { background: ${core.crimson} !important; color: ${core.white} !important; border-radius: 0 !important; }
-${view} .romm-native-play.gpfocus, ${view} .romm-native-play:focus, ${view} .romm-btn-play.gpfocus, ${view} .romm-btn-play:focus { box-shadow: 0 0 0 3px ${core.white} !important; outline: none !important; filter: none !important; }
-${view} .romm-core-playbar .romm-native-menu-btn { width: 48px !important; height: 48px !important; min-width: 48px !important; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: ${core.black} !important; color: ${core.steel} !important; border-radius: 0 !important; }
-${view} .romm-core-playbar .romm-native-menu-btn.gpfocus { background: ${core.gunmetal} !important; color: ${core.white} !important; outline: 2px solid ${core.crimson} !important; outline-offset: 0 !important; }
+${play} { background: ${core.crimson} !important; color: ${core.white} !important; border-radius: 0 !important; width: auto !important; min-width: ${pb.playMinWidth} !important; max-width: ${pb.playMaxWidth} !important; height: ${pb.playHeight} !important; box-shadow: none !important; outline: none !important; transition: transform 120ms ease-out; }
+${playFocus} { box-shadow: none !important; outline: none !important; filter: none !important; transform: translateY(-2px); }
+${view} .romm-core-playbar .romm-stat-line { flex: 0 1 auto; min-width: 0; margin: 0 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; color: ${core.hint}; }
+${view} .romm-core-playbar .romm-stat { display: inline-flex; align-items: center; gap: 6px; }
+${view} .romm-core-playbar .romm-core-icons { display: flex !important; align-items: center; gap: 8px; flex: 0 0 auto; ${pb.iconsAtEnd ? "margin-left: auto !important;" : ""} }
+${view} .romm-core-playbar .romm-native-menu-btn, ${view} .romm-core-playbar .core-favorite-btn { width: 48px !important; height: 48px !important; min-width: 48px !important; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: transparent !important; color: ${core.steel} !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important; transition: transform 120ms ease-out; }
+${view} .romm-core-playbar .romm-native-menu-btn.gpfocus, ${view} .romm-core-playbar .core-favorite-btn.gpfocus { background: ${core.gunmetal} !important; color: ${core.white} !important; outline: none !important; box-shadow: none !important; transform: translateY(-2px); }
 ${view} .romm-core-below { padding: 28px 2.8vw 0; }
-${view} .romm-core-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-${view} .romm-core-chip { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; background: ${core.gunmetal}; color: ${core.steel}; font-size: 16px; font-weight: 600; border-radius: ${FLOAT}; }
-${view} .romm-tab-bar { display: flex; gap: 32px; margin: 20px 0 16px; padding: 0 !important; background: transparent !important; border-bottom: 1px solid ${core.gunmetal} !important; }
+${view} .romm-tab-bar { display: flex; justify-content: center; align-items: center; gap: 2px; height: 58px; margin: 0 0 16px; padding: 0 !important; background: transparent !important; border-bottom: 1px solid ${core.gunmetal} !important; }
 ${view} .romm-tab-content { padding: 0 !important; background: transparent !important; }
-${view} .romm-tab { background: transparent !important; border: none !important; border-radius: 0 !important; padding: 12px 0 !important; min-width: 0 !important; width: auto !important; font-size: 18px !important; font-weight: 500 !important; color: ${core.hint} !important; box-shadow: inset 0 -3px 0 transparent; }
+${view} .romm-tab { background: transparent !important; border: none !important; border-radius: 0 !important; padding: 5px 16px !important; height: 34px !important; line-height: 24px !important; min-width: 0 !important; width: auto !important; font-size: 18px !important; font-weight: 500 !important; color: ${core.hint} !important; box-shadow: inset 0 -3px 0 transparent; }
 ${view} .romm-tab.romm-tab-active { color: ${core.white} !important; font-weight: 600 !important; box-shadow: inset 0 -3px 0 ${core.crimson}; }
 ${view} .romm-tab.gpfocus { background: ${core.gunmetal} !important; color: ${core.white} !important; outline: none !important; }
 ${view} .romm-core-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin-bottom: 24px; }
@@ -114,6 +121,7 @@ ${view} .romm-core-card-value { font-size: 28px; font-weight: 600; color: ${core
 ${view} .romm-core-card-note { font-size: 15px; color: ${core.hint}; margin-top: 8px; }
 ${view} .romm-core-status-chip { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; margin-top: 12px; font-size: 16px; font-weight: 600; border-radius: ${FLOAT}; }
 ${view} .romm-ext-card { background: ${core.gunmetal}; border-radius: ${FLOAT}; padding: 4px; }
+${view} .romm-core-hltb-info { width: min(440px, 100%); margin-top: 16px; }
 ${view} .romm-core-media img { max-width: 240px; border-radius: 4px; display: block; margin-bottom: 16px; }
 `);
   return rules.join("\n");

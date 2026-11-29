@@ -1,8 +1,7 @@
 /**
- * GameInfoTab — the Details pane of the RomM game detail panel: the
+ * GameInfoTab — the details pane of the ROM page's Game Info tab: the
  * descriptive rows about the game, and the ROM File section underneath. The
- * game's summary is the Overview's (`GameSummary`), and its cover the Media
- * tab's.
+ * game's summary is Activity's (`GameSummary`), and its cover is in Your stuff.
  *
  * Render only, from props — nothing here fetches. The panel streams state in as
  * its background reads land, so this pane is routinely open before the cover,
@@ -27,6 +26,8 @@ interface GameInfoTabProps {
   platformName: string;
   installed: boolean;
   installedRom: InstalledRom | null;
+  /** The emulator or core the game launches with; null hides the row (the BIOS pane names it then). */
+  emulatorLabel?: string | null;
 }
 
 /** Format a Unix timestamp (seconds) as a release date string (e.g. "15 Mar 2003") */
@@ -109,8 +110,12 @@ function gameInfoRows(props: GameInfoTabProps): ReactElement[] {
     rows.push(infoRow("platform", "Platform", props.platformName));
   }
 
+  if (props.emulatorLabel) {
+    rows.push(infoRow("emulator", "Emulator", props.emulatorLabel));
+  }
+
   // "No metadata available" fires only when NO descriptive row was added (name,
-  // region/languages, metadata, or platform) — a plain count of the rows above.
+  // region/languages, metadata, platform or emulator) — a plain count of the rows above.
   if (rows.length === 0) {
     rows.push(
       <div key="no-meta" className="romm-panel-muted">
@@ -146,6 +151,6 @@ export const GameInfoTab: FC<GameInfoTabProps> = (props) => (
   </div>
 );
 
-/** The game's description from RomM, at the top of the Overview. */
+/** The game's description from RomM, in the Activity tab under the cards. */
 export const GameSummary: FC<{ metadata: RomMetadata | null }> = ({ metadata }) =>
   metadata?.summary ? <div className="romm-panel-summary">{metadata.summary}</div> : null;

@@ -1,7 +1,7 @@
 /**
- * The game-detail panel's lazy SAVES slot load.
+ * The game-detail panel's lazy saves slot load.
  *
- * The slot list is fetched on the first activation of the SAVES tab and not
+ * The slot list is fetched on the first activation of the saves pane and not
  * again for the same ROM once it succeeds — `slotsLoadedRef` is that gate. A
  * fetch that fails, or is torn down mid-flight, reopens it so a reconnect or a
  * later activation retries. The gate is owned by the panel because a version
@@ -108,7 +108,7 @@ function releaseUnsettledRun(
   setState((prev) => (prev.slotsLoading ? { ...prev, slotsLoading: false } : prev));
 }
 
-/** Load the ROM's save slots once the SAVES tab is first shown. */
+/** Load the ROM's save slots once the Your stuff tab (which holds the saves) is first shown. */
 export function useSaveSlotsLoad(
   state: PanelState,
   slotsLoadedRef: MutableRefObject<boolean>,
@@ -121,7 +121,7 @@ export function useSaveSlotsLoad(
   const { activeTab, saveSyncEnabled, romId } = state;
 
   useEffect(() => {
-    if (activeTab !== "saves" || !saveSyncEnabled || !romId) return;
+    if (activeTab !== "stuff" || !saveSyncEnabled || !romId) return;
     if (slotsLoadedRef.current) return;
 
     // Known-offline fast path (#1345): the server slot fetch runs through the

@@ -1,7 +1,7 @@
 // The game page extension host: other plugins' tabs and Overview cards on the
 // ROM game page (`utils/gamePageExtensions.ts`), rendered by RomMGameInfoPanel.
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, act, fireEvent } from "@testing-library/react";
 import { createElement } from "react";
 import { RomMGameInfoPanel } from "./RomMGameInfoPanel";
@@ -75,30 +75,33 @@ function tabButton(container: HTMLElement, label: string): HTMLElement | undefin
 }
 
 describe("game page extensions on the ROM page", () => {
-  it("keeps today's page when nothing is registered", async () => {
+  it("shows Steam's four tabs when nothing is registered", async () => {
     const { container } = await mountPanel();
     expect(Array.from(container.querySelectorAll(".romm-tab")).map((b) => b.textContent)).toEqual([
-      "Overview",
-      "Media",
-      "Details",
+      "Activity",
+      "Your stuff",
+      "Community",
+      "Game Info",
     ]);
     expect(container.querySelector(".romm-ext-card")).toBeNull();
   });
 
-  it("adds a tab registered after the page rendered, after the built-in tabs, and opens it", async () => {
+  it("adds a tab registered after the page rendered, after Game Info whatever its order, and opens it", async () => {
     const { container, getByTestId } = await mountPanel();
     act(() => {
       registerGamePageExtension({
         id: "forge.mods",
         kind: "tab",
+        order: 25,
         label: (locale) => (locale ? "Mods" : "?"),
         render: (ctx) => createElement("div", { "data-testid": "forge-tab" }, `mods for ${ctx.romId}`),
       });
     });
     expect(Array.from(container.querySelectorAll(".romm-tab")).map((b) => b.textContent)).toEqual([
-      "Overview",
-      "Media",
-      "Details",
+      "Activity",
+      "Your stuff",
+      "Community",
+      "Game Info",
       "Mods",
     ]);
     fireEvent.click(tabButton(container, "Mods")!);
@@ -112,7 +115,7 @@ describe("game page extensions on the ROM page", () => {
     expect(tabButton(container, "Early")).toBeDefined();
   });
 
-  it("renders Overview cards on the Overview only, and a card can open its extension's tab", async () => {
+  it("renders Overview cards on Activity only, and a card can open its extension's tab", async () => {
     let seen: RomPageContext | null = null;
     registerGamePageExtension({ id: "forge.mods", kind: "tab", label: "Mods", render: () => "TAB BODY" });
     registerGamePageExtension({
@@ -171,7 +174,7 @@ describe("game page extensions on the ROM page", () => {
     expect(tabButton(container, "PSP")).toBeUndefined();
   });
 
-  it("falls back to the Overview when the open extension tab unregisters", async () => {
+  it("falls back to Activity when the open extension tab unregisters", async () => {
     let unregister: () => void = () => {};
     unregister = registerGamePageExtension({ id: "x", kind: "tab", label: "X", render: () => "X BODY" });
     const { container } = await mountPanel();
@@ -226,5 +229,59 @@ describe("game page extensions on the ROM page", () => {
     await flushAsync();
     expect(container.textContent).toContain("Melee (Japan) #2");
     expect(seen[seen.length - 1]).toBe(2);
+  });
+});
+
+describe("Eternal Core's parts on the ROM page", () => {
+  const CORE = Symbol.for("core.gameView");
+  const host = globalThis as unknown as Record<symbol, unknown>;
+
+  afterEach(() => {
+    delete host[CORE];
+  });
+
+  async function openGameInfo(container: HTMLElement) {
+    fireEvent.click(tabButton(container, "Game Info")!);
+    await flushAsync();
+  }
+
+  it("ends Game Info with Core's How long to beat card, handed this ROM", async () => {
+    const seen: unknown[] = [];
+    host[CORE] = {
+      version: 1,
+      HowLongToBeat: (props: unknown) => {
+        seen.push(props);
+        return createElement("div", { "data-testid": "core-hltb" }, "HLTB");
+      },
+    };
+    const { container, getByTestId } = await mountPanel();
+    expect(container.querySelector("[data-testid=core-hltb]")).toBeNull();
+    await openGameInfo(container);
+    expect(getByTestId("core-hltb").textContent).toBe("HLTB");
+    expect(seen[seen.length - 1]).toEqual({ appId, name: "Melee (USA)", rom: true, placement: "info" });
+  });
+
+  it("hides Core's card when it throws, logs it, and keeps Game Info", async () => {
+    host[CORE] = {
+      version: 1,
+      HowLongToBeat: () => {
+        throw new Error("hltb broke");
+      },
+    };
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = await mountPanel();
+    await openGameInfo(container);
+    spy.mockRestore();
+    expect(container.textContent).toContain("Melee (USA)");
+    expect(backend.logError).toHaveBeenCalledWith(
+      expect.stringContaining("Game page extension core.hltb.info failed to render and is hidden"),
+    );
+  });
+
+  it("draws no card without Core", async () => {
+    const { container } = await mountPanel();
+    await openGameInfo(container);
+    expect(container.querySelector(".romm-core-hltb-info")).toBeNull();
+    expect(container.textContent).toContain("Melee (USA)");
   });
 });

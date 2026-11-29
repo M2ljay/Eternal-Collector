@@ -1,12 +1,14 @@
 /**
- * The body of the game detail panel's active tab.
+ * The panes of the game detail panel's active tab that are built per render.
  *
- * Only the pane the user is looking at is created. That is load-bearing for
- * SAVES: `SavesTab` fetches on mount, so building it for a tab nobody opened
- * would fire those requests on every game page.
+ * Only the panes of the tab the user is looking at are created. That is
+ * load-bearing for the saves pane: `SavesTab` fetches on mount, so building it
+ * for a tab nobody opened would fire those requests on every game page.
  *
- * The Achievements and BIOS panes are not built here — the panel mounts them for
- * every ROM and they decide themselves whether to render.
+ * What each tab holds is listed in `docs/architecture/rom-game-page.md`. The
+ * Overview cards, the installed content, the achievements list, the BIOS pane
+ * and Core's How long to beat card are not built here: the panel places them,
+ * because they need the extension registry or are mounted for every ROM.
  */
 
 import type { ReactElement } from "react";
@@ -31,48 +33,55 @@ function announceSaveSyncChange(romId: number): void {
   );
 }
 
-/** Build the pane for the active tab, or null when the active tab builds none. */
-export function buildTabContent({ appId, binding, state }: TabContentContext): ReactElement | null {
+/** The Activity tab's pane built here: the game's description. */
+export function activityPane(state: PanelState): ReactElement {
+  return <GameSummary key="tab-summary" metadata={state.metadata} />;
+}
+
+/** The Game Info tab's details rows; the emulator row stands in for the BIOS pane's when the core needs no BIOS. */
+export function gameInfoPane(state: PanelState): ReactElement {
+  return (
+    <GameInfoTab
+      key="tab-details"
+      romName={state.romName}
+      regions={state.regions}
+      languages={state.languages}
+      metadata={state.metadata}
+      platformName={state.platformName}
+      installed={state.installed}
+      installedRom={state.installedRom}
+      emulatorLabel={state.biosStatus ? null : (state.coreInfo?.active_core_label ?? null)}
+    />
+  );
+}
+
+/** The Your stuff tab's media pane: the cover and the artwork picker. */
+export function mediaPane({ appId, binding, state }: TabContentContext): ReactElement {
+  return (
+    <RomMediaTab
+      key="tab-media"
+      appId={appId}
+      romId={binding.romId}
+      romName={state.romName}
+      coverBase64={state.coverBase64}
+    />
+  );
+}
+
+/** The Your stuff tab's saves pane: the slot setup, then the saves; null while save sync is off. */
+export function savesPane({ appId, binding, state }: TabContentContext): ReactElement | null {
   const romId = binding.romId;
 
-  if (state.activeTab === "info") return <GameSummary key="tab-info" metadata={state.metadata} />;
+  if (!state.saveSyncEnabled) return null;
 
-  if (state.activeTab === "details") {
-    return (
-      <GameInfoTab
-        key="tab-details"
-        romName={state.romName}
-        regions={state.regions}
-        languages={state.languages}
-        metadata={state.metadata}
-        platformName={state.platformName}
-        installed={state.installed}
-        installedRom={state.installedRom}
-      />
-    );
-  }
-
-  if (state.activeTab === "media") {
-    return (
-      <RomMediaTab
-        key="tab-media"
-        appId={appId}
-        romId={romId}
-        romName={state.romName}
-        coverBase64={state.coverBase64}
-      />
-    );
-  }
-
-  if (state.activeTab !== "saves") return null;
-
-  if (state.saveSyncEnabled && !state.slotConfirmed) {
+  if (!state.slotConfirmed) {
     return (
       <SlotSetupWizard
+        key="tab-slot-setup"
         romId={romId}
         onComplete={() => {
           // Bound for the same reason the slot switch below is: the wizard calls
-          // this after awaiting the confirm, and it is unkeyed too. `slotConfirmed`
+          // this after awaiting the confirm, and its key does not carry the ROM either. `slotConfirmed`
           // is the gate deciding which of the two panes this function builds, so a
           // stale `true` puts a saves tab in front of a version whose tracking is
           // not configured (#1754).
@@ -85,6 +94,7 @@ export function buildTabContent({ appId, binding, state }: TabContentContext): R
 
   return (
     <SavesTab
+      key="tab-saves"
       appId={appId}
       romId={romId}
       saveStatus={state.saveStatus}
@@ -95,8 +105,8 @@ export function buildTabContent({ appId, binding, state }: TabContentContext): R
       lastKnownSlots={state.lastKnownSlots}
       slotsLoading={state.slotsLoading}
       onSlotSwitched={(newSlot, newStatus) => {
-        // `SavesTab` calls this after awaiting the switch, and gets no React key
-        // of its own: it survives the version switch that re-points the panel to
+        // `SavesTab` calls this after awaiting the switch, and its React key does
+        // not carry the ROM: it survives the version switch that re-points the panel to
         // another rom_id under the same appId, still holding the callback it was
         // rendered with. Only the ROM this pane was built for separates that
         // answer from one about the version now showing (#1754).

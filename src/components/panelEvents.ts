@@ -25,6 +25,7 @@ import {
 import type { BiosStatus, CoreInfo, RomMetadata, SaveStatus, SyncConflict, DownloadCompleteEvent } from "../types";
 import type { RommDataChangedDetail } from "../types/events";
 import { detach } from "../utils/detach";
+import { romTabFor } from "../utils/coreGameView";
 import {
   bindRom,
   achievementsFromCache,
@@ -52,7 +53,7 @@ export interface PanelEventContext {
   /** The panel's own platform, so the broadcast `bios` handler can reject events
    *  for other platforms. bios events fan out to every mounted panel (#1082). */
   readonly platformSlugRef: MutableRefObject<string>;
-  /** Load-once gate for the lazy SAVES tab data — a version switch releases it. */
+  /** Load-once gate for the lazy saves pane data — a version switch releases it. */
   readonly slotsLoadedRef: MutableRefObject<boolean>;
   /** Orders two answers about the same ROM, which the rom binding admits — see
    *  `takeReadTicket`. Shared with the panel's loads and its slots lane, which
@@ -75,23 +76,15 @@ async function handleSaveSyncSettingsChange(
   if (!enabled) {
     // Switching save sync off is itself the newest word on it, so it takes the
     // sequence's next ticket: a status read an earlier event left in flight
-    // would otherwise land afterwards and put the SAVES tab back.
+    // would otherwise land afterwards and put the saves pane back.
     takeReadTicket(ctx.readSeqs, "saveStatus");
-    ctx.setState((prev) => ({
-      ...prev,
-      saveSyncEnabled: false,
-      // The SAVES tab's button is gated on the same flag, so switching it off
-      // under a user standing on that tab would take the button away and leave
-      // its pane below an unmarked strip. Send them back to the tab every ROM
-      // has — the move `handleVersionSwitched` makes for BIOS.
-      activeTab: prev.activeTab === "saves" ? "info" : prev.activeTab,
-    }));
+    ctx.setState((prev) => ({ ...prev, saveSyncEnabled: false }));
     return;
   }
   // Switching save sync ON is a fact about the setting, not an answer about this
   // rom, so it lands before the read and outside its fence. Carried along with
   // the status it would be lost whenever the read is overtaken or fails — and
-  // the SAVES tab, gated on this flag, would stay hidden with nothing left to
+  // the saves pane, gated on this flag, would stay hidden with nothing left to
   // re-issue it.
   ctx.setState((prev) => ({ ...prev, saveSyncEnabled: true }));
   const romId = ctx.romIdRef.current;
@@ -150,9 +143,9 @@ async function handleBiosChange(
   // to avoid a stale closure.
   if (!detail.platform_slug || detail.platform_slug !== ctx.platformSlugRef.current) return;
   // A rejected check and one that could not determine the requirement are
-  // both "we don't know" — writing either would drop the whole BIOS tab
+  // both "we don't know" — writing either would drop the whole BIOS pane
   // while the play row above keeps its level (#1693). Only an ANSWER moves
-  // the tab, in either direction.
+  // the pane, in either direction.
   const updated = await checkPlatformBios(detail.platform_slug).catch((): BiosStatus | null => null);
   if (ctx.cancelled() || !updated || updated.bios_status_unknown) return;
   const biosLevel = updated.needs_bios ? (updated.bios_level ?? null) : null;
@@ -236,13 +229,6 @@ async function handleVersionSwitched(
   const biosFields = biosFieldsFromCache(cached);
   const saveSyncEnabled = cached.save_sync_enabled ?? false;
   ctx.setState((prev) => {
-    const biosStatus = biosFields ? biosFields.biosStatus : prev.biosStatus;
-    // Both gated tabs can lose their button to this switch, and a user standing
-    // on one is then looking at a body with nothing marked in the strip above
-    // it. Asked as one question because the answer is the same either way and
-    // only one tab is active: back to the tab every version has.
-    const activeTabGone =
-      (prev.activeTab === "bios" && !biosStatus) || (prev.activeTab === "saves" && !saveSyncEnabled);
     return {
       ...prev,
       romId: newRomId,
@@ -270,7 +256,6 @@ async function handleVersionSwitched(
       lastKnownSlots: null,
       slotsLoading: false,
       ...biosFields,
-      activeTab: activeTabGone ? "info" : prev.activeTab,
     };
   });
   // Re-fetch slot configuration (slotConfirmed) + slots for the new rom_id,
@@ -295,7 +280,7 @@ async function handleVersionSwitched(
       // the cheaper side of the same trade.
       refreshBiosIfStale(cached, binding, ctx.readSeqs, getBiosStatus),
       refreshCoverArtInBackground(binding),
-      // The BIOS tab's "Active Core" row and its per-file core lines come
+      // The BIOS pane's "Active Core" row and its per-file core lines come
       // from the dedicated core-info path (#923), keyed on rom_id so a
       // per-game override follows the switch. A failed read keeps the
       // previous reading rather than blanking it.
@@ -408,7 +393,7 @@ export function wirePanelEvents(ctx: PanelEventContext): () => void {
   globalThis.addEventListener("romm_data_changed", onDataChanged);
 
   const onTabSwitch = (e: Event) => {
-    const tab = (e as CustomEvent).detail?.tab;
+    const tab = romTabFor((e as CustomEvent).detail?.tab);
     if (tab) ctx.setState((prev) => ({ ...prev, activeTab: tab }));
   };
   globalThis.addEventListener("romm_tab_switch", onTabSwitch);

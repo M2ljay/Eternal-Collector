@@ -2,8 +2,8 @@
  * RomMGameInfoPanel — the RomM panel injected below the PlaySection on game
  * detail pages.
  *
- * The shell around the Overview / Achievements / Saves / Media / Details / BIOS
- * panes: it owns
+ * The shell around the Activity / Your stuff / Community / Game Info tabs (a
+ * Steam game page's, in Steam's order and words) and the panes they hold: it owns
  * the panel's ROM identity, its event lane, the tab selection, and the
  * whole-panel replacements (version mismatch, corrupt-settings reset, pending
  * RetroDECK migration) that pre-empt all of them. It also hosts the tabs and
@@ -13,7 +13,7 @@
  *
  * The panel body itself takes no ROM-level actions — download, play, uninstall,
  * version and core selection live in the RomMPlaySection gear menu. The panes
- * below it are not all passive: the SAVES pane switches slots and rolls back
+ * below it are not all passive: the saves pane switches slots and rolls back
  * versions.
  *
  * CSS classes prefixed with `romm-panel-` are injected separately by styleInjector.
@@ -29,7 +29,7 @@ import { SaveSortWarning } from "./SaveSortWarning";
 import { bindRomInState, loadData, type PanelReadSeqs, type PanelState } from "./panelState";
 import { wirePanelEvents } from "./panelEvents";
 import { useSaveSlotsLoad } from "./panelSlotsLoad";
-import { buildTabContent } from "./panelTabContent";
+import { activityPane, gameInfoPane, mediaPane, savesPane } from "./panelTabContent";
 import { setMigrationStatus, useMigrationStatus } from "../utils/migrationStore";
 import { useSettingsResetState } from "../utils/settingsResetStore";
 import { setSaveSortMigrationStatus, useSaveSortMigrationState } from "../utils/saveSortMigrationStore";
@@ -48,7 +48,8 @@ import {
 import { ExtensionOverviewCards, ExtensionTabPane } from "./GamePageExtensions";
 import { GameContentSection } from "./GameContentSection";
 import { romOverviewCards } from "./RomOverviewCards";
-import { RomPageChips } from "./RomPageChips";
+import { CommunityPane, CoreHltbGameInfo } from "./CoreGameViewParts";
+import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
 import { scrollToScreenOne, scrollToScreenTwo } from "../utils/scrollHelpers";
 
@@ -81,7 +82,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     saveStatus: null,
     conflicts: [],
     error: false,
-    activeTab: "info",
+    activeTab: DEFAULT_ROM_TAB,
     raId: null,
     achievements: null,
     slotConfirmed: false,
@@ -99,7 +100,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   // handler can reject events for other platforms without a stale closure
   // (mirrors romIdRef). bios events fan out to every mounted panel (#1082).
   const platformSlugRef = useRef<string>("");
-  // Load-once gate for the lazy SAVES tab data; the rule it enforces is stated
+  // Load-once gate for the lazy saves pane data; the rule it enforces is stated
   // at `panelSlotsLoad.ts`. It lives here because a version switch resets it.
   const slotsLoadedRef = useRef(false);
   // Read sequences ordering two answers about the same ROM; the rule they
@@ -213,30 +214,29 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   const extensionTabs = visibleExtensions(extensions, "tab", ctx);
   const activeExtension = extensionTabs.find((e) => extensionTabKey(e.extension.id) === state.activeTab) ?? null;
   // An extension tab that unregistered or stopped being available leaves the
-  // user on the Overview, the tab every ROM has, instead of an empty body.
-  const activeTab = state.activeTab.startsWith("ext:") && !activeExtension ? "info" : state.activeTab;
+  // user on Activity, the first tab, instead of an empty body.
+  const activeTab = state.activeTab.startsWith("ext:") && !activeExtension ? DEFAULT_ROM_TAB : state.activeTab;
   const tabState = activeTab === state.activeTab ? state : { ...state, activeTab };
+  const openTab = (tabId: string) => {
+    const tab = romTabFor(tabId);
+    if (tab) setState((prev) => ({ ...prev, activeTab: tab }));
+  };
+  const paneCtx = { appId, binding: bindRomInState(romId, setState), state: tabState };
 
   const body = (
     <>
-      {corePage ? (
-        <RomPageChips key="chips" platformName={state.platformName} platformSlug={state.platformSlug} />
-      ) : null}
       {saveSortPending ? <SaveSortWarning key="save-sort-warning" /> : null}
       <PanelTabBar
         activeTab={activeTab}
-        hasAchievements={!!state.raId}
-        hasSaves={state.saveSyncEnabled}
-        hasBios={!!state.biosStatus}
         extensionTabs={extensionTabs.map((e) => ({
           id: extensionTabKey(e.extension.id),
           label: extensionLabel(e.extension, ctx.locale),
           order: e.extension.order ?? DEFAULT_EXTENSION_ORDER,
         }))}
-        onSelect={(tabId) => setState((prev) => ({ ...prev, activeTab: tabId }))}
+        onSelect={openTab}
       />
       <Focusable noFocusRing={true} className="romm-tab-content" style={{ paddingBottom: "48px" }}>
-        {activeTab === "info" ? (
+        {activeTab === "activity" ? (
           <ExtensionOverviewCards
             key="ext-cards"
             entries={extensions}
@@ -247,17 +247,21 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
               saveSyncEnabled: state.saveSyncEnabled,
               saveStatus: state.saveStatus,
               conflictCount: state.conflicts.length,
-              onOpenTab: (tabId) => setState((prev) => ({ ...prev, activeTab: tabId })),
+              onOpenTab: openTab,
             })}
           />
         ) : null}
+        {activeTab === "activity" ? activityPane(tabState) : null}
         {activeExtension ? <ExtensionTabPane key="ext-tab" entry={activeExtension} ctx={ctx} /> : null}
-        {buildTabContent({ appId, binding: bindRomInState(romId, setState), state: tabState })}
-        {activeTab === "info" && state.installed ? (
+        {activeTab === "stuff" ? savesPane(paneCtx) : null}
+        {activeTab === "stuff" && state.installed ? (
           <GameContentSection key={`content-${romId}`} romId={romId} romName={state.romName} />
         ) : null}
+        {activeTab === "stuff" ? mediaPane(paneCtx) : null}
+        {activeTab === "community" ? <CommunityPane key="tab-community" /> : null}
+        {activeTab === "gameinfo" ? gameInfoPane(tabState) : null}
         {/* Mounted for every ROM and rendering nothing until their tab is active.
-            For achievements that is load-bearing: the list is fetched by the tab
+            For achievements that is load-bearing: the list is fetched by the pane
             itself, and unmounting it on a tab switch would re-fetch (and re-spinner)
             on every visit. Its key is the ROM, so a version switch remounts it —
             which is how its per-rom state and load-once gate re-key. BiosTab needs
@@ -266,14 +270,17 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
           key={`achievements-${romId}`}
           romId={romId}
           raId={state.raId}
-          isActive={activeTab === "achievements"}
+          isActive={activeTab === "activity"}
         />
         <BiosTab
           biosStatus={state.biosStatus}
           biosLevel={state.biosLevel}
           coreInfo={state.coreInfo}
-          isActive={activeTab === "bios"}
+          isActive={activeTab === "gameinfo"}
         />
+        {activeTab === "gameinfo" ? (
+          <CoreHltbGameInfo key="core-hltb-info" appId={appId} romId={romId} name={state.romName} />
+        ) : null}
       </Focusable>
     </>
   );

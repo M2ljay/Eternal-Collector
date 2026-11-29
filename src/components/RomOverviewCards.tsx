@@ -1,6 +1,6 @@
 /**
- * The Overview tab's own cards on a ROM game page (Core design): RetroAchievements
- * and Save sync, each a button that opens its tab, placed by `order` among the
+ * The Activity tab's own cards on a ROM game page (Core design): RetroAchievements
+ * and Save sync, each a button that opens the pane it sums up, placed by `order` among the
  * cards other plugins register. Render only, from the panel's
  * state for the ROM it shows, so a version switch re-renders them with the
  * switched-to version's answers and nothing is read here.
@@ -76,7 +76,7 @@ export function romOverviewCards({
           <div className="romm-core-card-value">
             {achievements && achievements.total > 0 ? `${achievements.earned} / ${achievements.total}` : "\u2014"}
           </div>
-          <div className="romm-core-card-note">Open the list</div>
+          <div className="romm-core-card-note">All achievements below</div>
         </DialogButton>
       ),
     });
@@ -88,7 +88,7 @@ export function romOverviewCards({
       <DialogButton
         className="romm-core-card"
         onClick={() => {
-          if (saveSyncEnabled) onOpenTab("saves");
+          if (saveSyncEnabled) onOpenTab("stuff");
         }}
       >
         <div className="romm-core-card-title">Save sync</div>

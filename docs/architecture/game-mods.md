@@ -26,7 +26,7 @@ there, and installs, removes and switches on what the emulator needs. User-facin
 | Service | `services/game_mods/toggles.py`                     | Reading a toggle target's file(s) and producing the switched text, for all seven formats                |
 | UI      | `src/components/ModsButton.tsx`, `ModsModal.tsx`    | The button (native look + installed only) and the panel                                                 |
 | UI      | `src/components/ModBuiltinsSection.tsx`             | A built-in-toggle target's entries with On/Off switches, in the panel                                   |
-| UI      | `src/components/GameContentSection.tsx`             | The Overview's **Updates & DLC** row: installed content, and the panel opened on update and DLC targets |
+| UI      | `src/components/GameContentSection.tsx`             | Your stuff's **Updates & DLC** row: installed content, and the panel opened on update and DLC targets   |
 | UI      | `src/utils/gamePageExtensions.ts`                   | The game page registry (Forge bridge, below)                                                            |
 | UI      | `src/utils/collectorModsBridge.ts`                  | The mods bridge (Forge bridge, below)                                                                   |
 | UI      | `src/components/GamePageExtensions.tsx`             | Rendering registered tabs and cards, each in its own error boundary                                     |
@@ -155,7 +155,7 @@ still holds what was read (`changed` otherwise), and copies the existing file to
 ## Updates and DLC
 
 Game content — a title update or DLC for a game the user already has — is offered per emulator as `update` and `dlc`
-targets (`domain/game_content.py`), on the Mods panel and from the Overview's **Updates & DLC** row
+targets (`domain/game_content.py`), on the Mods panel and from Your stuff's **Updates & DLC** row
 (`GameContentSection`, controller-only, installed games only), which opens the panel filtered to those kinds. A base
 game is never touched, and anything an install replaces is backed up first.
 
@@ -279,12 +279,13 @@ type RomPageContext = {
   through `useSyncExternalStore` and re-renders on every change. Registering an id again replaces the earlier
   registration; an unregister removes only its own. An invalid extension is refused with a warning. `subscribe` lets an
   extension ask for a re-render (an update count changed); `isAvailable` and `label` are asked on every render.
-- **Tabs.** Overview is always first; The Collector's own tabs have orders 20 (Achievements), 30 (Saves), 34 (Media), 37
-  (Details) and 40 (BIOS), and an extension tab without `order` gets 100. Ties keep the built-in tab first, then
-  registration order. Labels are shown as the extension gives them (Title Case, like the built-in tabs); a tab between
-  Achievements and Saves, where the Core board puts Mods, takes an order from 21 to 29. An extension tab that
-  unregisters or stops being available while open leaves the page on the Overview.
-- **Overview cards** render on the Overview only, in one grid with The Collector's own cards, by `order`:
+- **Tabs.** The page's own tabs are a Steam game page's, always all four and always first: Activity, Your stuff,
+  Community, Game Info ([ROM Game Page](rom-game-page.md#tabs)). Extension tabs come after Game Info, ordered among
+  themselves by `order` (default 100), then by registration, so Forge's Mods is the fifth tab as on Steam's page
+  whatever order it registers with (Forge's `order: 25` from win.32 still works; it no longer places Mods between
+  built-in tabs). The tab key stays `ext:<id>` (`ext:forge.mods`). Labels are shown as the extension gives them (Title
+  Case). An extension tab that unregisters or stops being available while open leaves the page on Activity.
+- **Overview cards** render on Activity only, in one grid with The Collector's own cards, by `order`:
   RetroAchievements is 10 and Save sync 30, so a Mods card at 20 sits between them and a Club card at 40 after them.
   Each sits in a gunmetal tile with the float radius; a card's own control can call `ctx.openTab("forge.mods")` to open
   its tab.

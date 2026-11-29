@@ -7,6 +7,7 @@
  * is why the shape lives here rather than with either of them.
  */
 
+import { DEFAULT_ROM_TAB } from "../utils/coreGameView";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import {
   getCachedGameDetail,
@@ -52,7 +53,7 @@ export interface PanelState {
   biosLevel: "ok" | "partial" | "missing" | "unmanaged" | null;
   // Core info comes from the dedicated get_platform_core_info path (#923), not
   // from biosStatus — the two concerns are decoupled. It stays here rather than
-  // in the BIOS tab because it has to reach the render in the SAME update as
+  // in the BIOS pane because it has to reach the render in the SAME update as
   // biosStatus: two updates would briefly highlight the previous core and name
   // it in the "Active Core" row against the new core's requirements.
   coreInfo: CoreInfo | null;
@@ -77,7 +78,7 @@ export interface PanelState {
   // What the device kept from the last time the server answered about this
   // ROM's slots. Deliberately not folded into the three fields above: those
   // are live answers, and a snapshot's counts and timestamps are as old as the
-  // last contact (#1755). The SAVES tab shows it only while nothing live has
+  // last contact (#1755). The saves pane shows it only while nothing live has
   // landed, marked as history.
   lastKnownSlots: LastKnownSlots | null;
   slotsLoading: boolean;
@@ -173,7 +174,7 @@ export interface PanelReadSeqs {
   detail: number;
   /** `get_save_status`, behind both save-sync events. */
   saveStatus: number;
-  /** `get_save_slots`, from the slot refresh and the lazy SAVES-tab load. */
+  /** `get_save_slots`, from the slot refresh and the lazy saves-pane load. */
   slots: number;
   /** `is_save_tracking_configured`, from the slot refresh alone. */
   slotTracking: number;
@@ -255,7 +256,7 @@ function refreshMetadataInBackground(binding: RomBinding): Promise<void> {
  *  shape — or `null` when the payload carries no BIOS answer at all: a detail
  *  derived while the firmware cache was cold, which every BIOS download and
  *  delete makes it. The caller then leaves the shown status standing instead of
- *  hiding the BIOS tab on a non-answer (#1693).
+ *  hiding the BIOS pane on a non-answer (#1693).
  *
  *  `bios_level` is computed by the backend (`compute_bios_level`) and threaded
  *  straight through, never re-derived; it is null whenever there is no
@@ -273,7 +274,7 @@ export function biosFieldsFromCache(cached: BiosAnswer): Pick<PanelState, "biosS
  *
  *  Every fold of {@link biosFieldsFromCache} leaves the shown status standing on
  *  a non-answer (#1693), and nothing else re-reads it — so a panel opened while
- *  the firmware cache was cold showed the previous answer, or no BIOS tab at
+ *  the firmware cache was cold showed the previous answer, or no BIOS pane at
  *  all, until an unrelated event moved it (#1752). The backend marks exactly
  *  that payload's `bios` field stale, which is what turns "we don't know" into a
  *  read; a payload with no stale list at all is one nobody marked, so it is left
@@ -388,7 +389,7 @@ export function refreshPanelCoreInfo(binding: RomBinding): Promise<void> {
 /** Cache-first initial render. Resolves the cached game detail for this appId,
  *  pushes it into PanelState, and fires the background refresh tasks whose
  *  results are merged in later. */
-/** The RetroAchievements counts a cached detail carries, for the Overview card. */
+/** The RetroAchievements counts a cached detail carries, for the Activity card. */
 export function achievementsFromCache(cached: {
   achievement_summary?: { earned: number; total: number } | null;
 }): { earned: number; total: number } | null {
@@ -451,7 +452,7 @@ export async function loadData(
       saveStatus,
       conflicts,
       error: false,
-      activeTab: "info",
+      activeTab: DEFAULT_ROM_TAB,
       raId,
       achievements: achievementsFromCache(cached),
       slotConfirmed: false,

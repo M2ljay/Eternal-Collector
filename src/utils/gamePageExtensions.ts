@@ -24,9 +24,11 @@ export const GAME_PAGE_VERSION = 1;
 /** The extension id whose presence replaces The Collector's own Mods button. */
 export const FORGE_MODS_EXTENSION_ID = "forge.mods";
 
-/** Tab order of The Collector's own tabs. Overview (GAME INFO) is always first, whatever an extension asks for. */
-export const BUILTIN_TAB_ORDER = { info: 0, achievements: 20, saves: 30, media: 34, details: 37, bios: 40 } as const;
-/** Where an extension tab without an `order` goes: after every built-in tab. */
+/**
+ * The `order` an extension without one gets. Extension tabs always follow the
+ * page's own four tabs and are ordered among themselves; Overview cards are
+ * ordered among The Collector's own cards.
+ */
 export const DEFAULT_EXTENSION_ORDER = 100;
 
 export interface RomPageContext {

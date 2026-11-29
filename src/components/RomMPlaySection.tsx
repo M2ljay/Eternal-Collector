@@ -13,7 +13,7 @@
 import { useState, useEffect, useRef, FC, Fragment, type ReactElement } from "react";
 import { showToast } from "../utils/toast";
 import { ConfirmModal, Focusable, Menu, MenuItem, MenuSeparator, showContextMenu, showModal } from "@decky/ui";
-import { basicAppDetailsSectionStylerClasses, playSectionClasses } from "../utils/deckyUiInternals";
+import { basicAppDetailsSectionStylerClasses } from "../utils/deckyUiInternals";
 import { ensureNativeLookStyles, joinCls, nativeLook, NativeMenuButton, rc } from "../utils/nativeLook";
 import { CogIcon, ChipIcon, GamepadIcon, SaveSyncIcon, WarningIcon } from "./icons";
 import { CustomPlayButton } from "./CustomPlayButton";
@@ -24,6 +24,8 @@ import { VersionPicker } from "./VersionPicker";
 import { WarningCard } from "./WarningCard";
 import { SgdbGamePickerModalContent } from "./SgdbGamePickerModal";
 import { ensureCorePageStyles } from "../utils/corePageStyles";
+import { currentPlayBarLayout } from "../utils/coreGameView";
+import { CoreFavoriteStar } from "./CoreGameViewParts";
 import { applyArtwork, cancelArtworkApply } from "../utils/artwork";
 import { applyCaseArt } from "../utils/caseArt";
 import { CaseArtPickerModalContent } from "./CaseArtPickerModal";
@@ -484,21 +486,13 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
     };
   }, [appId]);
 
-  // Helper: create an info item with header and value (Steam's two-line pattern)
-  const infoItem = (key: string, header: string, value: string, extraClass?: string) =>
-    nativeLook() ? (
-      <div key={key} className={rc(`romm-info-item ${extraClass || ""}`.trim())}>
-        <div className={playSectionClasses?.GameStatRight}>
-          <div className={rc("romm-info-header")}>{header}</div>
-          <div className={rc("romm-info-value")}>{value}</div>
-        </div>
-      </div>
-    ) : (
-      <div key={key} className={rc(`romm-info-item ${extraClass || ""}`.trim())}>
-        <div className={rc("romm-info-header")}>{header}</div>
-        <div className={rc("romm-info-value")}>{value}</div>
-      </div>
-    );
+  // Helper: a Steam Deck row cell, header over value
+  const infoItem = (key: string, header: string, value: string) => (
+    <div key={key} className={rc("romm-info-item")}>
+      <div className={rc("romm-info-header")}>{header}</div>
+      <div className={rc("romm-info-value")}>{value}</div>
+    </div>
+  );
 
   // --- Gear button action handlers ---
 
@@ -847,12 +841,12 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   };
 
 
-  // The save sync button shows the Saves tab on screen two, or the Overview's Save
-  // sync card when save sync is off (the Saves tab exists only while it is on).
+  // The save sync button shows the saves in Your stuff on screen two, or
+  // Activity's Save sync card when save sync is off (no saves pane then).
   const openSaveSync = (e: Event) => {
-    if (detail.saveSyncEnabled) {
-      globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
-    }
+    globalThis.dispatchEvent(
+      new CustomEvent("romm_tab_switch", { detail: { tab: detail.saveSyncEnabled ? "stuff" : "activity" } }),
+    );
     const target = getEventTarget(e);
     if (target) scrollToScreenTwo(target);
   };
@@ -940,21 +934,31 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
     return null;
   }
 
-  // Build info items array
+  // The Steam Deck row: cells, label over value. The Core page (Windows) puts the
+  // same facts in one quiet line instead (`statLine`), as Core draws Steam's.
   const infoItems: ReactElement[] = [];
+  const statParts: ReactElement[] = [];
+  const native = nativeLook();
+  const quiet = (key: string, text: string, color?: string) => (
+    <span key={key} className="romm-stat" style={color ? { color } : undefined}>
+      {text}
+    </span>
+  );
 
   // Offline indicator (first — most prominent)
   if (connectionState === "offline") {
-    infoItems.push(
-      <div key="offline-indicator" className={rc("romm-info-item")}>
-        <div className={rc("romm-info-header")}>
-          <WarningIcon size={12} color={core.warning} />
-        </div>
-        <div className={rc("romm-info-value")} style={{ color: core.warning }}>
-          RomM offline
-        </div>
-      </div>,
-    );
+    if (native) statParts.push(quiet("offline-indicator", "RomM offline", core.warning));
+    else
+      infoItems.push(
+        <div key="offline-indicator" className={rc("romm-info-item")}>
+          <div className={rc("romm-info-header")}>
+            <WarningIcon size={12} color={core.warning} />
+          </div>
+          <div className={rc("romm-info-value")} style={{ color: core.warning }}>
+            RomM offline
+          </div>
+        </div>,
+      );
   }
 
   // Space Required (#1395) — the download footprint, shown only for an
@@ -964,61 +968,91 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   // first also keeps it clear of the romm-info-items nowrap + overflow:hidden
   // clip, which drops cells from the right edge.
   if (!detail.installed && detail.fsSizeBytes != null) {
-    infoItems.push(infoItem("space-required", "SPACE REQUIRED", formatBytes(detail.fsSizeBytes)));
+    const size = formatBytes(detail.fsSizeBytes);
+    if (native) statParts.push(quiet("space-required", `${size} required`));
+    else infoItems.push(infoItem("space-required", "SPACE REQUIRED", size));
   }
 
-  // Last Played and Playtime (Steam's own wording on the Core page)
-  if (playtimeInfo.lastPlayed) {
-    infoItems.push(infoItem("last-played", "LAST PLAYED", playtimeInfo.lastPlayed));
-  }
-
+  // Core 3.3.13's order on Steam's play bar: play time, last played, achievements.
   if (playtimeInfo.playtime) {
-    infoItems.push(infoItem("playtime", nativeLook() ? "PLAY TIME" : "PLAYTIME", playtimeInfo.playtime));
+    if (native) statParts.push(quiet("playtime", `${playtimeInfo.playtime} played`));
+  }
+  if (playtimeInfo.lastPlayed) {
+    if (native) statParts.push(quiet("last-played", `Last played ${playtimeInfo.lastPlayed}`));
+    else infoItems.push(infoItem("last-played", "LAST PLAYED", playtimeInfo.lastPlayed));
+  }
+  if (playtimeInfo.playtime && !native) {
+    infoItems.push(infoItem("playtime", "PLAYTIME", playtimeInfo.playtime));
   }
 
-  // The emulator the game launches with (Core page). The Steam Deck row shows the
-  // achievements count instead; the Core page has it on the Overview's card.
-  if (nativeLook() && detail.activeCoreLabel) {
-    infoItems.push(infoItem("emulator", "EMULATOR", detail.activeCoreLabel));
-  }
-  if (detail.raId && !nativeLook()) {
+  if (detail.raId) {
     const countLabel =
       detail.achievementTotal > 0 ? `${detail.achievementEarned}/${detail.achievementTotal}` : `${detail.achievementEarned}`;
-    infoItems.push(infoItem("achievements", "ACHIEVEMENTS", countLabel));
+    if (native) statParts.push(quiet("achievements", `${countLabel} achievements`));
+    else infoItems.push(infoItem("achievements", "ACHIEVEMENTS", countLabel));
+  }
+
+  // The emulator the game launches with: a ROM's counterpart of nothing on
+  // Steam's line, so it goes last.
+  if (native && detail.activeCoreLabel) {
+    statParts.push(quiet("emulator", detail.activeCoreLabel));
   }
 
   // Save Sync moved to dedicated tab — show legacy slot warning only
   if (detail.activeSlot == null && detail.saveSyncEnabled) {
-    infoItems.push(
-      <div key="legacy-slot-warning" className={rc("romm-info-item")}>
-        <div className={rc("romm-info-header")}>SAVE SYNC</div>
-        <div style={{ fontSize: "11px", color: core.warning, marginTop: "4px" }}>{"\u26A0 Legacy save slot"}</div>
-      </div>,
-    );
+    if (native) statParts.push(quiet("legacy-slot-warning", "\u26A0 Legacy save slot", core.warning));
+    else
+      infoItems.push(
+        <div key="legacy-slot-warning" className={rc("romm-info-item")}>
+          <div className={rc("romm-info-header")}>SAVE SYNC</div>
+          <div style={{ fontSize: "11px", color: core.warning, marginTop: "4px" }}>{"\u26A0 Legacy save slot"}</div>
+        </div>,
+      );
   }
 
   // BIOS warning (only when files are actually missing — "ok" and "unmanaged"
-  // are non-actionable here and live in the BIOS tab, not on the play section)
+  // are non-actionable here and live in the BIOS pane (Game Info), not on the play section)
   if (detail.biosNeeded && detail.biosStatus && detail.biosStatus !== "ok" && detail.biosStatus !== "unmanaged") {
     const biosColor = biosColorForLevel(detail.biosStatus);
-    infoItems.push(
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer-only shortcut into the BIOS tab, which the tab bar's DialogButton already reaches from the focus ring; a role/tabIndex here would add a gamepad focus stop to the play row.
-      <div
-        key="bios"
-        className={rc("romm-info-item")}
-        onClick={() => {
-          globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "bios" } }));
-        }}
-        style={{ cursor: "pointer" }}
-      >
-        <div className={rc("romm-info-header")}>BIOS</div>
-        <div className={rc("romm-info-value")} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+    const openBios = () => {
+      globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "bios" } }));
+    };
+    if (native)
+      statParts.push(
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer-only shortcut into the BIOS pane, which the tab bar's DialogButton already reaches from the focus ring; a role/tabIndex here would add a gamepad focus stop to the play row.
+        <span key="bios" className="romm-stat" onClick={openBios} style={{ cursor: "pointer" }}>
           <span className="romm-status-dot" style={{ backgroundColor: biosColor }} />
-          {detail.biosLabel}
-        </div>
-      </div>,
-    );
+          {`BIOS ${detail.biosLabel}`}
+        </span>,
+      );
+    else
+      infoItems.push(
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer-only shortcut into the BIOS pane, which the tab bar's DialogButton already reaches from the focus ring; a role/tabIndex here would add a gamepad focus stop to the play row.
+        <div key="bios" className={rc("romm-info-item")} onClick={openBios} style={{ cursor: "pointer" }}>
+          <div className={rc("romm-info-header")}>BIOS</div>
+          <div className={rc("romm-info-value")} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span className="romm-status-dot" style={{ backgroundColor: biosColor }} />
+            {detail.biosLabel}
+          </div>
+        </div>,
+      );
   }
+
+  const separator = currentPlayBarLayout().statSeparator;
+  const statLine = (
+    <div className="romm-stat-line" data-romm="true">
+      {statParts.flatMap((part, i) =>
+        i === 0
+          ? [part]
+          : [
+              <span key={`sep-${i}`} className="romm-stat-sep" aria-hidden="true">
+                {separator}
+              </span>,
+              part,
+            ],
+      )}
+    </div>
+  );
 
   if (nativeLook()) {
     ensureNativeLookStyles();
@@ -1050,12 +1084,11 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
         <DiscSelector appId={appId} />
         <ExeSelector appId={appId} />
         <VersionPicker appId={appId} />
-        <div className={playSectionClasses?.StatusAndStats}>
-          <div className={playSectionClasses?.StatusNameContainer}>
-            <div className={playSectionClasses?.GameStatsSection}>{infoItems}</div>
-          </div>
-        </div>
-        <Focusable className={basicAppDetailsSectionStylerClasses?.AppButtons} flow-children="row">
+        {statLine}
+        <Focusable
+          className={joinCls(basicAppDetailsSectionStylerClasses?.AppButtons, "romm-core-icons")}
+          flow-children="row"
+        >
           {detail.emulators.length > 1 ? (
             <NativeMenuButton key="core-btn" onClick={showCoreMenu} onFocus={scrollToTop} title="Emulator Core">
               <ChipIcon size={22} />
@@ -1080,6 +1113,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
           <NativeMenuButton onClick={showRomMMenu} onFocus={scrollToTop} title="Options">
             <CogIcon size={22} />
           </NativeMenuButton>
+          <CoreFavoriteStar appId={appId} romId={detail.romId ?? 0} />
         </Focusable>
       </Focusable>
     </Focusable>

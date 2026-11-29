@@ -456,6 +456,53 @@ describe("RomMPlaySection", () => {
     });
   });
 
+  describe("Core play bar (Windows)", () => {
+    const CORE = Symbol.for("core.gameView");
+    const host = globalThis as unknown as Record<symbol, unknown>;
+
+    beforeEach(() => {
+      vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Valve Steam");
+      // The @decky/ui test double renders Focusable as a plain div, so React
+      // warns once about Steam's gamepad props (onActivate, onMenuButton) on it.
+      vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      delete host[CORE];
+    });
+
+    it("puts the stats in one quiet line, play time first, as Core draws Steam's", async () => {
+      stubAppStore({ [testAppId]: { rt_last_time_played: 1234567890, minutes_playtime_forever: 90 } });
+      const { container } = render(<RomMPlaySection appId={testAppId} />);
+      await flushAsync();
+      const line = container.querySelector(".romm-stat-line");
+      expect(line?.textContent).toBe("1h 30m played \u00B7 Last played 2024-01-15");
+      expect(container.textContent).not.toContain("LAST PLAYED");
+      expect(container.textContent).not.toContain("PLAY TIME");
+    });
+
+    it("ends the icon group with Core's Favorite star when Core publishes it", async () => {
+      host[CORE] = {
+        version: 1,
+        FavoriteButton: ({ appId }: { appId: number }) =>
+          createElement("button", { className: "core-favorite-btn" }, `star ${appId}`),
+      };
+      stubAppStore({ [testAppId]: {} });
+      const { container } = render(<RomMPlaySection appId={testAppId} />);
+      await flushAsync();
+      const icons = container.querySelector(".romm-core-icons");
+      expect(icons?.lastElementChild?.textContent).toBe(`star ${testAppId}`);
+    });
+
+    it("has no star without Core", async () => {
+      stubAppStore({ [testAppId]: {} });
+      const { container } = render(<RomMPlaySection appId={testAppId} />);
+      await flushAsync();
+      expect(container.querySelector(".romm-core-icons")).not.toBeNull();
+      expect(container.querySelector(".core-favorite-btn")).toBeNull();
+    });
+  });
+
   // ------------------------------------------------------------------
   // C. loadCached flow
   // ------------------------------------------------------------------

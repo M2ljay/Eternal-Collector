@@ -475,14 +475,17 @@ Format: **invariant** — tier — enforced by.
   `src/utils/caseArt.test.ts`. A new cover read or write in `ArtworkService` that bypasses the seam is prompt-only
   ([Game case covers](docs/architecture/steam-non-steam-shortcuts.md#game-case-covers))
 - **Another plugin can never break the ROM game page or reach a path through The Collector: every registered game page
-  extension renders inside its own error boundary with the context of the ROM the panel shows at that render (a throwing
-  `isAvailable` counts as unavailable), and the mods bridge (`window.__eternalCollectorMods`) only wraps the game-mods
-  callables — a source is a Downloads entry name the bridge refuses if it holds a separator or a colon, a target an id,
-  an entry a listed name — with no callable of its own and no wrapper that throws** — test + prompt-only —
-  `src/components/GamePageExtensions.test.tsx` (throwing extension hidden and logged, version switch reaches the
-  context), `src/utils/gamePageExtensions.test.ts`, `src/utils/collectorModsBridge.test.ts` (callable mapping, paths
-  refused before the backend, rejections become `bridge_error`). A new render site for an extension outside
-  `src/components/GamePageExtensions.tsx`, or a new bridge method, is prompt-only
+  extension, and every component Core publishes that the page draws (`core.gameView`'s Favorite star and How long to
+  beat card, `components/CoreGameViewParts.tsx`), renders inside its own error boundary with the context of the ROM the
+  panel shows at that render (a throwing `isAvailable` counts as unavailable), and the mods bridge
+  (`window.__eternalCollectorMods`) only wraps the game-mods callables — a source is a Downloads entry name the bridge
+  refuses if it holds a separator or a colon, a target an id, an entry a listed name — with no callable of its own and
+  no wrapper that throws** — test + prompt-only — `src/components/GamePageExtensions.test.tsx` (throwing extension
+  hidden and logged, version switch reaches the context, Core's card hidden when it throws),
+  `src/components/CoreGameViewParts.test.tsx` (Core's star), `src/utils/gamePageExtensions.test.ts`,
+  `src/utils/collectorModsBridge.test.ts` (callable mapping, paths refused before the backend, rejections become
+  `bridge_error`). A new render site for an extension outside `src/components/GamePageExtensions.tsx` or for a Core
+  component outside `src/components/CoreGameViewParts.tsx`, or a new bridge method, is prompt-only
   ([Forge bridge](docs/architecture/game-mods.md#forge-bridge))
 - **The achievements bridge (`window.__eternalCollectorAchievements`) is read-only and leaks nothing: it wraps only the
   `get_recent_ra_unlocks` and `get_closest_ra_completions` reads plus the achievement-snapshot refresh the console page

@@ -28,11 +28,11 @@ Limits: notes up to 4,000 characters (refused whole, never cut), 100 goals per g
 
 A goal is ticked off from whichever of these sees the unlock first:
 
-1. **RomM's progress data** (no Web API key needed). The achievements tab already reads the game's list and the user's
-   earned achievements from RomM (`get_achievements`, `get_achievement_progress`). RomM reports an earned achievement by
-   its badge id; the list carries both the badge id and the achievement id, so the tab maps one to the other
-   (`src/utils/achievementJournal.ts`), shows goals ticked at once, and relays the unlocks the journal has not recorded
-   yet with `record_achievement_goal_unlocks`. That is how the QAM list learns about them without the Web API.
+1. **RomM's progress data** (no Web API key needed). The achievements list (Activity) already reads the game's list and
+   the user's earned achievements from RomM (`get_achievements`, `get_achievement_progress`). RomM reports an earned
+   achievement by its badge id; the list carries both the badge id and the achievement id, so the list maps one to the
+   other (`src/utils/achievementJournal.ts`), shows goals ticked at once, and relays the unlocks the journal has not
+   recorded yet with `record_achievement_goal_unlocks`. That is how the QAM list learns about them without the Web API.
 2. **The unlock timeline** (Web API). Every timeline fetch ticks off any pinned goal it contains.
 3. **Check goals** (Web API). `refresh_achievement_goals` asks `API_GetGameInfoAndUserProgress` for each game with an
    open goal, at most ten games per press, so one press never turns into a burst of requests. A refused key stops the
@@ -147,9 +147,10 @@ guide site.
 
 ## UI
 
-- **Achievements tab** (game page): a view bar — **All** (the list; A on a row opens Pin as goal / Remove goal / Open
-  guide on RetroAchievements, and pinned rows carry a crimson GOAL chip), **Goals** (done/total, ticked rows in green)
-  and **Notes** (edited in a modal with Steam's on-screen keyboard). The journal loads even when RomM is offline.
+- **Achievements list** (game page, Activity tab): a view bar — **All** (the list; A on a row opens Pin as goal / Remove
+  goal / Open guide on RetroAchievements, and pinned rows carry a crimson GOAL chip), **Goals** (done/total, ticked rows
+  in green) and **Notes** (edited in a modal with Steam's on-screen keyboard). The journal loads even when RomM is
+  offline.
 - **QAM main page**: up to three open goals and a button to the **Achievements** page, plus an Achievements entry in the
   navigation buttons. The section reads only the local journal.
 - **QAM Achievements page**: every goal (open first), **Check goals on RetroAchievements**, and the unlock timeline with

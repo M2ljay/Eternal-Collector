@@ -193,6 +193,18 @@ function activeTabLabel(): string | null | undefined {
   return document.querySelector(".romm-tab-active")?.textContent;
 }
 
+/** Whether the BIOS pane is on the page: it lives in Game Info, so open that tab first. */
+async function biosShown(): Promise<boolean> {
+  if (activeTabLabel() !== "Game Info") await pressTab("Game Info");
+  return document.body.textContent.includes("Active Core");
+}
+
+/** Whether save sync reads as on: Activity's Save sync card says what it opens only then. */
+async function saveSyncShown(): Promise<boolean> {
+  if (activeTabLabel() !== "Activity") await pressTab("Activity");
+  return document.body.textContent.includes("Slots, versions and conflicts");
+}
+
 /** A read the test answers by hand, so it can still be open while the next event
  *  runs — which is what lets one read be made to land after another, or a
  *  request be left open for a later caller to join. */
@@ -658,7 +670,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container, queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       // Initially installed → ROM File section visible
       expect(queryByText("ROM File")).not.toBeNull();
       // Dispatch uninstall — installed flips to false → ROM File hidden
@@ -693,7 +705,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(queryByText("ROM File")).not.toBeNull();
       await act(async () => {
         globalThis.dispatchEvent(
@@ -738,7 +750,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       // Not installed at mount → ROM File section hidden.
       expect(queryByText("ROM File")).toBeNull();
       // Download finishes for this rom → installed flips true + installedRom
@@ -785,7 +797,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container, queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
 
       expect(queryByText("ROM File")).not.toBeNull();
       expect(queryByText("Puppeteer.pkg")).not.toBeNull();
@@ -813,7 +825,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container, queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
 
       expect(queryByText("test.sfc")).not.toBeNull();
       expect(container.textContent).not.toContain("The files are on disk");
@@ -975,9 +987,9 @@ describe("RomMGameInfoPanel", () => {
         metadata: makeMetadata(),
         stale_fields: [],
       });
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).toContain("Saves");
+      expect(await saveSyncShown()).toBe(true);
       vi.mocked(backend.getSaveStatus).mockClear();
       await act(async () => {
         globalThis.dispatchEvent(
@@ -989,13 +1001,13 @@ describe("RomMGameInfoPanel", () => {
       });
       expect(vi.mocked(backend.getSaveStatus)).not.toHaveBeenCalled();
       // SAVES tab now hidden in the rendered tab bar.
-      expect(container.textContent).not.toContain("Saves");
+      expect(await saveSyncShown()).toBe(false);
     });
 
     // #1748 — the tab strip asks whether save sync is still on, the pane below
     // it only asks which tab is active. Switching the setting off under an open
     // SAVES tab is where the two disagree.
-    it("save_sync_settings enabled=false while the SAVES tab is open → falls back to the info tab (#1748)", async () => {
+    it("save_sync_settings enabled=false while the saves pane is open → the pane goes, Your stuff stays open (#1748)", async () => {
       // configured=true so the open tab is SavesTab itself, not the setup wizard.
       vi.mocked(backend.isSaveTrackingConfigured).mockResolvedValue({
         configured: true,
@@ -1026,11 +1038,12 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
 
-      // The button went with the setting; the pane must go with the button,
-      // leaving the tab every ROM has, marked active.
-      expect(container.textContent).not.toContain("Saves");
+      // The pane goes with the setting; its tab holds the media for every ROM,
+      // so the user stays where they are.
       expect(queryByTestId("saves-tab")).toBeNull();
-      expect(activeTabLabel()).toBe("Overview");
+      expect(activeTabLabel()).toBe("Your stuff");
+      expect(container.textContent).toContain("Choose artwork");
+      expect(await saveSyncShown()).toBe(false);
     });
 
     it("save_sync_settings enabled=false leaves a user standing on another tab where they are", async () => {
@@ -1054,8 +1067,9 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
 
-      expect(container.textContent).not.toContain("Saves");
       expect(container.textContent).toContain("1/2 files ready");
+      expect(activeTabLabel()).toBe("Game Info");
+      expect(await saveSyncShown()).toBe(false);
     });
 
     it("save_sync_settings enabled=true with getSaveStatus rejection → falls back to null updatedStatus (non-vacuous .catch)", async () => {
@@ -1066,7 +1080,7 @@ describe("RomMGameInfoPanel", () => {
         configured: true,
         active_slot: "main",
       });
-      const { container } = await mountWithRomId(55);
+      await mountWithRomId(55);
       vi.mocked(backend.getSaveStatus).mockRejectedValue(new Error("net"));
       capturedSavesTab.length = 0;
       await act(async () => {
@@ -1084,7 +1098,7 @@ describe("RomMGameInfoPanel", () => {
       // Fallback observable: saveSyncEnabled stays true (SAVES tab still
       // rendered) AND saveStatus is set to the null fallback. Switch to
       // saves tab to capture SavesTab props.
-      expect(container.textContent).toContain("Saves");
+      expect(await saveSyncShown()).toBe(true);
       await act(async () => {
         globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
         await Promise.resolve();
@@ -1300,7 +1314,7 @@ describe("RomMGameInfoPanel", () => {
         local_count: 2,
         all_downloaded: true,
       });
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
         globalThis.dispatchEvent(
@@ -1312,7 +1326,7 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
       // BIOS tab now visible (biosStatus non-null).
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
     });
 
     it("bios: threads bios_level from the callable result into the rendered status-dot color (#461)", async () => {
@@ -1375,9 +1389,9 @@ describe("RomMGameInfoPanel", () => {
       // whole BIOS tab while the play row above correctly kept its level, so the
       // panel mounts WITH a requirement and it has to survive.
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(biosNeedingDetail());
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
       vi.mocked(backend.checkPlatformBios).mockRejectedValue(new Error("net"));
       await act(async () => {
         globalThis.dispatchEvent(
@@ -1391,7 +1405,7 @@ describe("RomMGameInfoPanel", () => {
       // The outer try/catch did not fire — the inline .catch swallowed the
       // rejection and wrote nothing, so the BIOS tab is still there.
       expect(vi.mocked(backend.debugLog)).not.toHaveBeenCalledWith(expect.stringContaining("onDataChanged error"));
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
     });
 
     it("bios: a check that could not determine the requirement keeps the tab (#1693)", async () => {
@@ -1399,9 +1413,9 @@ describe("RomMGameInfoPanel", () => {
       // firmware fetch failed — and says so with the flag. Same absent
       // requirement on the wire as the clear below; only the flag separates them.
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(biosNeedingDetail());
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
       vi.mocked(backend.checkPlatformBios).mockResolvedValue({ needs_bios: false, bios_status_unknown: true });
       await act(async () => {
         globalThis.dispatchEvent(
@@ -1412,7 +1426,7 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
         await Promise.resolve();
       });
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
     });
 
     it("bios: a real 'needs none' answer still clears the tab", async () => {
@@ -1420,9 +1434,9 @@ describe("RomMGameInfoPanel", () => {
       // away, which is what makes the flag above load-bearing rather than a
       // blanket "never clear".
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(biosNeedingDetail());
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
       vi.mocked(backend.checkPlatformBios).mockResolvedValue({ needs_bios: false });
       await act(async () => {
         globalThis.dispatchEvent(
@@ -1433,7 +1447,7 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
         await Promise.resolve();
       });
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
     });
 
     it("bios: cross-platform event (#1082) → ignored; no fetch, foreign BIOS list never bleeds in", async () => {
@@ -1451,7 +1465,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
 
       // The psx event would, if applied, repaint this panel with a needs_bios
       // psx status (surfacing the BIOS tab + a psx-specific marker). Make the
@@ -1484,7 +1498,7 @@ describe("RomMGameInfoPanel", () => {
       // Guard returns BEFORE the fetch — checkPlatformBios("psx") never runs.
       expect(vi.mocked(backend.checkPlatformBios)).not.toHaveBeenCalled();
       // BIOS tab stayed hidden; the psx marker never bled into this gba panel.
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
       expect(container.innerHTML).not.toContain("PSX_BLEED_MARKER.bin");
     });
 
@@ -1499,9 +1513,9 @@ describe("RomMGameInfoPanel", () => {
         metadata: makeMetadata(),
         stale_fields: [],
       });
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
 
       vi.mocked(backend.checkPlatformBios).mockClear();
       vi.mocked(backend.checkPlatformBios).mockResolvedValue({
@@ -1522,7 +1536,7 @@ describe("RomMGameInfoPanel", () => {
 
       // Own-platform event flows through: fetch fired and BIOS tab surfaced.
       expect(vi.mocked(backend.checkPlatformBios)).toHaveBeenCalledWith("gba");
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
     });
 
     it("core_changed: invalidates cache + re-fetches getCachedGameDetail and updates biosStatus state", async () => {
@@ -1540,7 +1554,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
       vi.mocked(cachedStore.invalidateCachedGameDetail).mockClear();
       vi.mocked(cachedStore.getCachedGameDetail).mockClear();
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
@@ -1591,7 +1605,7 @@ describe("RomMGameInfoPanel", () => {
       // biosStatus now non-null → BIOS tab visible. Removing the
       // handler's `setState((prev) => ({ ..., biosStatus }))` line
       // makes this assertion fail.
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
       // Switch to the BIOS tab and assert the new active core label (from the
       // dedicated core-info path) reached the rendered Emulator column.
       await act(async () => {
@@ -1606,9 +1620,9 @@ describe("RomMGameInfoPanel", () => {
       // a detail derived while it is cold carries no BIOS answer. Reading that
       // as "needs none" hid the tab until something else refreshed it.
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(biosNeedingDetail());
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
 
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(
         biosNeedingDetail({ bios_status: null, bios_level: null, bios_status_unknown: true }),
@@ -1623,15 +1637,15 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
 
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
     });
 
     it("core_changed: an answered detail without a requirement clears the tab", async () => {
       // The counterpart: the new core genuinely needs no BIOS, so the tab goes.
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(biosNeedingDetail());
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
 
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(
         biosNeedingDetail({ bios_status: null, bios_level: null }),
@@ -1646,7 +1660,7 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
 
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
     });
 
     it("core_changed: cache returns found=false → no state mutation", async () => {
@@ -1687,7 +1701,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const view = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(view.container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
       // Second resolve: found=false. The handler's early-return means
       // biosStatus is NOT touched.
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValueOnce({
@@ -1707,7 +1721,7 @@ describe("RomMGameInfoPanel", () => {
       // … and biosStatus is unchanged from the initial value (BIOS tab
       // still visible and the INITIAL_CORE label still reaches the BIOS
       // section after a tab switch).
-      expect(view.container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
       await act(async () => {
         globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "bios" } }));
         await Promise.resolve();
@@ -1878,7 +1892,7 @@ describe("RomMGameInfoPanel", () => {
   // ------------------------------------------------------------------
 
   describe("tab switching + visibility", () => {
-    it("default activeTab is 'info' — the Overview's cards render, the Details rows do not", async () => {
+    it("opens on Activity — its cards render, the Game Info rows do not", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
@@ -1888,12 +1902,12 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(activeTabLabel()).toBe("Overview");
+      expect(activeTabLabel()).toBe("Activity");
       expect(container.textContent).toContain("Save sync");
       expect(container.textContent).not.toContain("Super Nintendo");
     });
 
-    it("ACHIEVEMENTS tab is hidden when raId is null", async () => {
+    it("the RetroAchievements card is hidden when raId is null", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
@@ -1906,7 +1920,7 @@ describe("RomMGameInfoPanel", () => {
       expect(container.textContent).not.toContain("Achievements");
     });
 
-    it("ACHIEVEMENTS tab is visible when raId is set", async () => {
+    it("the RetroAchievements card is shown when raId is set", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
@@ -1919,7 +1933,7 @@ describe("RomMGameInfoPanel", () => {
       expect(container.textContent).toContain("Achievements");
     });
 
-    it("BIOS tab is visible only when biosStatus is non-null", async () => {
+    it("the BIOS pane is in Game Info when biosStatus is non-null", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
@@ -1933,13 +1947,12 @@ describe("RomMGameInfoPanel", () => {
         metadata: makeMetadata(),
         stale_fields: [],
       });
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      // Tab bar label (uppercase).
-      expect(container.innerHTML).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
     });
 
-    it("SAVES tab visible only when save_sync_enabled=true", async () => {
+    it("save sync reads as off when save_sync_enabled=false", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
@@ -1947,9 +1960,9 @@ describe("RomMGameInfoPanel", () => {
         metadata: makeMetadata(),
         stale_fields: [],
       });
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).not.toContain("Saves");
+      expect(await saveSyncShown()).toBe(false);
     });
 
     it("achievements tab activation triggers lazy-load (getAchievements + getAchievementProgress)", async () => {
@@ -2252,9 +2265,9 @@ describe("RomMGameInfoPanel", () => {
         stale_fields: [],
       });
       vi.mocked(backend.getAchievements).mockRejectedValue(new Error("net"));
+      vi.mocked(backend.debugLog).mockClear();
       render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      vi.mocked(backend.debugLog).mockClear();
       await act(async () => {
         globalThis.dispatchEvent(
           new CustomEvent("romm_tab_switch", {
@@ -2572,6 +2585,10 @@ describe("RomMGameInfoPanel", () => {
         stale_fields: [],
       });
       vi.mocked(backend.isSaveTrackingConfigured).mockResolvedValue({ configured: true, active_slot: "main" });
+      // Activity, the first tab, holds the achievements list: its load starts on
+      // mount and stays in flight; leaving the tab tears it down.
+      vi.mocked(backend.getAchievements).mockReturnValue(new Promise(() => {}));
+      vi.mocked(backend.getAchievementProgress).mockReturnValue(new Promise(() => {}));
       render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
 
@@ -2588,10 +2605,8 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
 
-      // Switch to achievements → the slot load is torn down (still pending) and a
-      // newer achievements load starts (gen N+1). Hold its calls in flight too.
-      vi.mocked(backend.getAchievements).mockReturnValue(new Promise(() => {}));
-      vi.mocked(backend.getAchievementProgress).mockReturnValue(new Promise(() => {}));
+      // Back to the achievements → the slot load is torn down (still pending) and a
+      // newer achievements load starts (gen N+1), held in flight too.
       await act(async () => {
         globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "achievements" } }));
         await Promise.resolve();
@@ -3079,22 +3094,22 @@ describe("RomMGameInfoPanel", () => {
 
   describe("formatReleaseDate (rendered via Game Info)", () => {
     it("renders 'D MMM YYYY' when first_release_date > 0", async () => {
-      // 2003-01-01 00:00:00 UTC = 1041379200 → date.getDate() / getMonth() use
-      // local time; just assert the year + month-name format is applied
-      // (the day may vary by TZ).
+      // 2003-06-27 00:00:00 UTC = 1056672000 → date.getDate() / getMonth() use
+      // local time, so the day may be the 26th or 27th by TZ; mid-year keeps the
+      // month and year the same in every zone.
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
-        metadata: makeMetadata({ first_release_date: 1041379200 }),
+        metadata: makeMetadata({ first_release_date: 1056672000 }),
         stale_fields: [],
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("Release Date");
       // Format: "D MMM YYYY" — assert the month abbreviation + year reach
       // the DOM. (Day depends on TZ; "2003" pins the year.)
-      expect(container.textContent).toMatch(/\d+\s(Jan|Dec)\s2003/);
+      expect(container.textContent).toMatch(/\d+\sJun\s2003/);
     });
 
     it("skips Release Date row when first_release_date is null or 0", async () => {
@@ -3271,9 +3286,9 @@ describe("RomMGameInfoPanel", () => {
         metadata: makeMetadata(),
         stale_fields: [],
       });
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
     });
 
     it("biosStatusFromCache drives BIOS tab; active core comes from the dedicated path (#923)", async () => {
@@ -3356,7 +3371,7 @@ describe("RomMGameInfoPanel", () => {
       // Keyed on rom_id — `get_bios_status` resolves the per-game active core
       // (#945), which is what the requirement is computed against.
       expect(vi.mocked(backend.getBiosStatus)).toHaveBeenCalledWith(60);
-      expect(container.textContent).toContain("BIOS");
+      expect(await biosShown()).toBe(true);
       await openBiosTab();
       expect(container.textContent).toContain("1/3 files ready");
     });
@@ -3410,10 +3425,10 @@ describe("RomMGameInfoPanel", () => {
       // reporting no requirement takes the tab away (#1690).
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(staleDetail(biosAnswer(1)));
       vi.mocked(backend.getBiosStatus).mockResolvedValue({ bios_status: null, bios_level: null });
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
 
-      expect(container.textContent).not.toContain("BIOS");
+      expect(await biosShown()).toBe(false);
     });
 
     it("re-reads after a core change whose detail could not answer", async () => {
@@ -3597,7 +3612,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("No metadata available");
     });
 
@@ -3618,7 +3633,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("No metadata available");
     });
 
@@ -3633,7 +3648,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("Chrono Trigger");
     });
 
@@ -3647,7 +3662,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("Super Nintendo");
     });
 
@@ -3660,7 +3675,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("87%");
     });
 
@@ -3676,7 +3691,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Media");
+      await pressTab("Your stuff");
       expect(container.innerHTML).toContain("data:image/png;base64,AAAA");
     });
 
@@ -3760,7 +3775,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("Region");
       expect(container.textContent).toContain("USA/Europe");
       expect(container.textContent).toContain("Languages");
@@ -3794,7 +3809,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("Game (USA)");
 
       // After the switch the cache resolves the new active version, and the
@@ -3824,7 +3839,7 @@ describe("RomMGameInfoPanel", () => {
       // new cover reached the DOM (dropping refreshCoverArtInBackground in the
       // version_switched handler makes this fail).
       expect(vi.mocked(backend.getArtworkBase64)).toHaveBeenCalledWith(2);
-      await pressTab("Media");
+      await pressTab("Your stuff");
       expect(container.innerHTML).toContain("data:image/png;base64,JAPANCOVER");
     });
 
@@ -3839,7 +3854,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
 
       vi.mocked(cachedStore.getCachedGameDetail).mockClear();
       await act(async () => {
@@ -4121,7 +4136,7 @@ describe("RomMGameInfoPanel", () => {
         vi.mocked(backend.getInstalledRom).mockResolvedValue(installedRomFor(2, "Game (Japan).sfc"));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        await pressTab("Details");
+        await pressTab("Game Info");
         expect(container.textContent).not.toContain("ROM File");
 
         await switchToRom2(true);
@@ -4143,7 +4158,7 @@ describe("RomMGameInfoPanel", () => {
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailFor(1, true));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        await pressTab("Details");
+        await pressTab("Game Info");
         expect(container.textContent).not.toContain("nothing here is a format");
 
         await switchToRom2(true);
@@ -4177,7 +4192,7 @@ describe("RomMGameInfoPanel", () => {
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailFor(1, true));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        await pressTab("Details");
+        await pressTab("Game Info");
         expect(container.textContent).toContain("Game (USA).sfc");
 
         await switchToRom2(true);
@@ -4239,31 +4254,29 @@ describe("RomMGameInfoPanel", () => {
         await flushAsync();
       };
 
-      it("leaves the SAVES tab for the info tab when the switched-to detail says save sync is off", async () => {
-        const { container, queryByTestId } = await mountOnSavesTab();
+      it("drops the saves pane and keeps Your stuff open when the switched-to detail says save sync is off", async () => {
+        const { queryByTestId } = await mountOnSavesTab();
 
         await switchToRom2();
 
-        expect(container.textContent).not.toContain("Saves");
         expect(queryByTestId("saves-tab")).toBeNull();
-        expect(activeTabLabel()).toBe("Overview");
+        expect(activeTabLabel()).toBe("Your stuff");
+        expect(await saveSyncShown()).toBe(false);
       });
 
-      it("lands on the info tab when the switch clears the BIOS answer as well", async () => {
-        // Both gated tabs lose their button at once. The user is on SAVES, so
-        // that is the dead end that has to be caught — a fallback that answers
-        // for BIOS first would leave them there.
-        const { container, queryByTestId } = await mountOnSavesTab({
+      it("keeps Your stuff open when the switch clears the BIOS answer as well", async () => {
+        // Both per-rom panes go at once; neither may move the user off the tab
+        // they are on, which holds the media for every version.
+        const { queryByTestId } = await mountOnSavesTab({
           bios_status: { platform_slug: "snes", server_count: 2, local_count: 1, all_downloaded: false },
           bios_level: "partial",
         });
-        expect(container.textContent).toContain("BIOS");
 
         await switchToRom2();
 
-        expect(container.textContent).not.toContain("BIOS");
         expect(queryByTestId("saves-tab")).toBeNull();
-        expect(activeTabLabel()).toBe("Overview");
+        expect(activeTabLabel()).toBe("Your stuff");
+        expect(await biosShown()).toBe(false);
       });
     });
 
@@ -4318,9 +4331,9 @@ describe("RomMGameInfoPanel", () => {
 
       it("clears the requirement when the switched-to version's core needs none", async () => {
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailNeedingBios(1, 1));
-        const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+        render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        expect(container.textContent).toContain("BIOS");
+        expect(await biosShown()).toBe(true);
 
         // The new active version's core needs no BIOS — the cached detail
         // carries no bios_status at all.
@@ -4333,7 +4346,7 @@ describe("RomMGameInfoPanel", () => {
         });
         await switchVersion();
 
-        expect(container.textContent).not.toContain("BIOS");
+        expect(await biosShown()).toBe(false);
       });
 
       it("leaves the shown level standing when the switched-to detail carries no BIOS answer (#1693)", async () => {
@@ -4359,7 +4372,7 @@ describe("RomMGameInfoPanel", () => {
         expect(container.textContent).toContain("1/3 files ready");
       });
 
-      it("leaves the BIOS tab for the info tab when the requirement is cleared under it", async () => {
+      it("drops the BIOS pane and keeps Game Info open when the requirement is cleared under it", async () => {
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailNeedingBios(1, 1));
         vi.mocked(backend.getPlatformCoreInfo).mockResolvedValue(coreInfoFor("Snes9x", "snes9x_libretro.so"));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
@@ -4376,11 +4389,11 @@ describe("RomMGameInfoPanel", () => {
         });
         await switchVersion();
 
-        // The tab the user was standing on is gated on the requirement, so
-        // clearing it removes the button. Without the fallback `activeTab` stays
-        // "bios", the body resolves to null, and no tab in the strip is marked.
-        expect(container.textContent).not.toContain("Snes9x");
-        expect(activeTabLabel()).toBe("Overview");
+        // The BIOS pane goes with the requirement; Game Info stays, and its own
+        // Emulator row names the core the pane named before.
+        expect(container.textContent).not.toContain("Active Core");
+        expect(container.textContent).toContain("Emulator");
+        expect(activeTabLabel()).toBe("Game Info");
       });
 
       it("re-keys the level and the active core to the new active version", async () => {
@@ -4530,7 +4543,7 @@ describe("RomMGameInfoPanel", () => {
         await flushAsync();
 
         await switchToRom2();
-        await pressTab("Media");
+        await pressTab("Your stuff");
         expect(container.innerHTML).toContain("base64,JAPANCOVER");
 
         await act(async () => {
@@ -4706,7 +4719,7 @@ describe("RomMGameInfoPanel", () => {
         const saveStatus = holdReadFor<backend.SaveStatusResult>(1, emptySaveStatus(2));
         vi.mocked(backend.getSaveStatus).mockImplementation(saveStatus.impl);
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailFor(1, { save_sync_enabled: false }));
-        const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+        render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
 
         // Save sync is switched on globally while rom 1 is showing — the handler
@@ -4727,7 +4740,7 @@ describe("RomMGameInfoPanel", () => {
 
         // The switched-to version has save sync off, so its tab bar carries no
         // SAVES tab — the refused write is what keeps it that way.
-        expect(container.textContent).not.toContain("Saves");
+        expect(await saveSyncShown()).toBe(false);
       });
 
       it("does not fold a save-sync read issued for the previous version", async () => {
@@ -5029,7 +5042,7 @@ describe("RomMGameInfoPanel", () => {
       );
       await dispatchDataChanged({ type: "version_switched", app_id: testAppId, rom_id: 3 });
       await flushAsync();
-      await pressTab("Details");
+      await pressTab("Game Info");
       expect(container.textContent).toContain("Game (Europe)");
 
       await act(async () => {
@@ -5140,7 +5153,7 @@ describe("RomMGameInfoPanel", () => {
 
     it("does not let a status read issued before save sync was switched off put the tab back", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailFor(1, "Game", { save_sync_enabled: false }));
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
 
       const enableRead = heldRead<backend.SaveStatusResult>();
@@ -5153,14 +5166,14 @@ describe("RomMGameInfoPanel", () => {
       });
       await flushAsync();
 
-      expect(container.textContent).not.toContain("Saves");
+      expect(await saveSyncShown()).toBe(false);
     });
 
     it("shows the SAVES tab after save sync is switched on even when the status read is overtaken", async () => {
       // The fence orders the status ANSWER. The setting is not an answer, and
       // nothing re-issues it — swallowing it here hides the tab until remount.
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailFor(1, "Game", { save_sync_enabled: false }));
-      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
 
       const enableRead = heldRead<backend.SaveStatusResult>();
@@ -5176,7 +5189,7 @@ describe("RomMGameInfoPanel", () => {
       });
       await flushAsync();
 
-      expect(container.textContent).toContain("Saves");
+      expect(await saveSyncShown()).toBe(true);
     });
 
     it("keeps the newest slot list when the lazy SAVES load's answer lands last", async () => {

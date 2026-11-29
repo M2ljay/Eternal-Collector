@@ -9,7 +9,8 @@ Loader for Windows (Playhub), launching games through EmuDeck for Windows instea
   through EmuDeck's PowerShell launcher scripts, which run a `git pull` and EmuDeck Cloud Sync on every launch), and
   brings Big Picture back to the front when the emulator exits. Each launch is logged to `bin\rom-launcher.log`.
 - **Game page.** A ROM's page is laid out like a Steam game page under Core: the first screen is the art, the logo and a
-  see-through play bar; the chips, tabs and Overview cards are one scroll down. See
+  see-through play bar; the tabs (Steam's: Activity, Your stuff, Community, Game Info, then Mods) and the cards are one
+  scroll down. See
   [The Core design](managing-games.md#the-core-design-windows).
 - **Quitting a game.** Quit with Steam's **Exit Game**. The launcher is the process Steam starts and watches, and it
   stays up exactly as long as the emulator does — including anything the emulator starts on its own — so Steam shows the
@@ -218,7 +219,7 @@ Cheats_ setting, which the panel offers to turn on.
 
 ### Updates and DLC
 
-An installed game's Overview tab has an **Updates & DLC** section listing each update and DLC entry with what is
+An installed game's **Your stuff** tab has an **Updates & DLC** section listing each update and DLC entry with what is
 installed; **Manage** (or **Details**, for an entry that is only listed) opens the Mods panel on just the update and DLC
 entries. The base game is never changed, and anything an install replaces goes to the backup folder first.
 
@@ -255,8 +256,8 @@ is not offered — change the setting in the emulator instead.
 
 ### With Forge
 
-When the Forge plugin is installed, a ROM's game page gets a **Mods** tab beside Overview, Achievements, Saves, Media,
-Details and BIOS, and a Mods card among the Overview's cards (how many mods are active, any updates waiting, and a way
+When the Forge plugin is installed, a ROM's game page gets a **Mods** tab after Activity, Your stuff, Community and
+Game Info, and a Mods card among Activity's cards (how many mods are active, any updates waiting, and a way
 into the tab). Forge finds and downloads mods; The Collector still does every install, into the folders in the table
 above, with the same preview, backups and **Turn On** setting, and every switch of a code, cheat or patch. The
 puzzle-piece Mods button is hidden while Forge's tab is there; remove or disable Forge and the button comes back.

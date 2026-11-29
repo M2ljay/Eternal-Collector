@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { showModal } from "@decky/ui";
-import { RomPageChips } from "./RomPageChips";
 import { BUILTIN_CARD_ORDER, romOverviewCards, saveSyncChip, type RomOverviewCardsProps } from "./RomOverviewCards";
 import { ExtensionOverviewCards } from "./GamePageExtensions";
 import { RomMediaTab } from "./RomMediaTab";
 import { SaveSyncIcon } from "./icons";
-import { consoleFamily, core, familyTones } from "../theme/coreTokens";
+import { consoleFamily, core } from "../theme/coreTokens";
 import { corePageCss, starfieldSvg, CORE_PAGE_CLASS, GAME_VIEW, GAME_VIEW_CLASS } from "../utils/corePageStyles";
 import type { SaveStatus } from "../types";
 
@@ -33,23 +32,6 @@ describe("consoleFamily", () => {
     ["", "retro"],
   ])("%s is %s", (slug, family) => {
     expect(consoleFamily(slug)).toBe(family);
-  });
-});
-
-describe("RomPageChips", () => {
-  it("shows the platform chip in its family tone, and no The Collector chip", () => {
-    const { container } = render(<RomPageChips platformName="Super Nintendo" platformSlug="snes" />);
-    const chip = container.querySelector<HTMLElement>(".romm-core-chip-tone")!;
-    expect(chip.textContent).toBe("Super Nintendo");
-    expect(chip.dataset.coreFamily).toBe("nintendo");
-    expect(chip.style.background.toLowerCase()).toBe(familyTones.nintendo.toLowerCase());
-    expect(chip.style.color.toLowerCase()).toBe(core.black.toLowerCase());
-    expect(container.textContent).not.toContain("The Collector");
-  });
-
-  it("draws nothing until the platform is known", () => {
-    const { container } = render(<RomPageChips platformName="" platformSlug="" />);
-    expect(container).toBeEmptyDOMElement();
   });
 });
 
@@ -111,7 +93,7 @@ describe("Overview cards", () => {
     fireEvent.click(getByText("RetroAchievements"));
     expect(onOpenTab).toHaveBeenCalledWith("achievements");
     fireEvent.click(getByText("Save sync"));
-    expect(onOpenTab).toHaveBeenLastCalledWith("saves");
+    expect(onOpenTab).toHaveBeenLastCalledWith("stuff");
   });
 
   it("does not open a Saves tab that save sync being off has removed", () => {
@@ -209,9 +191,31 @@ describe("corePageCss", () => {
       ".romm-core-playbar { height: calc(var(--romm-gv-playbar, 80px) + var(--romm-gv-footer, 40px))",
     );
     expect(css).toMatch(/\.romm-core-playbar \{[^}]*background: transparent !important/);
+  });
+
+  it("draws Core's play bar: compact crimson Play that lifts, plain icons at the far end, no chip", () => {
+    const css = corePageCss();
+    expect(css).toMatch(/\.romm-native-play,[^{]*\{[^}]*min-width: 140px !important; max-width: 170px !important;/);
     expect(css).toMatch(
-      /\.romm-native-menu-btn \{ width: 48px !important; height: 48px !important;[^}]*background: #000000/,
+      /\.romm-native-play\.gpfocus[^{]*\{ box-shadow: none !important; outline: none !important;[^}]*translateY\(-2px\)/,
     );
+    expect(css).not.toContain("0 0 0 3px");
+    expect(css).toMatch(/\.romm-native-menu-btn, [^{]*\.core-favorite-btn \{[^}]*background: transparent !important/);
+    expect(css).toMatch(/\.romm-core-icons \{[^}]*margin-left: auto !important/);
+    expect(css).toMatch(/\.romm-stat-line \{[^}]*white-space: nowrap;[^}]*color: #9AA4AE/i);
+    expect(css).not.toContain("romm-core-chip");
+  });
+
+  it("takes the play bar's measures from Core when it publishes them", () => {
+    const host = globalThis as unknown as Record<symbol, unknown>;
+    host[Symbol.for("core.gameView")] = { version: 1, playBar: { playMinWidth: "150px", iconsAtEnd: false } };
+    try {
+      const css = corePageCss();
+      expect(css).toContain("min-width: 150px !important; max-width: 170px !important;");
+      expect(css).not.toMatch(/\.romm-core-icons \{[^}]*margin-left: auto/);
+    } finally {
+      delete host[Symbol.for("core.gameView")];
+    }
   });
 
   it("uses square focus and the float radius only for floating cards", () => {

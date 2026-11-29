@@ -788,9 +788,9 @@ Before save sync can operate for a game, the user must choose which slot to trac
 
 ### Where the check happens
 
-- **Game detail page (SAVES tab):** shows wizard instead of save list when `slot_confirmed=false`
-- **Play button:** checks before launch. If not configured and server has saves, redirects to SAVES tab. If no server
-  saves, auto-configures with default.
+- **Game detail page (saves pane, Your stuff):** shows wizard instead of save list when `slot_confirmed=false`
+- **Play button:** checks before launch. If not configured and server has saves, redirects to the saves pane (Your
+  stuff). If no server saves, auto-configures with default.
 
 ## Save File Discovery
 
@@ -1045,8 +1045,8 @@ All paths below are relative to `<saves_path>` from `retrodeck.json`.
 
 ## Slot Deletion
 
-Users can delete save slots from the game detail SAVES tab. Deletion removes the slot from local state and bulk-deletes
-all server saves in the slot.
+Users can delete save slots from the game detail saves pane (Your stuff). Deletion removes the slot from local state and
+bulk-deletes all server saves in the slot.
 
 ### How it works
 
@@ -1193,8 +1193,9 @@ content is opaque bytes — so writing to anything else would leave the save inv
 
 The shared helper is `_local_save_target(server_save, rom_name)` in `py_modules/services/saves/_helpers.py` (wrapping
 `domain.save_path.compute_local_save_target`). It requires a non-None `rom_name`; there is no fallback to server-derived
-names. If a ROM is not installed (`RomInfoService.get_rom_save_info` returns `None`) the saves tab shows no entry for it
-and sync is a no-op for that ROM — by design, rather than guessing a path that may or may not match what RetroArch uses.
+names. If a ROM is not installed (`RomInfoService.get_rom_save_info` returns `None`) the saves pane shows no entry for
+it and sync is a no-op for that ROM — by design, rather than guessing a path that may or may not match what RetroArch
+uses.
 
 This matches the convention used by the official RomM clients [Argosy](https://github.com/rommapp/argosy-launcher) and
 [Grout](https://github.com/rommapp/grout).
@@ -1206,8 +1207,8 @@ path.
 
 ## Version Switch Flow (rollback)
 
-Users can switch the active save to a chosen older version via the Previous Versions dropdown in the SAVES tab. The flow
-is more involved than a simple download because it must:
+Users can switch the active save to a chosen older version via the Previous Versions dropdown in the saves pane (Your
+stuff). The flow is more involved than a simple download because it must:
 
 1. Capture any local changes server-side first (otherwise the destructive overwrite would lose them).
 2. Make the chosen save authoritative cross-device — other devices that already have the latest save tracked must end up
@@ -1228,7 +1229,7 @@ suppresses version history + rollback** for them:
 - `get_save_status` carries `multi_file: bool`, `component_files: list[str]` (the N filenames, sorted), and
   `rollback_supported: bool`. Detection counts the distinct canonical target filenames the active slot resolves to
   (across the matrix outcomes); more than one ⇒ multi-file.
-- The SAVES tab replaces the Previous-Versions dropdown for a multi-file slot with a read-only **"Files in this save
+- The saves pane replaces the Previous-Versions dropdown for a multi-file slot with a read-only **"Files in this save
   (N)"** component list plus a short note that per-version rollback isn't available yet.
 - `list_file_versions` short-circuits to `{"status": "multi_file_unsupported", "versions": []}` and
   `rollback_to_version` refuses with `{"status": "unsupported"}` before any preflight or destructive I/O. Both backstops
@@ -1510,7 +1511,7 @@ User-initiated from the "Sync All Saves Now" button in Save Sync settings.
 
 ### Get save status (read-only)
 
-Triggered by the game-detail panel and SAVES tab via `getSaveStatus(romId)`. Runs `_get_save_status_io` — a read-only
+Triggered by the game-detail panel and saves pane via `getSaveStatus(romId)`. Runs `_get_save_status_io` — a read-only
 counterpart of `do_sync_rom_saves` that returns the same `compute_sync_action` decisions but performs no upload/download
 I/O. The only mutation it allows is recording `last_sync_hash` for `Skip(adopt_baseline=True)` rows so future drift
 detection works.
@@ -1801,7 +1802,7 @@ for the physical column names and constraints.
 | `saves.<id>.active_slot`                            | string                  | Which RomM slot this game syncs to (e.g. `"default"`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `saves.<id>.slot_confirmed`                         | boolean                 | Whether user has explicitly chosen their slot (see "Slot Setup Wizard")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `saves.<id>.last_synced_core`                       | string / null           | RetroArch core used at last sync (for core change detection, e.g. `"mgba_libretro"`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `saves.<id>.own_upload_ids`                         | array of integer        | Save ids this device originally POSTed. Drives the `uploaded_by_us` indicator on the SAVES tab.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `saves.<id>.own_upload_ids`                         | array of integer        | Save ids this device originally POSTed. Drives the `uploaded_by_us` indicator in the saves pane.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `saves.<id>.slots`                                  | object                  | Merged slot listing (read-model cache): per slot, its `source` / `count` / latest `updated_at`. A failed `get_save_slots` hands this back beside its empty `slots` in its own `last_known` field (`slots` / `active_slot`), but only once `slot_confirmed` is set — the QAM renders it as the state at the last contact. It carries no timestamp: nothing records when the listing was last refreshed, and `last_sync_check_at` moves independently of it (#1755).                                                                                       |
 | `saves.<id>.last_sync_check_at`                     | ISO-8601 string / null  | Timestamp of the most recent `do_sync_rom_saves` run for this rom (regardless of whether files transferred).                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `saves.<id>.files`                                  | object                  | Per-file sync state, keyed by filename (e.g. `"game.srm"`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -1825,7 +1826,7 @@ The save-sync feature toggles (`save_sync_enabled`, `sync_before_launch`, `sync_
 `save_sync_enabled` is the master feature toggle — when it is off, the universal launch gate
 (`LaunchGateService.evaluate`) skips the save-status round-trip, and `get_save_status` itself returns an empty
 `conflicts` array, so no consumer (the launch gate, the play button, the `save_status_updated` push that `index.tsx`
-forwards) surfaces a conflict the user has no UI to resolve — the SAVES tab where one would resolve it is hidden while
+forwards) surfaces a conflict the user has no UI to resolve — the saves pane where one would resolve it is hidden while
 disabled. A stale server-side conflict (e.g. another device moved the save) therefore can't render a game unplayable.
 `sync_before_launch` / `sync_after_exit` gate the automatic pre-launch / post-exit syncs; `default_slot` is the slot new
 games adopt (`"autosave"`, matching the official RomM clients Argosy and Grout); `autocleanup_limit` caps retained save

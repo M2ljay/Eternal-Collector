@@ -415,9 +415,9 @@ mod backup first.
 The **Core page** is a ROM's game page drawn in the Core design on Windows (`.romm-game-view`,
 `utils/corePageStyles.ts`), laid out like Steam's own game page under Core. **Screen one** is the hero art filling the
 view, the locked logo and the transparent play bar; **screen two**, one scroll down, is the Core page proper
-(`.romm-core-page`, the Starfield host Core UI knows): black, with the platform chip in its **family tone**
-(PlayStation, Nintendo, Sega, Xbox, or retro for the rest), the tabs and the Overview's cards. The page moves a whole
-screen at a time. Its stars are Core UI's: shown only while Core UI is on.
+(`.romm-core-page`, the Starfield host Core UI knows): black, with a Steam game page's tabs (**Activity**, **Your
+stuff**, **Community**, **Game Info**, then extension tabs such as Forge's **Mods**) and Activity's cards. The page
+moves a whole screen at a time. Its stars are Core UI's: shown only while Core UI is on.
 
 ### Game page extension / mods bridge
 

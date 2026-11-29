@@ -36,13 +36,13 @@ so on — each version has its **own** saves, on RomM and on disk. Automatic syn
 
 That means an inactive version's local saves simply wait: if you switch away from a downloaded version whose saves were
 never uploaded, those saves stay on disk untouched and resume syncing the moment you switch back to that version. The
-plugin warns you before you leave such a version and shows a reminder banner on the **Saves** tab so the saves aren't
-forgotten (see [Managing Games → Versions](managing-games.md#versions)). Nothing is lost — the saves just don't sync
-while their version is inactive.
+plugin warns you before you leave such a version and shows a reminder banner on the saves pane (**Your stuff**) so the
+saves aren't forgotten (see [Managing Games → Versions](managing-games.md#versions)). Nothing is lost — the saves just
+don't sync while their version is inactive.
 
 The reminder never tells you to switch back to a retained version that the current version-list check positively
 confirmed is [no longer available on RomM](managing-games.md#the-switch-version-control). Such a row may still keep its
-local files and saves, but it cannot be selected; the Saves tab skips it and continues looking for drift on later live
+local files and saves, but it cannot be selected; the saves pane skips it and continues looking for drift on later live
 inactive versions.
 
 ## Important: Use Your Own RomM Account
@@ -139,7 +139,7 @@ is backed up that time; the savestates go up after the next session that changes
     In RomM's web player, a game that has any savestate on the server opens its pre-play screen on the **States** tab
     with no save selected. Choosing **Save & Quit** from there creates a save in no slot, which this plugin (and the
     other slot-based clients) do not see. Backing up a game's savestates makes this happen for that game. If you play
-    in the web player, select your save on the **Saves** tab before you start.
+    in the web player, select your save in the saves pane (**Your stuff**) before you start.
 
 ## Resolving Conflicts
 
@@ -166,9 +166,9 @@ conflicts" list on the settings page.
 
 ## Copying a Save to Another Slot
 
-On the SAVES tab, most save rows carry a **Copy to slot…** button — the active slot's current save, its Previous
-Versions, and the saves listed under any other slot (including the read-only legacy web-player bucket). Tap it to copy
-that save into another slot:
+In the saves pane (Your stuff), most save rows carry a **Copy to slot…** button — the active slot's current save, its
+Previous Versions, and the saves listed under any other slot (including the read-only legacy web-player bucket). Tap it
+to copy that save into another slot:
 
 - Pick an existing slot, or type a name to create a new one.
 - The **copy is not a move** — the original save stays where it is. Delete it from the RomM web app later if you want it
@@ -228,7 +228,7 @@ If the RomM server is unreachable when a sync is attempted:
   outcome — typically pushing your changes once the server is reachable again.
 - No save data is ever lost due to a failed sync.
 
-The slot list comes from the server, so while RomM is unreachable the SAVES tab has no confirmed slot to show — and it
+The slot list comes from the server, so while RomM is unreachable the saves pane has no confirmed slot to show — and it
 names none rather than guessing. Your locally tracked save files are still listed, just not filed under a slot panel,
 and the offline banner at the top of the tab explains why slot switching is unavailable. The slots, and the active one
 among them, reappear as soon as the server is reachable again.
