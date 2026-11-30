@@ -94,6 +94,7 @@ class _SyncStatsReading:
     last_sync: str | None
     last_attempt: dict[str, str] | None
     rom_count: int
+    platform_count: int
     resumable_games: int
     has_completion_stamp: bool
 
@@ -870,8 +871,6 @@ class SyncReporter:
         return {"success": True, "message": "Next sync will fully re-fetch and re-apply"}
 
     def get_sync_stats(self):
-        enabled_platforms = self._settings.get("enabled_platforms", {})
-        enabled_platform_count = sum(1 for v in enabled_platforms.values() if v)
         enabled_collections = self._settings.get("enabled_collections", {})
         if isinstance(enabled_collections, dict):
             enabled_collection_count = sum(
@@ -883,7 +882,7 @@ class SyncReporter:
         return {
             "last_sync": stats.last_sync,
             "last_attempt": stats.last_attempt,
-            "platforms": enabled_platform_count,
+            "platforms": stats.platform_count,
             "collections": enabled_collection_count,
             "roms": stats.rom_count,
             "total_shortcuts": stats.rom_count,
@@ -897,7 +896,8 @@ class SyncReporter:
         ``last_sync`` is the ``finished_at`` of the latest completed ``SyncRun``;
         ``last_attempt`` surfaces the newest cancelled/interrupted/paused/errored run when
         it is newer than that (see :meth:`_last_attempt`); the ROM count is the
-        bound-shortcut count in ``roms``.
+        bound-shortcut count in ``roms`` and the platform count the platforms
+        those shortcuts belong to (not every platform RomM knows).
 
         The last two are what makes the panel's "Resume Sync" offer honest, and
         they are two facts rather than one because this plugin keeps **two** kinds
@@ -929,11 +929,13 @@ class SyncReporter:
             completed = uow.sync_runs.get_latest_completed()
             terminal = uow.sync_runs.get_latest_terminal()
             rom_count = 0
+            platforms: set[str] = set()
             resumable_games = 0
             for rom in uow.roms.iter_all():
                 if rom.shortcut_app_id is None:
                     continue
                 rom_count += 1
+                platforms.add(rom.platform_slug)
                 # Bound AND recorded, never recorded alone. ``classify_roms``
                 # (``domain/sync_diff.py``) sends an unbound row down the NEW branch
                 # — ``if not reg or not reg.get("app_id")`` — before it ever reads
@@ -951,6 +953,7 @@ class SyncReporter:
             last_sync=completed.finished_at if completed is not None else None,
             last_attempt=self._last_attempt(completed, terminal),
             rom_count=rom_count,
+            platform_count=len(platforms),
             resumable_games=resumable_games,
             has_completion_stamp=has_completion_stamp,
         )

@@ -99,6 +99,7 @@ import { admitPruneFrame, setPruneComplete, setPruneProgress } from "./utils/pru
 import type { PruneComplete, PruneProgress } from "./utils/pruneStore";
 import { publishCommittedVersionSwitch } from "./utils/versionSwitchApplication";
 import { startPluginUpdateWatch } from "./utils/pluginUpdate";
+import { startAutoSync } from "./utils/autoSync";
 import { InstallIntegrityNotice } from "./components/InstallIntegrityNotice";
 
 // Module-level page state survives QAM remounts (e.g. after modal close)
@@ -271,6 +272,7 @@ function registerAppIds(map: Record<string, number[]>): void {
 export default definePlugin(() => {
   mountPruneLeasePlugin();
   const stopPluginUpdateWatch = startPluginUpdateWatch();
+  const stopAutoSync = startAutoSync();
   const pluginAdmission = capturePruneLeaseAdmission();
   registerGameDetailPatch();
   // The Collector's console page is a route of its own.
@@ -979,6 +981,7 @@ export default definePlugin(() => {
     alwaysRender: true,
     onDismount() {
       stopPluginUpdateWatch();
+      stopAutoSync();
       stopInstalledCollectionWatch();
       syncContinuationController.abort();
       stopNowPlayingPublisher();

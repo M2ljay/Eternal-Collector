@@ -84,6 +84,17 @@ class TestGetSyncStats:
         assert stats["last_attempt"] is None
 
     @pytest.mark.asyncio
+    async def test_platforms_count_only_those_with_synced_games(self, plugin):
+        uow = plugin._uow
+        _seed_rom(uow, 10, app_id=1001, platform_slug="n64", name="Game A")
+        _seed_rom(uow, 20, app_id=None, platform_slug="snes", name="Unbound")
+        plugin.settings["enabled_platforms"] = {str(i): True for i in range(212)}
+
+        stats = await plugin.get_sync_stats()
+
+        assert stats["platforms"] == 1
+
+    @pytest.mark.asyncio
     async def test_ps1_is_listed_as_playstation_1(self, plugin):
         _seed_rom(plugin._uow, 10, app_id=1001, platform_slug="psx", name="Crash")
         _seed_platform_names(plugin._uow, {"psx": "PlayStation"})

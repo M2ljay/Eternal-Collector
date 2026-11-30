@@ -263,6 +263,12 @@ collection as it changes. The plugin doesn't change TabMaster's settings itself.
 Turning the setting off deletes only these collections; nothing else is touched. **Remove all** in the Danger Zone
 removes them with the plugin's other collections; the next sync makes them again while the setting is on.
 
+## Sync automatically
+
+**Sync automatically**, in the **Library** section of the settings page (on by default), syncs the library when The
+Collector starts and the last sync is a day old, then once a day while no game is running. See
+[Automatic sync](syncing-your-library.md#automatic-sync).
+
 ## RetroAchievements warning
 
 **Warn when RetroAchievements isn't working**, in the **Library** section of the settings page (on by default), shows

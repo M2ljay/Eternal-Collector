@@ -18,7 +18,7 @@ import { detach } from "../utils/detach";
 import { reloadPlugin } from "../utils/installHandoff";
 import { canSelfUpdate, reinstallPlugin } from "../utils/pluginUpdate";
 import { PLUGIN_DISPLAY_NAME } from "../utils/toast";
-import { core, tint } from "../theme/coreTokens";
+import { core } from "../theme/coreTokens";
 
 type Shown = Extract<InstallIntegrity, { success: true }>;
 
@@ -55,10 +55,15 @@ export function integrityNotice(report: InstallIntegrity | null): Notice | null 
       action: "restart",
     };
   }
+  // Leftovers that shadow the build's own packages are moved out by the backend
+  // before this report is made; what still counts here does nothing, but only a
+  // reinstall of the running build clears it.
   if (report.status === "stale_files") {
+    const count = report.extra.length;
+    const files = count === 1 ? "1 file" : `${count} files`;
     return {
       title: "Old files left behind",
-      body: `${PLUGIN_DISPLAY_NAME}'s last update left files from an older version behind. ${reinstall} to clean them up.`,
+      body: `${files} from an older version ${count === 1 ? "is" : "are"} still in ${PLUGIN_DISPLAY_NAME}'s folder. ${PLUGIN_DISPLAY_NAME} doesn't use ${count === 1 ? "it" : "them"}; ${reinstall.charAt(0).toLowerCase()}${reinstall.slice(1)} to remove ${count === 1 ? "it" : "them"}.`,
       action: "reinstall",
     };
   }
@@ -108,12 +113,15 @@ export const InstallIntegrityNotice: FC = () => {
         <div
           style={{
             padding: "8px 12px",
-            backgroundColor: tint(core.warning, 0.15),
-            borderLeft: `3px solid ${core.warning}`,
-            borderRadius: "4px",
+            backgroundColor: core.gunmetal,
+            boxShadow:
+              notice.action === "reinstall" && report.status === "incomplete"
+                ? `inset 3px 0 0 ${core.crimson}`
+                : "none",
+            borderRadius: 0,
             fontSize: "13px",
             lineHeight: 1.5,
-            color: core.text,
+            color: core.steel,
           }}
         >
           {notice.body}

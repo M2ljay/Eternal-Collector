@@ -1,4 +1,4 @@
-import { core, doneTone } from "../theme/coreTokens";
+import { core } from "../theme/coreTokens";
 /**
  * Shared BIOS status-dot color mapping. The unmanaged/ok/partial/missing
  * CLASSIFICATION is a single backend source of truth
@@ -19,7 +19,7 @@ import { core, doneTone } from "../theme/coreTokens";
 export function biosColorForLevel(level: "ok" | "partial" | "missing" | "unmanaged" | null): string {
   switch (level) {
     case "ok":
-      return doneTone();
+      return core.success;
     case "partial":
       return core.warning;
     case "missing":

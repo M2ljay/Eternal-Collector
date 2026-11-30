@@ -249,7 +249,10 @@ The plugin cannot change Decky's installer, so it does these things:
   `_main` had failed.
 
 The QAM shows `InstallIntegrityNotice` above every page for `incomplete` ("Reinstall The Collector — the last install
-was cut short."), for `stale_files`, and after a repair that needs a restart. Its **Reinstall** button calls
+was cut short."), for `stale_files` (only what is left after the set-aside above, counted, with the running build
+named: "2 files from an older version are still in The Collector's folder…; reinstall win.39 to remove them"), and
+after a repair that needs a restart. The notice is a square gunmetal box in Core's palette, a crimson edge only for
+`incomplete`. Its **Reinstall** button calls
 `prepare_plugin_reinstall`, which is `prepare_plugin_update` with two differences: the published build may be the
 running version (Decky's `REINSTALL`, 1) as well as a newer one (`UPDATE`), and the installed folder is **not**
 snapshotted — a broken copy must not replace the rollback build. An older published build is refused with

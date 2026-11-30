@@ -3,8 +3,9 @@
  *
  * Crimson is the single accent — the selected or focused item, active toggles and
  * progress — and also the colour of a problem (error, conflict, failure). Status
- * colours are muted so they sit with black and gunmetal: green for done, amber
- * for pending or partial, steel for unknown. Gold is not part of the palette.
+ * colours are muted so they sit with black and gunmetal: green (`success`, Core's
+ * success green, as Forge's "Ready") for done, amber for pending or partial,
+ * steel for unknown. Gold is not part of the palette.
  *
  * Contrast: `crimson` measures 4.2:1 on black and 3.4:1 on gunmetal, below the
  * 4.5:1 that body text needs, so crimson reaches text only as `crimsonText`
@@ -27,16 +28,6 @@ export const core = {
 } as const;
 
 export type CoreColor = (typeof core)[keyof typeof core];
-
-/**
- * The colour of a "done" status (synced, BIOS complete, a good version). Core's
- * palette has no green — crimson marks a problem, greys everything else — so the
- * Core page (Windows, the same test as `nativeLook`) draws done in steel; the
- * Deck keeps the muted green.
- */
-export function doneTone(): string {
-  return globalThis.navigator.userAgent.includes("Windows") ? core.steel : core.success;
-}
 
 /** `rgba()` of a palette colour, for tinted fills and translucent glass. */
 export function tint(color: CoreColor, alpha: number): string {

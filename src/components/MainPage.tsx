@@ -16,6 +16,7 @@ import { CheckCircleIcon, CrossCircleIcon, WarningIcon } from "./icons";
 import {
   cancelSync,
   getSettings,
+  saveSkipPreview,
   fixRetroarchInputDriver,
   startSync,
   syncPreview,
@@ -64,6 +65,7 @@ import { useSettingsResetState } from "../utils/settingsResetStore";
 import { fetchPlaytimeScopeState, usePlaytimeScopeState } from "../utils/playtimeScopeStore";
 import { setSaveSortMigrationStatus, useSaveSortMigrationState } from "../utils/saveSortMigrationStore";
 import { reconcileStaleShortcuts, requestSyncCancel, isCancelRequested, resetSyncCancel } from "../utils/syncManager";
+import { previewHasChanges } from "../utils/previewWork";
 import { useConnectionProbe } from "../utils/connectionProbe";
 import type { BackendFailed, ConnectionFailure } from "../utils/connectionProbe";
 import { retroDeckBanner, type RetroDeckBanner } from "../utils/retrodeckHealth";
@@ -143,7 +145,7 @@ export const ConnectionIndicator: FC<{
     return (
       <>
         <CheckCircleIcon style={{ color: core.success, fontSize: "14px" }} />
-        <span style={{ fontSize: "12px" }}>Connected</span>
+        <span style={{ fontSize: "12px", color: core.success }}>Connected</span>
       </>
     );
   }
@@ -204,7 +206,7 @@ function formatClockTime(iso: string): string {
 /** The "Last sync" field value: the completed run's relative time on line 1,
  *  and (when a newer attempt did not complete) the attempt on a second
  *  right-aligned line — INSIDE the field, so the focus highlight covers both
- *  lines like the Library row's. Needs ``childrenContainerWidth="max"`` on the
+ *  lines. Needs ``childrenContainerWidth="max"`` on the
  *  field: the default children column is too narrow and wrapped the attempt
  *  line mid-text. With no completed run ever, the cancelled/crashed attempt is
  *  surfaced as line 1 so it never reads a bare "Never" after thousands of
@@ -377,29 +379,6 @@ function formatLibraryLine(stats: SyncStats): string {
 const LONG_SYNC_HINT_THRESHOLD_SEC = 600;
 
 /**
- * Whether *preview* has anything for Apply Sync to do — the condition the card's
- * Apply button, its coverage/estimate lines and its expiry countdown all hang
- * off. A preview with nothing to apply is still a card ("Everything is up to
- * date."), just one with no work and therefore no deadline worth showing.
- */
-function previewHasChanges(preview: SyncPreview): boolean {
-  const s = preview.summary;
-  return (
-    s.new_count + s.changed_count + s.remove_count > 0 ||
-    !!(s.collection_diff?.added.length || s.collection_diff?.removed.length) ||
-    !!s.platform_collection_diff?.has_changes ||
-    // Cover-only work (#1386): the refresh pass runs inside the apply, so an
-    // empty shortcut delta with pending cover updates must still offer Apply —
-    // the old "no changes" short-circuit stranded changed covers forever.
-    (s.cover_refresh_count ?? 0) > 0 ||
-    // Unstamped platforms (#1416): a late-ack-recovered platform needs a
-    // 0-delta apply run to re-stamp itself and heal the lingering
-    // "interrupted" status, so offer Apply even when every change count is zero.
-    (s.restamp_platform_count ?? 0) > 0
-  );
-}
-
-/**
  * Seconds left before the backend stops accepting *preview*, measured against
  * *nowMs*, or `null` when the preview carries no deadline (an older backend) —
  * the card then shows no countdown at all. Never negative: past the deadline it
@@ -542,6 +521,33 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
   // the interval refreshes it every second from then on.
   const [previewNowMs, setPreviewNowMs] = useState<number | null>(null);
   const [skipPreview, setSkipPreview] = useState(false);
+  // Persisted, so an automatic sync (utils/autoSync.ts) follows the same choice.
+  useEffect(() => {
+    let live = true;
+    detach(
+      Promise.resolve()
+        .then(() => getSettings())
+        // A test double may answer nothing at all.
+        .then((s: { skip_preview?: boolean } | undefined) => {
+          if (live) setSkipPreview(s?.skip_preview === true);
+        })
+        .catch(() => undefined),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const onSkipPreviewChange = (value: boolean) => {
+    setSkipPreview(value);
+    detach(
+      Promise.resolve()
+        .then(() => saveSkipPreview(value))
+        .then(
+          () => undefined,
+          () => setSkipPreview(!value),
+        ),
+    );
+  };
   const [retroarchWarning, setRetroarchWarning] = useState<{ warning: boolean; current?: string } | null>(null);
   const [retrodeckBanner, setRetrodeckBanner] = useState<RetroDeckBanner | null>(null);
   const migration = useMigrationStatus();
@@ -1448,7 +1454,12 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ToggleField label="Skip Preview" checked={skipPreview} onChange={setSkipPreview} bottomSeparator="none" />
+          <ToggleField
+            label="Skip Preview"
+            checked={skipPreview}
+            onChange={onSkipPreviewChange}
+            bottomSeparator="none"
+          />
         </PanelSectionRow>
         {/* Visible whenever ANY terminal run is recorded — a completed run OR a
             cancelled/interrupted/errored attempt. A resume (last_attempt set,
@@ -1534,16 +1545,9 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             </PanelSectionRow>
             {stats.roms > 0 && (
               <PanelSectionRow>
-                <Field
-                  label="Library"
-                  description={
-                    <div style={{ width: "100%", textAlign: "right", fontSize: "12px" }}>
-                      {formatLibraryLine(stats)}
-                    </div>
-                  }
-                  focusable={true}
-                  bottomSeparator="none"
-                />
+                <Field label="Library" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
+                  <span style={{ fontSize: "12px", whiteSpace: "nowrap" }}>{formatLibraryLine(stats)}</span>
+                </Field>
               </PanelSectionRow>
             )}
           </>

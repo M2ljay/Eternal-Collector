@@ -687,6 +687,12 @@ class Plugin:
     async def save_retroachievements_warning(self, enabled):
         return self._settings_service.save_retroachievements_warning(enabled)
 
+    async def save_auto_sync(self, enabled):
+        return self._settings_service.save_auto_sync(enabled)
+
+    async def save_skip_preview(self, enabled):
+        return self._settings_service.save_skip_preview(enabled)
+
     async def set_collection_owner_scope(self, scope):
         return self._settings_service.set_collection_owner_scope(scope)
 

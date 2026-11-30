@@ -31,8 +31,8 @@ interface SaveChip {
 
 /**
  * The Save sync card's chip: the setting, then conflicts, then the backend's
- * resolved display. Core's palette has crimson for a problem and greys for the
- * rest, so "synced" is a quiet raised chip and only a conflict is crimson.
+ * resolved display. Done is Core's success green (black text), a conflict
+ * crimson; anything still to happen is a quiet raised chip.
  */
 export function saveSyncChip(enabled: boolean, status: SaveStatus | null, conflictCount: number): SaveChip {
   const quiet = { background: core.gunmetalRaised, color: core.steel };
@@ -40,7 +40,7 @@ export function saveSyncChip(enabled: boolean, status: SaveStatus | null, confli
   if (conflictCount > 0) return { label: "Conflict", background: core.crimson, color: core.white };
   switch (status?.save_sync_display?.status) {
     case "synced":
-      return { label: "Synced with RomM", background: core.gunmetalRaised, color: core.white };
+      return { label: "Synced with RomM", background: core.success, color: core.black };
     case "pending":
       return { label: "Waiting to sync", ...quiet };
     case "conflict":

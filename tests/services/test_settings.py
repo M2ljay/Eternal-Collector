@@ -211,6 +211,8 @@ class TestGetSettings:
         assert result["collection_name_style"] == "classic"
         assert result["preferred_region"] == "auto"
         assert result["retroachievements_warning"] is True
+        assert result["auto_sync"] is True
+        assert result["skip_preview"] is False
         assert "collector_home_shelf" not in result
         assert result["installed_roms_collection"] is True
         assert result["ra_web_username"] == ""
@@ -555,6 +557,19 @@ class TestSaveRetroAchievementsWarning:
         settings["retroachievements_warning"] = False
         service.save_retroachievements_warning(1)  # type: ignore[arg-type]
         assert settings["retroachievements_warning"] is True
+
+
+class TestSaveLibrarySyncSettings:
+    def test_auto_sync_persists_and_reads_back(self, service, settings, settings_persister):
+        assert service.save_auto_sync(False) == {"success": True}
+        assert settings["auto_sync"] is False
+        assert service.get_settings()["auto_sync"] is False
+        settings_persister.save_settings.assert_called_once_with()
+
+    def test_skip_preview_persists_and_coerces(self, service, settings):
+        service.save_skip_preview(1)  # type: ignore[arg-type]
+        assert settings["skip_preview"] is True
+        assert service.get_settings()["skip_preview"] is True
 
 
 class TestSaveInstalledRomsCollection:

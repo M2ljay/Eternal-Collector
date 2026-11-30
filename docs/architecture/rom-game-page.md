@@ -176,8 +176,8 @@ rule is scoped under `.romm-game-view`; the ones that reach Steam's header go th
   Cards are gunmetal; focus is gunmetal raised, the lift and an inset 3px crimson bar at the bottom, no outline ring or
   glow. Panels (`.romm-panel-section`, `.romm-core-panel`) are gunmetal with the same focus.
 - Text comes in three sizes: 12px / 700 uppercase labels, 16px text, 18px / 500 headings, in white, steel and one
-  secondary grey (hint). Core's palette has no green: a done status (synced, BIOS complete, a good version) is steel
-  on the Core page (`doneTone`), crimson stays for a problem. Plain `DialogButton`s on screen two (those without a
+  secondary grey (hint). A done status (synced, BIOS complete, a good version, Connected) is Core's success green
+  `#6FA37F`, as Forge's "Ready"; crimson stays for a problem. Plain `DialogButton`s on screen two (those without a
   `romm-` class or a fill of their own) are gunmetal raised, square, steel, with the crimson bar and lift on focus.
 
 A class map Steam renames leaves its rule out; the rest still applies.

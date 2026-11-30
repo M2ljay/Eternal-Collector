@@ -363,7 +363,9 @@ Format: **invariant** — tier — enforced by.
   pending-preview store (`src/utils/pendingPreviewStore.ts`) and the backend's `pending_delta`** — prompt-only — three
   paths clear the store and tell the backend (`handleDismiss`, `handleApply`, a fresh `handleSync` press); the fourth is
   the cancel that lands just after a preview was staged, which never adopted it into the store and so discharges the
-  rule by discarding server-side alone. Nothing mechanical can tell: an answer path is a `MainPage` handler, and neither
+  rule by discarding server-side alone. An automatic sync (`src/utils/autoSync.ts`) answers in the same two ways —
+  clear the store and apply, or discard server-side a preview it never adopted — and otherwise adopts the preview for
+  the user to answer. Nothing mechanical can tell: an answer path is a `MainPage` handler, and neither
   the store nor the backend can know that a call it never received was an answer. Forget the store and a card stands
   over a decision already made; forget the backend and the terminal-stage re-ask fetches that card back a round trip
   later

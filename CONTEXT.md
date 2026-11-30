@@ -421,6 +421,10 @@ and Activity's cards. The page moves a whole screen at a time. Its stars are Cor
 **Page style** is screen two's measures (tab row, lettering, stats, sections, scrim): Steam's as measured on the TV,
 or Core's published `pageStyle` value by value.
 
+An **automatic sync** is a library sync The Collector starts by itself (`auto_sync`): at start when the last sync is a
+day old, then daily while no game runs; it follows Skip Preview and holds a preview that would remove games for the
+user.
+
 A **leftover** is a `.py` file in the installed plugin folder that the install manifest does not name, left by an older
 build; one that shadows the build's package of the same name is **set aside** (moved to the kept leftovers folder) by
 the install check, never deleted.

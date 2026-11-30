@@ -38,6 +38,9 @@ interface LibrarySectionProps {
   onFamilyCollectionsChange: (enabled: boolean) => void;
   raWarning: boolean;
   onRaWarningChange: (enabled: boolean) => void;
+  /** Sync the library on its own (default on); absent hides the row. */
+  autoSync?: boolean;
+  onAutoSyncChange?: (enabled: boolean) => void;
 }
 
 export const FAMILY_COLLECTIONS_DESCRIPTION =
@@ -108,6 +111,8 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
   onFamilyCollectionsChange,
   raWarning,
   onRaWarningChange,
+  autoSync,
+  onAutoSyncChange,
 }) => {
   return (
     <PanelSection title="Library">
@@ -156,6 +161,16 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
           </div>
         </PanelSectionRow>
       )}
+      {onAutoSyncChange ? (
+        <PanelSectionRow>
+          <ToggleField
+            label="Sync automatically"
+            description="Sync the library when The Collector starts and the last sync is a day old, then once a day while no game is running. Follows Skip Preview: with previews on, a sync that would remove games waits for you on the main page."
+            checked={autoSync ?? true}
+            onChange={onAutoSyncChange}
+          />
+        </PanelSectionRow>
+      ) : null}
       <PanelSectionRow>
         <ToggleField
           label="Keep an Installed ROMs collection"

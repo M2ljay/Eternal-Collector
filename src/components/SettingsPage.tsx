@@ -25,6 +25,7 @@ import {
   savePreferredRegion,
   saveCollectionPlatformGroups,
   saveRetroAchievementsWarning,
+  saveAutoSync,
   saveInstalledRomsCollection,
   saveFamilyCollections,
   setCollectionNamingMode,
@@ -127,6 +128,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
   // Collection platform-groups toggle (relocated from the Collections tab, #1539).
   const [platformGroups, setPlatformGroups] = useState(false);
   const [raWarning, setRaWarning] = useState(true);
+  const [autoSync, setAutoSync] = useState(true);
   const [installedCollection, setInstalledCollection] = useState(true);
   const [familyCollections, setFamilyCollections] = useState(true);
   const [raWebUsername, setRaWebUsername] = useState("");
@@ -150,6 +152,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
         setPreferredRegion(s.preferred_region ?? AUTO_REGION);
         setPlatformGroups(!!s.collection_create_platform_groups);
         setRaWarning(s.retroachievements_warning ?? true);
+        setAutoSync(s.auto_sync ?? true);
         setInstalledCollection(s.installed_roms_collection ?? true);
         setFamilyCollections(s.family_collections ?? true);
         setRaWebUsername(s.ra_web_username ?? "");
@@ -513,6 +516,19 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
     );
   };
 
+  const handleAutoSyncChange = (value: boolean) => {
+    setAutoSync(value);
+    detach(
+      (async () => {
+        try {
+          await saveAutoSync(value);
+        } catch {
+          setAutoSync(!value);
+        }
+      })(),
+    );
+  };
+
   const handleRaWarningChange = (value: boolean) => {
     setRaWarning(value);
     detach(
@@ -769,6 +785,8 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
         onFamilyCollectionsChange={handleFamilyCollectionsChange}
         raWarning={raWarning}
         onRaWarningChange={handleRaWarningChange}
+        autoSync={autoSync}
+        onAutoSyncChange={handleAutoSyncChange}
       />
 
       <CollectorSection

@@ -825,6 +825,17 @@ a fresh run's start and leave a half-reset id:
   `finally: box.finish_run(run_id)` per run — the scattered per-unit / reporter resets are gone.
 - `is_in_flight()` / `is_cancelling()` — read-only state probes for the per-unit loop and checkpoints.
 
+**Automatic sync.** The frontend starts a sync on its own (`src/utils/autoSync.ts`, setting `auto_sync`, default on):
+90 s after the plugin loads and then every hour it checks, and runs when the last completed sync (`get_sync_stats`'
+`last_sync`) is at least 24 hours old, no game runs (`isAnyAppRunning`), no run is in flight and no preview waits in
+the main page's store, RomM is not known offline, and no automatic attempt was made in the last 6 hours. It is the
+button's run through the same callables, so the box admits or refuses it like a press (a refusal is `sync_in_progress`,
+nothing more) and every removal keeps its proofs. It follows the persisted Skip Preview (`skip_preview`): on, it is
+`start_sync`; off, it is `sync_preview`, then `sync_apply_delta` only when the preview's `remove_count` is 0. A preview
+that would remove games is adopted into `pendingPreviewStore` — the main page's card, which the user answers as any
+other — with a notification, and no automatic run starts while it waits; a preview with nothing to apply is discarded
+(`sync_cancel_preview`). The two settings are written by `save_auto_sync` / `save_skip_preview` (`SettingsService`).
+
 `sync_preview` adds a final cancel checkpoint **after** the unit loop, immediately before it stages `pending_delta`, so
 a cancel landing in that last window routes into the cancelled branch (`{success: False, reason: "cancelled"}`,
 `pending_delta` left `None`) rather than staging a delta the user already cancelled. Nothing awaits between that

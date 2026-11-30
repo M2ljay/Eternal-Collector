@@ -114,6 +114,8 @@ class SettingsService:
             "family_collections": self._settings.get("family_collections", True),
             "preferred_region": self._settings.get("preferred_region", AUTO_REGION),
             "retroachievements_warning": self._settings.get("retroachievements_warning", True),
+            "auto_sync": self._settings.get("auto_sync", True),
+            "skip_preview": self._settings.get("skip_preview", False),
             "cover_style": cover_style(self._settings),
             "ra_web_username": self._settings.get("ra_web_username", ""),
             "ra_web_api_key_masked": _MASK_PLACEHOLDER if self._settings.get("ra_web_api_key") else "",
@@ -257,6 +259,20 @@ class SettingsService:
     def save_retroachievements_warning(self, enabled: bool) -> dict[str, Any]:
         """Persist whether a launch warns when the emulator's RetroAchievements is not working."""
         self._settings["retroachievements_warning"] = bool(enabled)
+        self._settings_persister.save_settings()
+        return {"success": True}
+
+    # ── Library sync ────────────────────────────────────────────────────
+
+    def save_auto_sync(self, enabled: bool) -> dict[str, Any]:
+        """Persist whether the library syncs on its own (at start and once a day)."""
+        self._settings["auto_sync"] = bool(enabled)
+        self._settings_persister.save_settings()
+        return {"success": True}
+
+    def save_skip_preview(self, enabled: bool) -> dict[str, Any]:
+        """Persist the main page's Skip Preview toggle, which an automatic sync follows too."""
+        self._settings["skip_preview"] = bool(enabled)
         self._settings_persister.save_settings()
         return {"success": True}
 

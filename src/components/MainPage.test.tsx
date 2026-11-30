@@ -519,6 +519,11 @@ describe("MainPage", () => {
       // forms). The stat counts bound shortcuts (sibling groups), so the label
       // says games, not ROMs (#1298 audit).
       expect(container.textContent).toContain("42 games · 3 platforms · 2 collections");
+      // The value sits beside its label, as Last sync's does, not under it as a description.
+      const descriptions = Array.from(container.querySelectorAll('[data-testid="field-desc"]')).map(
+        (d) => d.textContent,
+      );
+      expect(descriptions.join("")).not.toContain("42 games");
     });
 
     it("testConnection success sets connected=true and clears versionError", async () => {
@@ -5394,6 +5399,16 @@ describe("MainPage", () => {
       // Re-query — the toggle is re-rendered.
       const updated = container.querySelector('[data-testid="toggle-input"]') as HTMLInputElement | null;
       expect(updated!.checked).toBe(true);
+      // Kept, so an automatic sync follows the same choice.
+      expect(backend.saveSkipPreview).toHaveBeenCalledWith(true);
+    });
+
+    it("starts from the saved choice", async () => {
+      vi.mocked(backend.getSettings).mockResolvedValue({ ...defaultSettings(), skip_preview: true });
+      const { container } = render(<MainPage onNavigate={vi.fn()} />);
+      await flushAsync();
+      const toggle = container.querySelector('[data-testid="toggle-input"]') as HTMLInputElement | null;
+      expect(toggle!.checked).toBe(true);
     });
   });
 

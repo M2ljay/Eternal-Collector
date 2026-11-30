@@ -48,11 +48,11 @@ describe("saveSyncChip", () => {
     });
   });
 
-  it("stays in Core's palette: no green or amber fill, crimson only for a conflict", () => {
+  it("draws done in Core's success green, waiting quiet, crimson only for a conflict", () => {
     expect(saveSyncChip(true, status("synced"), 0)).toEqual({
       label: "Synced with RomM",
-      background: core.gunmetalRaised,
-      color: core.white,
+      background: core.success,
+      color: core.black,
     });
     expect(saveSyncChip(true, status("pending"), 0)).toEqual({
       label: "Waiting to sync",

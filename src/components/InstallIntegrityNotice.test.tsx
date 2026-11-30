@@ -39,12 +39,19 @@ describe("shortVersion / integrityNotice", () => {
       body: "Reinstall The Collector — the last install was cut short.",
       action: "reinstall",
     });
-    expect(integrityNotice({ ...base, status: "stale_files" })?.body).toContain("Reinstall win.19 to clean them up");
+    expect(
+      integrityNotice({ ...base, status: "stale_files", extra: ["py_modules/a.py", "py_modules/b.py"] })?.body,
+    ).toBe(
+      "2 files from an older version are still in The Collector's folder. The Collector doesn't use them; reinstall win.19 to remove them.",
+    );
+    expect(integrityNotice({ ...base, status: "stale_files", extra: ["py_modules/a.py"] })?.body).toContain(
+      "1 file from an older version is still",
+    );
   });
 
   it("falls back to the running version when the manifest gave none", () => {
     const notice = integrityNotice({ ...base, status: "stale_files", expected_version: null });
-    expect(notice?.body).toContain("Reinstall win.19");
+    expect(notice?.body).toContain("reinstall win.19");
   });
 
   it("asks for a restart only after files were restored into a running plugin", () => {

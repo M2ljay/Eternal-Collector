@@ -394,6 +394,8 @@ export const saveCollectionPlatformGroups = callable<[boolean], { success: boole
   "save_collection_platform_groups",
 );
 export const saveRetroAchievementsWarning = callable<[boolean], { success: boolean }>("save_retroachievements_warning");
+export const saveAutoSync = callable<[boolean], { success: boolean }>("save_auto_sync");
+export const saveSkipPreview = callable<[boolean], { success: boolean }>("save_skip_preview");
 // The Collector. The console page read answers from local state only (no RomM
 // request); the refresh reads RomM once.
 export const getConsoleGames = callable<[string, number, number], ConsoleGamesAnswer>("get_console_games");
@@ -1464,6 +1466,8 @@ export type InstallIntegrity =
       repaired?: string[];
       repair_source?: string | null;
       restart_needed?: boolean;
+      /** Leftover modules the install check moved out of the plugin folder on this start. */
+      set_aside?: string[];
     }
   | { success: false; reason: string; message: string };
 export const getInstallIntegrity = callable<[], InstallIntegrity>("get_install_integrity");

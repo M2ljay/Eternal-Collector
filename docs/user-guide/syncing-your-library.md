@@ -137,6 +137,24 @@ A few things worth knowing for a large library:
   line it shows how much the last run (whether it finished, paused, or was cancelled) grew Steam's memory — for example
   "0.6 GB · last run +1.5" — so a big import tells you why the number climbed.
 
+## The status rows
+
+The top of the main page shows **Connection**, **Last sync** and **Library**, each value on the same line as its label.
+**Library** counts the games synced into Steam, the platforms those games are on (not every platform your RomM server
+knows), and the collections you turned on.
+
+## Automatic sync
+
+With **Sync automatically** on (Settings, **Library**; on by default), The Collector syncs the library by itself: when
+it starts and the last sync is a day old or more, and then once a day. It waits while a game is running, while a sync
+is already going, and while RomM is offline, and tries again later. It is the same sync as **Sync Library** and follows
+**Skip Preview** (which is now remembered):
+
+- **Skip Preview on**: the sync runs straight through.
+- **Skip Preview off**: the sync works out its preview first. If nothing would be removed, it applies the changes by
+  itself. If games would be removed from Steam, it stops there, shows a notification, and leaves the preview on the
+  main page for you to apply or dismiss; no other automatic sync starts until you do.
+
 ## Resuming an interrupted sync
 
 Because progress is saved as the sync goes, a run that does not finish is never wasted — you just run sync again to

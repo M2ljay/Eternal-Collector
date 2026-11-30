@@ -86,6 +86,37 @@ describe("LibrarySection", () => {
     captured.items = [];
   });
 
+  it("offers Sync automatically, on as given, and reports a change", () => {
+    const onAutoSyncChange = vi.fn();
+    const { container } = render(
+      <LibrarySection
+        preferredRegion={AUTO_REGION}
+        libraryRegions={[]}
+        onPreferredRegionChange={vi.fn()}
+        platformGroups={false}
+        onPlatformGroupsChange={vi.fn()}
+        namingMode="merge"
+        onNamingModeChange={vi.fn()}
+        nameStyle="classic"
+        onNameStyleChange={vi.fn()}
+        yieldedCollections={[]}
+        installedCollection={true}
+        onInstalledCollectionChange={vi.fn()}
+        familyCollections={true}
+        onFamilyCollectionsChange={vi.fn()}
+        raWarning={true}
+        onRaWarningChange={vi.fn()}
+        autoSync={true}
+        onAutoSyncChange={onAutoSyncChange}
+      />,
+    );
+    const row = container.querySelector('[data-label="Sync automatically"]');
+    const input = row?.querySelector("input") as HTMLInputElement;
+    expect(input.checked).toBe(true);
+    fireEvent.click(input);
+    expect(onAutoSyncChange).toHaveBeenCalledWith(false);
+  });
+
   it("renders the preferred-region dropdown with anchors + library regions", () => {
     render(
       <LibrarySection

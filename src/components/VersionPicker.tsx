@@ -65,7 +65,7 @@ import {
 import type { RommDataChangedDetail, RommRomUninstalledDetail } from "../types/events";
 import type { DownloadCompleteEvent, DownloadFailedEvent } from "../types";
 import { openRemovedGamesCleanupModal } from "./RemovedGamesCleanup";
-import { core, doneTone, tint } from "../theme/coreTokens";
+import { core, tint } from "../theme/coreTokens";
 
 interface VersionPickerProps {
   appId: number;
@@ -84,14 +84,11 @@ const reportVersionListReachability = (result: VersionList): void => {
   }
 };
 
-function badgeColors(tone: "accent" | "muted" | "good"): { bg: string; fg: string } {
-  if (tone === "accent") return { bg: tint(core.crimson, 0.18), fg: ACTIVE_ACCENT };
-  if (tone === "good")
-    return doneTone() === core.success
-      ? { bg: tint(core.success, 0.22), fg: core.success }
-      : { bg: core.gunmetalRaised, fg: core.steel };
-  return { bg: core.gunmetalRaised, fg: core.hint };
-}
+const BADGE_COLORS: Record<"accent" | "muted" | "good", { bg: string; fg: string }> = {
+  accent: { bg: tint(core.crimson, 0.18), fg: ACTIVE_ACCENT },
+  good: { bg: tint(core.success, 0.22), fg: core.success },
+  muted: { bg: core.gunmetalRaised, fg: core.hint },
+};
 
 /** The label a row (or a singleton binding) carries once RomM 404s its exact id. */
 const VANISHED_HINT = "No longer available on RomM";
@@ -127,7 +124,7 @@ const AvailabilityHint: FC<{ text: string }> = ({ text }) => (
 
 /** A small pill badge (Default / Downloaded / not synced) shown after a row's label. */
 const Badge: FC<{ text: string; tone: "accent" | "muted" | "good" }> = ({ text, tone }) => {
-  const { bg, fg } = badgeColors(tone);
+  const { bg, fg } = BADGE_COLORS[tone];
   return (
     <span
       style={{

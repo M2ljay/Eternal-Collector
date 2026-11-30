@@ -808,6 +808,9 @@ _MIGRATION_BLOCKED_WHITELIST: set[str] = {
     "update_whitelist_settings",
     "save_collection_platform_groups",
     "save_retroachievements_warning",
+    # Library sync settings — settings.json-only writes.
+    "save_auto_sync",
+    "save_skip_preview",
     # The Collector — an offline read and the achievement snapshot (one
     # /api/users/me read); neither touches RetroDECK state.
     "get_console_games",
