@@ -6,13 +6,13 @@
  * for a tab nobody opened would fire those requests on every game page.
  *
  * What each tab holds is listed in `docs/architecture/rom-game-page.md`. The
- * Overview cards, the installed content, the achievements list, the BIOS pane
- * and Core's How long to beat card are not built here: the panel places them,
+ * Overview cards, the activity feed, the Community pane, the installed content,
+ * the achievements, the BIOS pane and Core's How long to beat card are not built here: the panel places them,
  * because they need the extension registry or are mounted for every ROM.
  */
 
 import type { ReactElement } from "react";
-import { GameInfoTab, GameSummary } from "./GameInfoTab";
+import { GameInfoTab } from "./GameInfoTab";
 import { RomMediaTab } from "./RomMediaTab";
 import { SavesTab } from "./SavesTab";
 import { SlotSetupWizard } from "./SlotSetupWizard";
@@ -33,16 +33,15 @@ function announceSaveSyncChange(romId: number): void {
   );
 }
 
-/** The Activity tab's pane built here: the game's description. */
-export function activityPane(state: PanelState): ReactElement {
-  return <GameSummary key="tab-summary" metadata={state.metadata} />;
-}
-
-/** The Game Info tab's details rows; the emulator row stands in for the BIOS pane's when the core needs no BIOS. */
-export function gameInfoPane(state: PanelState): ReactElement {
+/** The Game Info tab's panel (cover, description, facts, features), its buttons and the ROM file; the emulator fact stands in for the BIOS pane's when the core needs no BIOS. */
+export function gameInfoPane(
+  { appId, state }: Pick<TabContentContext, "appId" | "state">,
+  onOpenTab: (tab: string) => void,
+): ReactElement {
   return (
     <GameInfoTab
       key="tab-details"
+      appId={appId}
       romName={state.romName}
       regions={state.regions}
       languages={state.languages}
@@ -51,28 +50,38 @@ export function gameInfoPane(state: PanelState): ReactElement {
       installed={state.installed}
       installedRom={state.installedRom}
       emulatorLabel={state.biosStatus ? null : (state.coreInfo?.active_core_label ?? null)}
+      coverBase64={state.coverBase64}
+      raId={state.raId}
+      saveSyncEnabled={state.saveSyncEnabled}
+      onOpenTab={onOpenTab}
     />
   );
 }
 
-/** The Your stuff tab's media pane: the cover and the artwork picker. */
+/** The Your stuff tab's media pane: the cover and the artwork picker, under Steam's kind of heading. */
 export function mediaPane({ appId, binding, state }: TabContentContext): ReactElement {
   return (
-    <RomMediaTab
-      key="tab-media"
-      appId={appId}
-      romId={binding.romId}
-      romName={state.romName}
-      coverBase64={state.coverBase64}
-    />
+    <div key="tab-media" className="romm-core-section" data-romm="true">
+      <div className="romm-core-heading">Artwork</div>
+      <RomMediaTab appId={appId} romId={binding.romId} romName={state.romName} coverBase64={state.coverBase64} />
+    </div>
   );
 }
 
 /** The Your stuff tab's saves pane: the slot setup, then the saves; null while save sync is off. */
 export function savesPane({ appId, binding, state }: TabContentContext): ReactElement | null {
-  const romId = binding.romId;
-
   if (!state.saveSyncEnabled) return null;
+
+  return (
+    <div key="tab-saves-section" className="romm-core-section" data-romm="true">
+      <div className="romm-core-heading">Saves</div>
+      {savesBody({ appId, binding, state })}
+    </div>
+  );
+}
+
+function savesBody({ appId, binding, state }: TabContentContext): ReactElement {
+  const romId = binding.romId;
 
   if (!state.slotConfirmed) {
     return (

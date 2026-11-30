@@ -416,8 +416,14 @@ The **Core page** is a ROM's game page drawn in the Core design on Windows (`.ro
 `utils/corePageStyles.ts`), laid out like Steam's own game page under Core. **Screen one** is the hero art filling the
 view, the locked logo and the transparent play bar; **screen two**, one scroll down, is the Core page proper
 (`.romm-core-page`, the Starfield host Core UI knows): black, with a Steam game page's tabs (**Activity**, **Your
-stuff**, **Community**, **Game Info**, then extension tabs such as Forge's **Mods**) and Activity's cards. The page
-moves a whole screen at a time. Its stars are Core UI's: shown only while Core UI is on.
+stuff**, **Community**, **Game Info**, then extension tabs such as Forge's **Mods**), each holding what Steam's holds,
+and Activity's cards. The page moves a whole screen at a time. Its stars are Core UI's: shown only while Core UI is on.
+**Page style** is screen two's measures (tab row, lettering, stats, sections, scrim): Steam's as measured on the TV,
+or Core's published `pageStyle` value by value.
+
+A **leftover** is a `.py` file in the installed plugin folder that the install manifest does not name, left by an older
+build; one that shadows the build's package of the same name is **set aside** (moved to the kept leftovers folder) by
+the install check, never deleted.
 
 ### Game page extension / mods bridge
 

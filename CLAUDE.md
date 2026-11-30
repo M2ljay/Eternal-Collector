@@ -272,7 +272,9 @@ Format: **invariant** — tier — enforced by.
   rule now guards reintroduction; nothing mechanical detects a new one
 - **Every destructive op has backup-or-confirm; never delete data that exists nowhere else** — prompt-only — save-file
   removals route through the `.romm-backup` funnel (`MatrixExecutor.quarantine_local_file`; the removed-game cleanup's
-  claimed variant is `PruneSaveSupport.quarantine_prune_saves`); every other delete path carries the rule unmechanized.
+  claimed variant is `PruneSaveSupport.quarantine_prune_saves`); the install check moves a leftover module that shadows
+  the build's package out of the plugin folder (`InstallRepairStore.set_aside`), never deleting it; every other delete
+  path carries the rule unmechanized.
   Removed-game cleanup takes the **confirm** leg for one case deliberately: installed ROM content the user did not
   select for the recovery bundle is deleted with its row. The ROM is re-downloadable from RomM where a save is not, the
   per-candidate opt-in and its consequence are stated in the confirmation dialog and the user guide, and the row cannot
@@ -397,8 +399,9 @@ Format: **invariant** — tier — enforced by.
   state, event and tab-content modules (`src/components/panelState.ts`, `src/components/panelEvents.ts`,
   `src/components/panelTabContent.tsx` — the panel component itself holds none of these writes) via `RomBinding`, built
   by `bindRom` for a read a run of the `[appId]` effect issued and by `bindRomInState` for the active tab's panes, whose
-  writer is built during render; the achievements tab (`src/components/AchievementsTab.tsx`) by construction, its React
-  key being the rom id, so its state cannot outlive the identity it was read for. A version switch re-keys without
+  writer is built during render; the achievements tab (`src/components/AchievementsTab.tsx`) and the Community pane
+  (`src/components/CommunityPane.tsx`) by construction, their React keys carrying the rom id, so their state cannot
+  outlive the identity it was read for. A version switch re-keys without
   closing, so neither the store's generation counter nor the panel's `[appId]` effect sees this class. Binding answers
   the wrong-rom question only; two answers for the SAME rom are ordered instead, by a sequence taken when the read is
   issued — the store's `loadSeq`, the panel's `takeReadTicket` (#1717). Four writes are unbound: the two identity writes

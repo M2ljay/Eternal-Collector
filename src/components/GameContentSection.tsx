@@ -54,7 +54,7 @@ export const GameContentSection: FC<GameContentSectionProps> = ({ romId, romName
 
   if (targets.length === 0) return null;
   return (
-    <div className="romm-panel-section" data-romm="true" style={{ marginTop: "16px" }}>
+    <div className="romm-panel-section" data-romm="true">
       <div className="romm-panel-section-title">Updates &amp; DLC</div>
       <Focusable flow-children="down" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
         {targets.map((target) => (

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { createElement } from "react";
 import * as backend from "../api/backend";
-import { CommunityPane, CoreFavoriteStar } from "./CoreGameViewParts";
+import { CoreFavoriteStar } from "./CoreGameViewParts";
 
 vi.mock("../api/backend", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/backend")>()),
@@ -31,6 +31,16 @@ describe("CoreFavoriteStar", () => {
     expect(seen[0]).toEqual({ appId: 77 });
   });
 
+  it("puts the star in a holder of its own, as the icon buttons after it have", () => {
+    host[CORE] = {
+      version: 1,
+      FavoriteButton: () => createElement("button", { className: "core-favorite-btn" }, "star"),
+    };
+    const { container } = render(<CoreFavoriteStar appId={77} romId={5} />);
+    const holder = container.querySelector("[data-core-star-holder]");
+    expect(holder?.firstElementChild?.className).toBe("core-favorite-btn");
+  });
+
   it("draws nothing without Core", () => {
     const { container } = render(<CoreFavoriteStar appId={77} romId={5} />);
     expect(container).toBeEmptyDOMElement();
@@ -46,16 +56,9 @@ describe("CoreFavoriteStar", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { container } = render(<CoreFavoriteStar appId={77} romId={5} />);
     spy.mockRestore();
-    expect(container).toBeEmptyDOMElement();
+    expect(container.querySelector("[data-core-star-holder]")).toBeEmptyDOMElement();
     expect(backend.logError).toHaveBeenCalledWith(
       expect.stringContaining("Game page extension core.favorite failed to render and is hidden"),
     );
-  });
-});
-
-describe("CommunityPane", () => {
-  it("says what is not on ROM pages yet instead of leaving the tab blank", () => {
-    const { container } = render(<CommunityPane />);
-    expect(container.textContent).toContain("RetroAchievements leaderboards");
   });
 });

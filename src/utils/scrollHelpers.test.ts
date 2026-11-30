@@ -377,10 +377,10 @@ describe("the Core page's two screens", () => {
     return { scroller, bar, play, below };
   }
 
-  it("brings screen two (everything after the play bar and the footer under it) to the top", () => {
+  it("brings screen two to the top with its tab row pinned where Steam's rests (8px past the play bar)", () => {
     const { scroller, below } = page();
     scrollToScreenTwo(below);
-    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 758, behavior: "instant" });
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 766, behavior: "instant" });
   });
 
   it("goes back to screen one with focus on the play button", () => {

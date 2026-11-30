@@ -219,7 +219,7 @@ Cheats_ setting, which the panel offers to turn on.
 
 ### Updates and DLC
 
-An installed game's **Your stuff** tab has an **Updates & DLC** section listing each update and DLC entry with what is
+An installed game's **Game Info** tab has an **Updates & DLC** section listing each update and DLC entry with what is
 installed; **Manage** (or **Details**, for an entry that is only listed) opens the Mods panel on just the update and DLC
 entries. The base game is never changed, and anything an install replaces goes to the backup folder first.
 

@@ -471,17 +471,23 @@ describe("RomMPlaySection", () => {
       delete host[CORE];
     });
 
-    it("puts the stats in one quiet line, play time first, as Core draws Steam's", async () => {
+    it("stacks each stat as Steam does, label over value, last played first", async () => {
       stubAppStore({ [testAppId]: { rt_last_time_played: 1234567890, minutes_playtime_forever: 90 } });
       const { container } = render(<RomMPlaySection appId={testAppId} />);
       await flushAsync();
-      const line = container.querySelector(".romm-stat-line");
-      expect(line?.textContent).toBe("1h 30m played \u00B7 Last played 2024-01-15");
-      expect(container.textContent).not.toContain("LAST PLAYED");
-      expect(container.textContent).not.toContain("PLAY TIME");
+      const stats = Array.from(container.querySelectorAll(".romm-stats .romm-stat")).map((el) => [
+        el.querySelector(".romm-stat-label")?.textContent,
+        el.querySelector(".romm-stat-value")?.textContent,
+      ]);
+      expect(stats).toEqual([
+        ["Last played", "2024-01-15"],
+        ["Play time", "1h 30m"],
+      ]);
+      expect(container.querySelector(".romm-stat-line")).toBeNull();
+      expect(container.textContent).not.toContain("\u00B7");
     });
 
-    it("ends the icon group with Core's Favorite star when Core publishes it", async () => {
+    it("starts the icon group with Core's Favorite star when Core publishes it", async () => {
       host[CORE] = {
         version: 1,
         FavoriteButton: ({ appId }: { appId: number }) =>
@@ -491,7 +497,8 @@ describe("RomMPlaySection", () => {
       const { container } = render(<RomMPlaySection appId={testAppId} />);
       await flushAsync();
       const icons = container.querySelector(".romm-core-icons");
-      expect(icons?.lastElementChild?.textContent).toBe(`star ${testAppId}`);
+      expect(icons?.firstElementChild?.textContent).toBe(`star ${testAppId}`);
+      expect(icons?.firstElementChild?.querySelector(".core-favorite-btn")).not.toBeNull();
     });
 
     it("has no star without Core", async () => {

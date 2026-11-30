@@ -14,14 +14,7 @@ import { addEventListener, removeEventListener } from "@decky/api";
 import { showToast } from "../utils/toast";
 import { Focusable, DialogButton, Menu, MenuItem, Navigation, showContextMenu } from "@decky/ui";
 import { appActionButtonClasses, basicAppDetailsSectionStylerClasses } from "../utils/deckyUiInternals";
-import {
-  joinCls,
-  nativeLook,
-  NativeInstallIcon,
-  NativeMenuButton,
-  NativePlayIcon,
-  pressOnce,
-} from "../utils/nativeLook";
+import { joinCls, nativeLook, NativeInstallIcon, NativePlayIcon, pressOnce } from "../utils/nativeLook";
 import { hideNativePlaySection, showNativePlaySection } from "../utils/styleInjector";
 import { hasAnySaveConflict } from "../utils/saveStatus";
 import {
@@ -1876,37 +1869,26 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
       detach(handlePlay());
       // eslint-disable-next-line react-hooks/refs -- the ref object is only an identity key for pressOnce's debounce WeakMap; `.current` is never read during render.
     }, containerRef);
+    // No "More" chevron beside Play, as on Steam's play bar: its only item was
+    // Uninstall, which the Options (cog) menu and the Menu button already offer.
     return (
-      <Focusable flow-children="row" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+      <Focusable
+        ref={containerRef}
+        className={joinCls(
+          basicAppDetailsSectionStylerClasses?.AppActionButton,
+          appActionButtonClasses?.PlayButtonContainer,
+          !isOffline && appActionButtonClasses?.Green,
+        )}
+      >
         <Focusable
-          ref={containerRef}
-          className={joinCls(
-            basicAppDetailsSectionStylerClasses?.AppActionButton,
-            appActionButtonClasses?.PlayButtonContainer,
-            !isOffline && appActionButtonClasses?.Green,
-          )}
+          className={joinCls(appActionButtonClasses?.PlayButton, appActionButtonClasses?.ButtonChild, "romm-native-play")}
+          onActivate={playPressOnce}
+          onClick={playPressOnce}
+          onFocus={scrollToTop}
         >
-          <Focusable
-            className={joinCls(appActionButtonClasses?.PlayButton, appActionButtonClasses?.ButtonChild, "romm-native-play")}
-            onActivate={playPressOnce}
-            onClick={playPressOnce}
-            onFocus={scrollToTop}
-          >
-            <NativePlayIcon />
-            <div className={appActionButtonClasses?.ButtonText}>{isOffline ? "Play (offline)" : "Play"}</div>
-          </Focusable>
+          <NativePlayIcon />
+          <div className={appActionButtonClasses?.ButtonText}>{isOffline ? "Play (offline)" : "Play"}</div>
         </Focusable>
-        <NativeMenuButton onClick={showDropdownMenu} onFocus={scrollToTop} title="More">
-          <svg width="14" height="9" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M1 1.5L6 6.5L11 1.5"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </NativeMenuButton>
       </Focusable>
     );
   }

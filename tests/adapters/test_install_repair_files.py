@@ -89,3 +89,32 @@ def test_a_failed_write_leaves_no_temp_file(dirs, monkeypatch):
     with pytest.raises(PermissionError):
         adapter.write_file("main.py", b"x")
     assert list(plugin.iterdir()) == []
+
+
+def test_sets_a_leftover_aside_keeping_an_earlier_one(dirs, tmp_path):
+    plugin, download = dirs
+    leftovers = tmp_path / "runtime" / "plugin-update" / "leftovers"
+    adapter = InstallRepairFileAdapter(str(plugin), str(download), str(leftovers))
+    stale = plugin / "py_modules" / "services" / "game_mods.py"
+    stale.parent.mkdir(parents=True)
+    stale.write_bytes(b"OLD = 1\n")
+    where = adapter.set_aside("py_modules/services/game_mods.py", "0.33.0-win.39")
+    assert not stale.exists()
+    assert (leftovers / "0.33.0-win.39" / "py_modules" / "services" / "game_mods.py").read_bytes() == b"OLD = 1\n"
+    assert where.endswith("game_mods.py")
+    stale.write_bytes(b"OLDER = 2\n")
+    second = adapter.set_aside("py_modules/services/game_mods.py", "0.33.0-win.39")
+    assert second.endswith("game_mods.py.1")
+    assert (leftovers / "0.33.0-win.39" / "py_modules" / "services" / "game_mods.py").read_bytes() == b"OLD = 1\n"
+
+
+def test_refuses_to_set_aside_without_a_kept_folder_or_with_a_bad_batch(dirs):
+    plugin, download = dirs
+    (plugin / "a.py").write_bytes(b"")
+    with pytest.raises(OSError):
+        InstallRepairFileAdapter(str(plugin), str(download)).set_aside("a.py", "v")
+    with pytest.raises(OSError):
+        InstallRepairFileAdapter(str(plugin), str(download), str(download)).set_aside("a.py", "../x")
+    with pytest.raises(OSError):
+        InstallRepairFileAdapter(str(plugin), str(download), str(download)).set_aside("missing.py", "v")
+    assert (plugin / "a.py").exists()

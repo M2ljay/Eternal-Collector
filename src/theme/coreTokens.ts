@@ -28,6 +28,16 @@ export const core = {
 
 export type CoreColor = (typeof core)[keyof typeof core];
 
+/**
+ * The colour of a "done" status (synced, BIOS complete, a good version). Core's
+ * palette has no green — crimson marks a problem, greys everything else — so the
+ * Core page (Windows, the same test as `nativeLook`) draws done in steel; the
+ * Deck keeps the muted green.
+ */
+export function doneTone(): string {
+  return globalThis.navigator.userAgent.includes("Windows") ? core.steel : core.success;
+}
+
 /** `rgba()` of a palette colour, for tinted fills and translucent glass. */
 export function tint(color: CoreColor, alpha: number): string {
   const r = Number.parseInt(color.slice(1, 3), 16);

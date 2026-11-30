@@ -21,13 +21,13 @@ The Collector's main page in the Quick Access menu lists up to three open goals.
 **Achievements** in the buttons at the bottom) opens the **Achievements** page with every goal. Press **A** on a goal
 there to open its game, remove it, or open its RetroAchievements page.
 
-A goal is ticked off as soon as The Collector sees the unlock: when you open the game's achievements list (Activity;
+A goal is ticked off as soon as The Collector sees the unlock: when you open the game's achievements (Activity or Your stuff;
 RomM's data), or, with a Web API key set up, from the timeline or **Check goals on RetroAchievements**. RomM's data is
 only as fresh as RomM's own RetroAchievements sync.
 
 ## Notes
 
-Select **Notes** at the top of the achievements list (Activity), then **Write notes** (or **Edit notes**). Steam's
+Select **Notes** at the top of the game's achievements (Your stuff), then **Write notes** (or **Edit notes**). Steam's
 on-screen keyboard opens; select **Save** when done. Saving an empty note clears it. Notes are limited to 4,000
 characters.
 

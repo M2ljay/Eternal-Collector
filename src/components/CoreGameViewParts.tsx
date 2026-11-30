@@ -1,7 +1,8 @@
 /**
  * Eternal Core's parts on the ROM game page: the Favorite star in the play bar
  * and the How long to beat card at the end of Game Info, drawn from the
- * components Core publishes (`utils/coreGameView.ts`), and the Community pane.
+ * components Core publishes (`utils/coreGameView.ts`). (On Activity, Core's card
+ * is the Overview card Core registers, placed first.)
  *
  * Core's components come from another plugin's bundle, so each renders inside
  * its own error boundary (the one extensions get), keyed by the ROM: a throw
@@ -13,14 +14,18 @@
 import type { FC } from "react";
 import { ExtensionBoundary } from "./GamePageExtensions";
 import { coreGameView } from "../utils/coreGameView";
+import { playSectionClasses } from "../utils/deckyUiInternals";
 
+/** Core's star, first in the icon row, in the same holder as the icon buttons after it (Steam's MenuButtonContainer). */
 export const CoreFavoriteStar: FC<{ appId: number; romId: number }> = ({ appId, romId }) => {
   const Favorite = coreGameView()?.FavoriteButton;
   if (!Favorite) return null;
   return (
-    <ExtensionBoundary key={`core.favorite:${romId}`} extensionId="core.favorite">
-      <Favorite appId={appId} />
-    </ExtensionBoundary>
+    <div className={playSectionClasses?.MenuButtonContainer} data-core-star-holder="1">
+      <ExtensionBoundary key={`core.favorite:${romId}`} extensionId="core.favorite">
+        <Favorite appId={appId} />
+      </ExtensionBoundary>
+    </div>
   );
 };
 
@@ -35,14 +40,3 @@ export const CoreHltbGameInfo: FC<{ appId: number; romId: number; name: string }
     </div>
   );
 };
-
-/**
- * The Community tab. The Collector has nothing of its own to show here yet:
- * RomM serves no RetroAchievements leaderboards, and the Play Retro Games Club
- * lives on Core's Home. The line says so rather than leave the tab blank.
- */
-export const CommunityPane: FC = () => (
-  <div key="tab-community" className="romm-panel-muted romm-community-note" data-romm="true">
-    RetroAchievements leaderboards and the Play Retro Games Club are not on ROM pages yet.
-  </div>
-);

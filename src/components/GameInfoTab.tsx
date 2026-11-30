@@ -1,22 +1,30 @@
 /**
- * GameInfoTab — the details pane of the ROM page's Game Info tab: the
- * descriptive rows about the game, and the ROM File section underneath. The
- * game's summary is Activity's (`GameSummary`), and its cover is in Your stuff.
+ * GameInfoTab — the Game Info tab's own panes on a ROM game page, laid out as
+ * Steam's Game Info: one panel with the cover, the description and the facts
+ * ("Developer: …", "Release Date: …") beside it and a feature list on the right
+ * (platform, players, RetroAchievements, save sync, controller); a row of
+ * buttons under it (Steam: Store Page, DLC, Guides…; here the guides, the
+ * walkthrough search and the controller layout); then the ROM File section.
+ * Updates & DLC, the BIOS and emulator pane and Core's How long to beat card
+ * follow it, placed by the panel.
  *
  * Render only, from props — nothing here fetches. The panel streams state in as
  * its background reads land, so this pane is routinely open before the cover,
  * the installed-rom record and a stale metadata refresh arrive.
  *
- * CSS classes prefixed with `romm-panel-` are injected separately by
- * styleInjector.
+ * CSS classes prefixed with `romm-panel-` / `romm-gi-` are injected separately by
+ * styleInjector and, on the Core page, `utils/corePageStyles.ts`.
  */
 
 import { FC, type ReactElement } from "react";
+import { DialogButton, Focusable } from "@decky/ui";
 import type { InstalledRom, RomMetadata } from "../types";
 import { infoRow, section } from "./panelSection";
 import { MONTHS } from "../utils/formatters";
+import { gameFaqsUrl, openGuide, openWalkthrough } from "../utils/romGuides";
 
 interface GameInfoTabProps {
+  appId: number;
   /** The RomM game name (distinct from the Steam shortcut hero title, which can differ). */
   romName: string;
   /** Region / Languages of the active version (ADR-0021) — an empty list hides its row. */
@@ -28,6 +36,11 @@ interface GameInfoTabProps {
   installedRom: InstalledRom | null;
   /** The emulator or core the game launches with; null hides the row (the BIOS pane names it then). */
   emulatorLabel?: string | null;
+  coverBase64?: string | null;
+  raId?: number | null;
+  saveSyncEnabled?: boolean;
+  /** Opens another tab of the page (the guides live in Community). */
+  onOpenTab?: (tab: string) => void;
 }
 
 /** Format a Unix timestamp (seconds) as a release date string (e.g. "15 Mar 2003") */
@@ -37,94 +50,42 @@ function formatReleaseDate(timestamp: number | null): string | null {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-/** The rows a RomM metadata record contributes, in display order. */
-function metadataRows(meta: RomMetadata, platformName: string): ReactElement[] {
+/** A "Label: value" fact under the description, as Steam writes Developer / Publisher / Release Date. */
+function fact(key: string, label: string, value: string): ReactElement {
+  return (
+    <div key={key} className="romm-gi-fact">
+      <span className="romm-panel-label">{`${label}:`}</span> <span className="romm-panel-value">{value}</span>
+    </div>
+  );
+}
+
+/** The facts beside the description, in display order. */
+export function gameFacts(props: GameInfoTabProps): ReactElement[] {
+  const meta = props.metadata;
   const rows: ReactElement[] = [];
-
-  if (platformName) {
-    rows.push(infoRow("platform", "Platform", platformName));
-  }
-
-  if (meta.companies.length > 0) {
-    rows.push(infoRow("companies", "Developer / Publisher", meta.companies.join(", ")));
-  }
-
-  if (meta.genres.length > 0) {
-    rows.push(
-      <div key="genres" className="romm-panel-info-row">
-        <span className="romm-panel-label">Genres</span>
-        <div className="romm-panel-tags">
-          {meta.genres.map((g) => (
-            <span key={g} className="romm-panel-tag">
-              {g}
-            </span>
-          ))}
-        </div>
-      </div>,
-    );
-  }
-
-  const releaseDate = formatReleaseDate(meta.first_release_date);
-  if (releaseDate) {
-    rows.push(infoRow("release-date", "Release Date", releaseDate));
-  }
-
-  if (meta.game_modes.length > 0) {
-    rows.push(infoRow("game-modes", "Game Modes", meta.game_modes.join(", ")));
-  }
-
-  if (meta.player_count) {
-    rows.push(infoRow("players", "Players", meta.player_count));
-  }
-
-  if (meta.average_rating != null && meta.average_rating > 0) {
-    rows.push(infoRow("rating", "Rating", `${Math.round(meta.average_rating)}%`));
-  }
-
+  if (meta && meta.companies.length > 0)
+    rows.push(fact("companies", "Developer / Publisher", meta.companies.join(", ")));
+  const releaseDate = meta ? formatReleaseDate(meta.first_release_date) : null;
+  if (releaseDate) rows.push(fact("release-date", "Release Date", releaseDate));
+  if (meta && meta.genres.length > 0) rows.push(fact("genres", "Genres", meta.genres.join(", ")));
+  if (meta && meta.game_modes.length > 0) rows.push(fact("game-modes", "Game Modes", meta.game_modes.join(", ")));
+  if (meta?.average_rating != null && meta.average_rating > 0)
+    rows.push(fact("rating", "Rating", `${Math.round(meta.average_rating)}%`));
+  if (props.regions.length > 0) rows.push(fact("regions", "Region", props.regions.join("/")));
+  if (props.languages.length > 0) rows.push(fact("languages", "Languages", props.languages.join(", ")));
+  if (props.emulatorLabel) rows.push(fact("emulator", "Emulator", props.emulatorLabel));
   return rows;
 }
 
-/** Every descriptive row the pane shows, in display order. */
-function gameInfoRows(props: GameInfoTabProps): ReactElement[] {
-  const rows: ReactElement[] = [];
-
-  if (props.romName) {
-    rows.push(
-      <div key="rom-name" className="romm-panel-rom-name">
-        {props.romName}
-      </div>,
-    );
-  }
-
-  if (props.regions.length > 0) {
-    rows.push(infoRow("regions", "Region", props.regions.join("/")));
-  }
-  if (props.languages.length > 0) {
-    rows.push(infoRow("languages", "Languages", props.languages.join(", ")));
-  }
-
-  if (props.metadata) {
-    rows.push(...metadataRows(props.metadata, props.platformName));
-  } else if (props.platformName) {
-    // No metadata — still show platform
-    rows.push(infoRow("platform", "Platform", props.platformName));
-  }
-
-  if (props.emulatorLabel) {
-    rows.push(infoRow("emulator", "Emulator", props.emulatorLabel));
-  }
-
-  // "No metadata available" fires only when NO descriptive row was added (name,
-  // region/languages, metadata, platform or emulator) — a plain count of the rows above.
-  if (rows.length === 0) {
-    rows.push(
-      <div key="no-meta" className="romm-panel-muted">
-        No metadata available
-      </div>,
-    );
-  }
-
-  return rows;
+/** The feature list on the right, as Steam lists Single-Player, Achievements, Cloud Saves… */
+export function gameFeatures(props: GameInfoTabProps): string[] {
+  const features: string[] = [];
+  if (props.platformName) features.push(props.platformName);
+  if (props.metadata?.player_count) features.push(`${props.metadata.player_count} players`);
+  if (props.raId) features.push("RetroAchievements");
+  if (props.saveSyncEnabled) features.push("Save sync with RomM");
+  features.push("Steam Input controller support");
+  return features;
 }
 
 /** The ROM File section — present only once the ROM is on disk. */
@@ -144,13 +105,44 @@ function romFileSection(installed: boolean, installedRom: InstalledRom | null): 
   return section("rom-file", "ROM File", infoRow("filename", "Filename", installedRom.file_name), noLaunchTargetNote);
 }
 
-export const GameInfoTab: FC<GameInfoTabProps> = (props) => (
-  <div>
-    {section("game-info", null, ...gameInfoRows(props))}
-    {romFileSection(props.installed, props.installedRom)}
-  </div>
-);
-
-/** The game's description from RomM, in the Activity tab under the cards. */
-export const GameSummary: FC<{ metadata: RomMetadata | null }> = ({ metadata }) =>
-  metadata?.summary ? <div className="romm-panel-summary">{metadata.summary}</div> : null;
+export const GameInfoTab: FC<GameInfoTabProps> = (props) => {
+  const facts = gameFacts(props);
+  const faqs = gameFaqsUrl(props.romName);
+  const summary = props.metadata?.summary ?? "";
+  const nothing = !summary && facts.length === 0 && !props.platformName;
+  return (
+    <div className="romm-game-info">
+      {section(
+        "about",
+        null,
+        <div key="gi-top" className="romm-gi-top">
+          {props.coverBase64 ? (
+            <img className="romm-gi-cover" alt="" src={`data:image/png;base64,${props.coverBase64}`} />
+          ) : null}
+          <div className="romm-gi-main">
+            {props.romName ? <div className="romm-panel-rom-name">{props.romName}</div> : null}
+            {summary ? <div className="romm-panel-summary">{summary}</div> : null}
+            <div className="romm-gi-facts">{facts}</div>
+            {nothing ? <div className="romm-panel-muted">No metadata available</div> : null}
+          </div>
+          <ul className="romm-gi-features">
+            {gameFeatures(props).map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>,
+      )}
+      <Focusable className="romm-gi-buttons" flow-children="row">
+        {props.onOpenTab ? <DialogButton onClick={() => props.onOpenTab?.("community")}>Guides</DialogButton> : null}
+        {faqs ? <DialogButton onClick={() => openGuide(faqs)}>GameFAQs</DialogButton> : null}
+        {props.romName ? (
+          <DialogButton onClick={() => openWalkthrough(props.romName, props.platformName)}>Walkthroughs</DialogButton>
+        ) : null}
+        <DialogButton onClick={() => SteamClient.Apps.ShowControllerConfigurator(props.appId)}>
+          Controller layout
+        </DialogButton>
+      </Focusable>
+      {romFileSection(props.installed, props.installedRom)}
+    </div>
+  );
+};

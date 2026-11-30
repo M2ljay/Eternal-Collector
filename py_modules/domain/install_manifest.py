@@ -25,6 +25,8 @@ MANIFEST_FORMAT = 1
 
 UPDATE_STAGING_DIR = "plugin-update"
 RELEASE_DOWNLOAD_DIR = "download"
+LEFTOVERS_DIR = "leftovers"
+"""Below ``UPDATE_STAGING_DIR``: leftovers of older builds moved out of the plugin folder, one folder per build."""
 """The self-update keeps each verified download in ``<runtime>/plugin-update/download/``;
 the install check restores a half-copied folder from the one whose version is running."""
 

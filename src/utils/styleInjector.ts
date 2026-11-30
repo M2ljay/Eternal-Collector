@@ -675,6 +675,10 @@ export function hideNativePlaySection(playSectionClass: string) {
   gap: 16px;
   margin-bottom: 8px;
 }
+.romm-cheevo-summary .romm-cheevo-progress-bar {
+  flex: 1 1 auto;
+  margin: 0;
+}
 .romm-cheevo-summary-text {
   font-size: 14px;
   font-weight: 600;

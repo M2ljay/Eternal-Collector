@@ -27,18 +27,20 @@ The screenshots on this page show the Steam Deck layout. On Windows the same pag
 ### Tabs
 
 Below the play bar the page has the same tabs as a Steam game page, in the same order: Activity, Your stuff, Community
-and Game Info, then Mods when Forge is installed. Move between them with the D-pad or the shoulder buttons; the open tab
-is underlined.
+and Game Info, then Mods when Forge is installed. Switch tabs with **LB** / **RB** from anywhere below the play bar, or
+press a tab; the open tab is underlined. Each tab holds what Steam's holds for a Steam game:
 
-| Tab        | What it shows                                                                                                                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Activity   | Cards for RetroAchievements (earned / total) and Save sync (its state), cards other plugins add (Forge's Mods, Core's How long to beat), the game's description, then the RetroAchievements list |
-| Your stuff | Save slots, versions and conflicts (when save sync is on), **Updates & DLC** for an installed game (Windows), then the cover and **Choose artwork…**                                             |
-| Community  | Nothing of The Collector's yet: RetroAchievements leaderboards and the Play Retro Games Club are not on ROM pages                                                                                |
-| Game Info  | Name, region and languages, platform, developer, genres, release date, modes, players, rating, the emulator, the ROM file, the BIOS files (when the emulator needs any), and How long to beat    |
-| Mods       | Forge's tab, when Forge is installed                                                                                                                                                             |
+| Tab        | What it shows                                                                                                                                                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity   | Cards (Core's How long to beat first, Forge's Mods, Save sync), **Post-Game Summary** (when you last played and for how long), then **Activity**: your RetroAchievements progress with **View all achievements**, your latest unlocks and save sync      |
+| Your stuff | **Achievements** (how many you've unlocked, your latest unlock, the unlocked and locked badges, **View all** for the full list, goals and notes), **Saves** (slots, versions, conflicts, when save sync is on), **Artwork** (cover, **Choose artwork…**) |
+| Community  | **Guides**: GameFAQs and YouTube walkthroughs for the game and its console, and for a RetroAchievements game its guide and its page                                                                                                                      |
+| Game Info  | The cover, name and description, the facts (developer, release date, genres, modes, rating, region, languages, emulator), features, buttons for guides and the controller layout, the ROM file, **Updates & DLC** (Windows), BIOS, How long to beat      |
+| Mods       | Forge's tab, when Forge is installed                                                                                                                                                                                                                     |
 
-A plugin such as Forge can add its own tab and Activity cards. Pressing a card opens what it sums up.
+What a Steam game has there and a ROM cannot (friends' posts and news, trading cards, reviews, discussions, the
+Workshop, the store page) is left out. A plugin such as Forge can add its own tab and Activity cards. Pressing a card
+opens what it sums up.
 
 ### The options button
 
@@ -54,19 +56,19 @@ On Windows a ROM's page is laid out like a Steam game page under Core (after the
 (or the game's name, when there is no logo). Along the bottom, above Steam's button hints, a see-through play bar holds:
 
 - **Play**, a compact crimson button (it lifts a little when selected), or the Download button and its progress;
-- one quiet line of facts: play time, last played, achievements (when RomM knows the game) and the emulator or core the
-  game starts with;
-- plain icons at the far right: the emulator picker (when the system has more than one), Mods (unless Forge's Mods tab
-  is there), **save sync** (a cloud: a tick when synced, an arrow when waiting, crimson when there is a conflict,
-  crossed out when save sync is off; it opens Your stuff), **controller layout** (Steam's controller configurator for
-  the game), **options** (the cog) and, with Core, Core's **Favorite** star (adds the game to Steam's Favorites). The
-  **≡** (Start) button opens the options from anywhere on the play bar.
+- the facts as Steam shows them, a small label over each value: last played, play time, achievements (when RomM knows
+  the game) and the emulator or core the game starts with;
+- plain icons at the far right: with Core, Core's **Favorite** star first (adds the game to Steam's Favorites), then
+  the emulator picker (when the system has more than one), Mods (unless Forge's Mods tab is there), **save sync** (a
+  cloud: a tick when synced, an arrow when waiting, crimson when there is a conflict, crossed out when save sync is off;
+  it opens Your stuff), **controller layout** (Steam's controller configurator for the game) and **options** (the cog,
+  which also holds Uninstall). The **≡** (Start) button opens the options from anywhere on the play bar.
 
 **Screen two** is one press of the D-pad down from the play bar. It is black (with stars when Core UI is on) and holds
-the tabs and, on Activity, the cards in a grid (RetroAchievements, Forge's Mods card, Save sync, Core's How long to
-beat, and a Club card when Core adds one). The page always moves a whole screen at a time: down from the play bar lands
-on screen two with the tabs at the top, and up from the tabs (or **Y** anywhere on screen two) goes straight back to
-screen one. Warnings about save sync appear at the top of screen two.
+the tabs, lettered and placed as on a Steam game page, and the open tab's sections. The tabs stay at the top while the
+tab's content scrolls under them. The page always moves a whole screen at a time: down from the play bar lands on
+screen two with the tabs at the top, and up from the tabs (or **Y**, "Scroll to top", anywhere on screen two) goes
+straight back to screen one. Warnings about save sync appear at the top of screen two.
 
 With Core UI off, or without Core, screen two is plain black and everything works the same, without the Favorite star
 and the How long to beat card.

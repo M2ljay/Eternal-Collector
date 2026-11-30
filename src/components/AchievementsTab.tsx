@@ -17,7 +17,7 @@
  * styleInjector.
  */
 
-import { useState, useEffect, useRef, useMemo, FC, type ReactElement } from "react";
+import { useState, useEffect, useRef, useMemo, FC, Fragment, type ReactElement } from "react";
 import { DialogButton, showModal } from "@decky/ui";
 import {
   getAchievements,
@@ -60,7 +60,12 @@ interface AchievementsTabProps {
   romId: number;
   /** The ROM's RetroAchievements game id — without one there is nothing to load. */
   raId: number | null;
+  /** Loads on the first activation and renders only while active. */
   isActive: boolean;
+  /** Activity's summary (drawn by `renderSummary`), or Your stuff's section. */
+  placement?: "summary" | "full";
+  /** Draws Activity's part from the digest (null without RetroAchievements or while loading). */
+  renderSummary?: (digest: AchievementDigest | null) => ReactElement | null;
 }
 
 /** "2025-02-14 15:45:38" -> "2025-02-14 15:45" */
@@ -195,7 +200,9 @@ function renderCheevoRow(a: Achievement, earnedMap: Map<string, EarnedAchievemen
           ) : null}
         </div>
         <div className="romm-cheevo-desc">{a.description}</div>
-        {a.num_awarded > 0 ? <div className="romm-cheevo-rarity">{`${a.num_awarded} players earned this`}</div> : null}
+        {a.num_awarded > 0 ? (
+          <div className="romm-cheevo-rarity">{`${a.num_awarded} players have this achievement`}</div>
+        ) : null}
       </div>
       {dateChildren.length > 0 ? <div className="romm-cheevo-dates">{dateChildren}</div> : null}
       <div className={`romm-cheevo-points ${isEarned ? "" : "romm-cheevo-points-locked"}`}>{`${a.points} pts`}</div>
@@ -203,21 +210,51 @@ function renderCheevoRow(a: Achievement, earnedMap: Map<string, EarnedAchievemen
   );
 }
 
-/** The list body: summary bar, progress bar, then the earned and locked rows —
- *  earned first, each group in display order. */
-function renderCheevoList(
-  achievements: Achievement[],
-  progress: AchievementProgress | null,
-  goals: RowGoalActions,
-): ReactElement {
-  const earned = progress?.earned ?? 0;
-  const total = progress?.total ?? achievements.length;
-
-  // Build map from badge_id -> earned data (id in earned_achievements is badge_id)
+/** Earned data by badge id (the id in `earned_achievements` is the badge id). */
+function earnedByBadge(progress: AchievementProgress | null): Map<string, EarnedAchievement> {
   const earnedMap = new Map<string, EarnedAchievement>();
   for (const ea of progress?.earned_achievements ?? []) {
     earnedMap.set(ea.id, ea);
   }
+  return earnedMap;
+}
+
+/** The strip at the top of the achievements panel, as on Steam's: the count, then the progress bar. */
+function renderProgressStrip(achievements: Achievement[], progress: AchievementProgress | null): ReactElement {
+  const earned = progress?.earned ?? 0;
+  const total = progress?.total ?? achievements.length;
+  const pct = total > 0 ? (earned / total) * 100 : 0;
+  return (
+    <div key="summary" className="romm-cheevo-summary romm-core-panel-strip">
+      <span className="romm-cheevo-summary-text">
+        {`You've unlocked ${earned}/${total} `}
+        <span className="romm-cheevo-summary-sub">{`(${total > 0 ? Math.round(pct) : 0}%)`}</span>
+      </span>
+      {progress?.earned_hardcore ? (
+        <span className="romm-cheevo-summary-sub">{`${progress.earned_hardcore} hardcore`}</span>
+      ) : null}
+      <div key="progress-bar" className="romm-cheevo-progress-bar">
+        <div className="romm-cheevo-progress-fill" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** How many rows the Your stuff list shows before "View all". */
+export const ACHIEVEMENT_ROWS_FOLDED = 10;
+/** How many of the latest unlocks Activity's summary shows. */
+export const ACHIEVEMENT_SUMMARY_UNLOCKS = 3;
+
+/** The list body: the earned and locked rows — earned first, each group in
+ *  display order — folded to `limit` rows with a "View all" button when given. */
+function renderCheevoList(
+  achievements: Achievement[],
+  progress: AchievementProgress | null,
+  goals: RowGoalActions,
+  limit: number | null,
+  onShowAll: () => void,
+): ReactElement {
+  const earnedMap = earnedByBadge(progress);
 
   // Sort: earned first, then by display_order
   const sorted = [...achievements].sort((a, b) => {
@@ -227,41 +264,34 @@ function renderCheevoList(
     return (a.display_order || 0) - (b.display_order || 0);
   });
 
-  const earnedList = sorted.filter((a) => earnedMap.has(a.badge_id));
-  const lockedList = sorted.filter((a) => !earnedMap.has(a.badge_id));
+  const shown = limit === null ? sorted : sorted.slice(0, limit);
+  const earnedList = shown.filter((a) => earnedMap.has(a.badge_id));
+  const lockedList = shown.filter((a) => !earnedMap.has(a.badge_id));
+  const earnedCount = sorted.filter((a) => earnedMap.has(a.badge_id)).length;
+  const lockedCount = sorted.length - earnedCount;
 
   const cheevoChildren: ReactElement[] = [];
 
-  // Summary bar
-  cheevoChildren.push(
-    <div key="summary" className="romm-cheevo-summary">
-      <span className="romm-cheevo-summary-text">{`${earned} / ${total} Achievements`}</span>
-      {progress?.earned_hardcore ? (
-        <span className="romm-cheevo-summary-sub">{`${progress.earned_hardcore} hardcore`}</span>
-      ) : null}
-    </div>,
-  );
-
-  // Progress bar
-  const pct = total > 0 ? (earned / total) * 100 : 0;
-  cheevoChildren.push(
-    <div key="progress-bar" className="romm-cheevo-progress-bar">
-      <div className="romm-cheevo-progress-fill" style={{ width: `${pct}%` }} />
-    </div>,
-  );
-
   if (earnedList.length > 0) {
     cheevoChildren.push(
-      <div key="earned-title" className="romm-cheevo-section-title">{`Earned (${earnedList.length})`}</div>,
+      <div key="earned-title" className="romm-cheevo-section-title">{`Earned (${earnedCount})`}</div>,
     );
     earnedList.forEach((a) => cheevoChildren.push(renderCheevoRow(a, earnedMap, goals)));
   }
 
   if (lockedList.length > 0) {
     cheevoChildren.push(
-      <div key="locked-title" className="romm-cheevo-section-title">{`Locked (${lockedList.length})`}</div>,
+      <div key="locked-title" className="romm-cheevo-section-title">{`Locked (${lockedCount})`}</div>,
     );
     lockedList.forEach((a) => cheevoChildren.push(renderCheevoRow(a, earnedMap, goals)));
+  }
+
+  if (shown.length < sorted.length) {
+    cheevoChildren.push(
+      <DialogButton key="view-all" style={{ width: "auto", alignSelf: "flex-start" }} onClick={onShowAll}>
+        {`View all ${sorted.length} achievements`}
+      </DialogButton>,
+    );
   }
 
   // Not wrapped in a section() — that would make the whole list ONE giant
@@ -270,7 +300,119 @@ function renderCheevoList(
   return <div className="romm-cheevo-list">{cheevoChildren}</div>;
 }
 
-export const AchievementsTab: FC<AchievementsTabProps> = ({ romId, raId, isActive }) => {
+/** What Activity's feed shows of the achievements: the count and the latest unlocks, newest first. */
+export interface AchievementDigest {
+  earned: number;
+  total: number;
+  latest: { id: number; title: string; date: string; hardcore: boolean }[];
+}
+
+export function achievementDigest(
+  achievements: Achievement[],
+  progress: AchievementProgress | null,
+): AchievementDigest {
+  const earnedMap = earnedByBadge(progress);
+  const latest = achievements
+    .filter((a) => earnedMap.has(a.badge_id))
+    .map((a) => ({ a, e: earnedMap.get(a.badge_id) }))
+    .sort((x, y) => (y.e?.date ?? "").localeCompare(x.e?.date ?? ""))
+    .slice(0, ACHIEVEMENT_SUMMARY_UNLOCKS)
+    .map(({ a, e }) => ({ id: a.ra_id, title: a.title, date: e?.date ?? "", hardcore: !!e?.date_hardcore }));
+  return { earned: progress?.earned ?? 0, total: progress?.total ?? achievements.length, latest };
+}
+
+/** How many badges a folded icon row shows (Steam's Your stuff shows one row). */
+export const ACHIEVEMENT_ICONS_FOLDED = 12;
+
+/** One badge tile, focusable like Steam's; A opens the achievement's menu. */
+function renderCheevoIcon(a: Achievement, earned: boolean, goals: RowGoalActions): ReactElement {
+  return (
+    <DialogButton
+      key={`icon-${a.ra_id}`}
+      className="romm-cheevo-icon"
+      aria-label={a.title}
+      onFocus={scrollFocusedToCenter}
+      onClick={(e: MouseEvent) => goals.onActivate(a, getEventTarget(e))}
+      style={{ background: "transparent", padding: 0, minWidth: 0, width: "auto" }}
+    >
+      <img alt="" src={earned ? a.badge_url : a.badge_url_lock || a.badge_url} />
+    </DialogButton>
+  );
+}
+
+/**
+ * Your stuff's achievements, laid out as Steam's: the latest unlock as a card,
+ * the other unlocks and the locked ones as rows of badges, then "View all"
+ * for the whole list of rows.
+ */
+function renderSteamAchievements(
+  achievements: Achievement[],
+  progress: AchievementProgress | null,
+  goals: RowGoalActions,
+  onShowAll: () => void,
+): ReactElement {
+  const earnedMap = earnedByBadge(progress);
+  const byDate = (x: Achievement, y: Achievement) =>
+    (earnedMap.get(y.badge_id)?.date ?? "").localeCompare(earnedMap.get(x.badge_id)?.date ?? "");
+  const order = (x: Achievement, y: Achievement) => (x.display_order || 0) - (y.display_order || 0);
+  const earned = achievements.filter((a) => earnedMap.has(a.badge_id)).sort(byDate);
+  const locked = achievements.filter((a) => !earnedMap.has(a.badge_id)).sort(order);
+  const [latest, ...otherEarned] = earned;
+  const children: ReactElement[] = [];
+  if (latest)
+    children.push(
+      <div key="latest" className="romm-cheevo-latest">
+        {renderCheevoRow(latest, earnedMap, goals)}
+      </div>,
+    );
+  if (otherEarned.length > 0) {
+    children.push(
+      <div key="unlocked-title" className="romm-cheevo-section-title">
+        Unlocked achievements
+      </div>,
+      <div key="unlocked-icons" className="romm-cheevo-icons">
+        {otherEarned.slice(0, ACHIEVEMENT_ICONS_FOLDED).map((a) => renderCheevoIcon(a, true, goals))}
+      </div>,
+    );
+  }
+  if (locked.length > 0) {
+    children.push(
+      <div key="locked-title" className="romm-cheevo-section-title">
+        Locked achievements
+      </div>,
+      <div key="locked-icons" className="romm-cheevo-icons">
+        {locked.slice(0, ACHIEVEMENT_ICONS_FOLDED).map((a) => renderCheevoIcon(a, false, goals))}
+      </div>,
+    );
+  }
+  children.push(
+    <DialogButton key="view-all" style={{ width: "auto", alignSelf: "flex-start" }} onClick={onShowAll}>
+      {`View all ${achievements.length} achievements`}
+    </DialogButton>,
+  );
+  return <div className="romm-cheevo-list">{children}</div>;
+}
+
+/** A Steam-style section: the heading, then one square panel. */
+function cheevoSection(...children: (ReactElement | null)[]): ReactElement {
+  return (
+    <div className="romm-core-section romm-cheevo-section" data-romm="true">
+      <div className="romm-core-heading">Achievements</div>
+      <div className="romm-core-panel">
+        {children.map((child, i) => (child ? <Fragment key={i}>{child}</Fragment> : null))}
+      </div>
+    </div>
+  );
+}
+
+export const AchievementsTab: FC<AchievementsTabProps> = ({
+  romId,
+  raId,
+  isActive,
+  placement = "full",
+  renderSummary,
+}) => {
+  const [showAll, setShowAll] = useState(false);
   const isOffline = useRommConnectionState() === "offline";
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [progress, setProgress] = useState<AchievementProgress | null>(null);
@@ -478,6 +620,11 @@ export const AchievementsTab: FC<AchievementsTabProps> = ({ romId, raId, isActiv
   };
 
   if (!isActive) return null;
+  if (placement === "summary") {
+    const ready = !!raId && !loading && achievements.length > 0;
+    return renderSummary ? renderSummary(ready ? achievementDigest(achievements, progress) : null) : null;
+  }
+  if (!raId) return null;
 
   const goalIds = new Set((journal?.goals ?? []).map((g) => g.achievement_id));
   const rowActions: RowGoalActions = {
@@ -510,32 +657,6 @@ export const AchievementsTab: FC<AchievementsTabProps> = ({ romId, raId, isActiv
     </div>
   ) : null;
 
-  if (journal && view === "goals") {
-    return (
-      <div>
-        {bar}
-        {errorLine}
-        <GoalsView goals={goals} seen={seen} onUnpin={unpin} />
-      </div>
-    );
-  }
-  if (journal && view === "notes") {
-    return (
-      <div>
-        {bar}
-        {errorLine}
-        <NotesView
-          notes={journal.notes}
-          notesUpdatedAt={journal.notes_updated_at}
-          gameUrl={journal.game_url ?? null}
-          guideUrl={guideUrl}
-          webApiConfigured={journal.web_api_configured ?? false}
-          onEdit={editNotes}
-        />
-      </div>
-    );
-  }
-
   let body: ReactElement;
   if (loading) {
     // The load pays the backend retry ladder — surface the shared
@@ -551,14 +672,31 @@ export const AchievementsTab: FC<AchievementsTabProps> = ({ romId, raId, isActiv
         {isOffline ? "RomM offline — achievements unavailable." : "No achievements found for this game"}
       </div>
     );
+  } else if (showAll) {
+    body = renderCheevoList(achievements, progress, rowActions, null, () => setShowAll(true));
   } else {
-    body = renderCheevoList(achievements, progress, rowActions);
+    body = renderSteamAchievements(achievements, progress, rowActions, () => setShowAll(true));
   }
-  return (
-    <div>
-      {bar}
-      {errorLine}
-      {body}
-    </div>
-  );
+  const strip = achievements.length > 0 ? renderProgressStrip(achievements, progress) : null;
+
+  if (journal && view === "goals") {
+    return cheevoSection(strip, bar, errorLine, <GoalsView key="goals" goals={goals} seen={seen} onUnpin={unpin} />);
+  }
+  if (journal && view === "notes") {
+    return cheevoSection(
+      strip,
+      bar,
+      errorLine,
+      <NotesView
+        key="notes"
+        notes={journal.notes}
+        notesUpdatedAt={journal.notes_updated_at}
+        gameUrl={journal.game_url ?? null}
+        guideUrl={guideUrl}
+        webApiConfigured={journal.web_api_configured ?? false}
+        onEdit={editNotes}
+      />,
+    );
+  }
+  return cheevoSection(strip, bar, errorLine, body);
 };

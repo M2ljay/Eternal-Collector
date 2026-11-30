@@ -75,6 +75,7 @@ class InstallIntegrityService:
         self._hash_task: asyncio.Future[None] | None = None
         self._import_error: str | None = None
         self._repaired: list[str] = []
+        self._set_aside: list[str] = []
         self._repair_source: str | None = None
         self._restart_needed = False
 
@@ -91,6 +92,8 @@ class InstallIntegrityService:
         report = self._size_pass()
         if report.status == INCOMPLETE and self._repair_io(report):
             report = self._size_pass()
+        if report.status == STALE_FILES and self._set_aside_io(report):
+            report = self._size_pass()
         return self._log_size_pass(report)
 
     def note_repaired(self, paths: tuple[str, ...], source: str | None) -> None:
@@ -98,6 +101,14 @@ class InstallIntegrityService:
         if paths:
             self._repaired.extend(p for p in paths if p not in self._repaired)
             self._repair_source = source
+
+    def note_set_aside(self, paths: tuple[str, ...]) -> None:
+        """Carry the leftovers an earlier pass moved out into this service's report."""
+        self._set_aside.extend(p for p in paths if p not in self._set_aside)
+
+    @property
+    def set_aside(self) -> tuple[str, ...]:
+        return tuple(self._set_aside)
 
     @property
     def repaired(self) -> tuple[str, ...]:
@@ -166,6 +177,7 @@ class InstallIntegrityService:
             "repaired": list(self._repaired),
             "repair_source": self._repair_source,
             "restart_needed": self._restart_needed,
+            "set_aside": list(self._set_aside),
         }
         if self._import_error is not None:
             out["import_error"] = self._import_error
@@ -231,6 +243,38 @@ class InstallIntegrityService:
         if failed:
             self._logger.warning(f"Install check: could not restore {failed[:_LOGGED_PATHS]}")
         return bool(restored)
+
+    def _set_aside_io(self, report: IntegrityReport) -> bool:
+        """Move *report*'s shadowing leftovers out of the plugin folder; True if any was moved.
+
+        Only a leftover module beside a package of the same name whose files the
+        manifest lists (``services/game_mods.py`` beside the build's
+        ``services/game_mods/``) is moved: that the package is the build's is
+        proven by the manifest, so the module can only be an older build's. Other
+        leftovers stay where they are and keep the ``stale_files`` verdict — a
+        manifest that lists less than the folder holds must never empty it. A
+        moved file is code of an older build, re-obtainable from that build's
+        release, and goes to the kept folder for the expected version rather than
+        being deleted.
+        """
+        store, manifest = self._repair, self._manifest
+        if store is None or manifest is None or not report.shadowing:
+            return False
+        listed = manifest.paths()
+        moved: list[str] = []
+        for path in report.shadowing:
+            package = path[: -len(".py")] + "/"
+            if not path.startswith(f"{_PY_ROOT}/") or path in listed or not any(p.startswith(package) for p in listed):
+                continue
+            try:
+                where = store.set_aside(path, manifest.version)
+            except OSError as e:
+                self._logger.warning(f"Install check: could not move leftover {path} out: {e}")
+                continue
+            moved.append(path)
+            self._logger.info(f"Install check: moved leftover {path} to {where}")
+        self.note_set_aside(tuple(moved))
+        return bool(moved)
 
     def _log_size_pass(self, report: IntegrityReport) -> IntegrityReport:
         return report if report.status == UNCHECKED else self._log(report)

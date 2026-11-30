@@ -1086,12 +1086,13 @@ class InstallFileScanner(Protocol):
 
 
 class InstallRepairStore(Protocol):
-    """Restores files into the installed plugin folder from a kept copy of the same build.
+    """Restores files into the installed plugin folder from a kept copy of the same build, and moves leftovers out.
 
     The copy is a release zip the self-update downloaded and verified earlier;
     which zip, and whether its contents are the running build, is the
     service's decision. Paths are manifest-style (relative to the plugin
-    folder, forward slashes). Synchronous; never deletes anything.
+    folder, forward slashes). Synchronous; never deletes anything: a leftover
+    is moved to a kept folder outside the plugin folder, not removed.
     """
 
     def cached_release(self, version: str) -> str | None:
@@ -1107,4 +1108,12 @@ class InstallRepairStore(Protocol):
 
     def write_file(self, rel_path: str, data: bytes) -> None:
         """Replace the file at *rel_path* with *data* atomically, creating its folder. Raises ``OSError``."""
+        ...
+
+    def set_aside(self, rel_path: str, batch: str) -> str:
+        """Move the file at *rel_path* out of the plugin folder into the kept folder *batch*; answer where it went.
+
+        An earlier file already at the destination is kept: the new one takes a
+        numbered name beside it. Raises ``OSError`` when the move fails.
+        """
         ...

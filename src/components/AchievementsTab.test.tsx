@@ -43,6 +43,11 @@ const journal = (goals: AchievementGoal[] = [], notes = ""): AchievementJournal 
   web_api_configured: false,
 });
 
+/** Unfold Your stuff's badge rows into the whole list of rows. */
+async function showAllRows() {
+  fireEvent.click(await screen.findByText(/^View all \d+ achievements$/));
+}
+
 /** Click the first item of the last context menu opened, by its label. */
 async function chooseMenuItem(label: string) {
   const menu = vi.mocked(showContextMenu).mock.lastCall?.[0] as ReactElement;
@@ -81,6 +86,7 @@ describe("AchievementsTab goals and notes", () => {
   it("pins an achievement from its row menu and marks it as a goal", async () => {
     vi.mocked(backend.pinAchievementGoal).mockResolvedValue(journal([goal(2, "Speed Demon")]));
     render(<AchievementsTab romId={5} raId={77} isActive={true} />);
+    await showAllRows();
     await screen.findByText("Speed Demon");
 
     fireEvent.click(screen.getByText("Speed Demon"));
@@ -100,6 +106,7 @@ describe("AchievementsTab goals and notes", () => {
     vi.mocked(backend.getAchievementJournal).mockResolvedValue(journal([goal(2, "Speed Demon")]));
     vi.mocked(backend.unpinAchievementGoal).mockResolvedValue(journal());
     render(<AchievementsTab romId={5} raId={77} isActive={true} />);
+    await showAllRows();
     await screen.findByTestId("goal-chip-2");
 
     fireEvent.click(screen.getByText("Speed Demon"));
@@ -163,8 +170,44 @@ describe("AchievementsTab goals and notes", () => {
       message: "a game holds at most 100 goals",
     });
     render(<AchievementsTab romId={5} raId={77} isActive={true} />);
+    await showAllRows();
     fireEvent.click(await screen.findByText("Speed Demon"));
     await chooseMenuItem("Pin as goal");
     expect(await screen.findByTestId("journal-error")).toHaveTextContent("a game holds at most 100 goals");
+  });
+});
+
+describe("AchievementsTab as Steam lays out achievements", () => {
+  it("draws Your stuff's section: the unlocked count, the latest unlock as a card, the locked badges", async () => {
+    const { container } = render(<AchievementsTab romId={5} raId={77} isActive={true} />);
+    expect(await screen.findByText("Ring Master")).toBeInTheDocument();
+    expect(container.textContent).toContain("You've unlocked 1/2 (50%)");
+    expect(container.querySelector(".romm-cheevo-latest")?.textContent).toContain("Ring Master");
+    expect(screen.getByText("Locked achievements")).toBeInTheDocument();
+    expect(screen.getByLabelText("Speed Demon").querySelector("img")?.getAttribute("src")).toBe(
+      "http://example/b2-lock.png",
+    );
+    expect(screen.queryByText("Speed Demon")).not.toBeInTheDocument();
+    await showAllRows();
+    expect(screen.getByText("Speed Demon")).toBeInTheDocument();
+  });
+
+  it("hands Activity a digest of the latest unlocks instead of drawing the list", async () => {
+    const renderSummary = vi.fn(() => null);
+    render(<AchievementsTab romId={5} raId={77} isActive={true} placement="summary" renderSummary={renderSummary} />);
+    await waitFor(() =>
+      expect(renderSummary).toHaveBeenLastCalledWith({
+        earned: 1,
+        total: 2,
+        latest: [{ id: 1, title: "Ring Master", date: "2025-02-14 15:45:38", hardcore: false }],
+      }),
+    );
+  });
+
+  it("hands Activity no digest for a game without RetroAchievements, and fetches nothing", async () => {
+    const renderSummary = vi.fn(() => null);
+    render(<AchievementsTab romId={5} raId={null} isActive={true} placement="summary" renderSummary={renderSummary} />);
+    expect(renderSummary).toHaveBeenLastCalledWith(null);
+    expect(backend.getAchievements).not.toHaveBeenCalled();
   });
 });

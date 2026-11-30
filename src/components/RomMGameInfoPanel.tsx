@@ -3,7 +3,8 @@
  * detail pages.
  *
  * The shell around the Activity / Your stuff / Community / Game Info tabs (a
- * Steam game page's, in Steam's order and words) and the panes they hold: it owns
+ * Steam game page's, in Steam's order and words, each holding what Steam's holds:
+ * see `docs/architecture/rom-game-page.md`) and the panes they hold: it owns
  * the panel's ROM identity, its event lane, the tab selection, and the
  * whole-panel replacements (version mismatch, corrupt-settings reset, pending
  * RetroDECK migration) that pre-empt all of them. It also hosts the tabs and
@@ -24,12 +25,12 @@ import { Focusable } from "@decky/ui";
 import { refreshMigrationState, logError } from "../api/backend";
 import { AchievementsTab } from "./AchievementsTab";
 import { BiosTab } from "./BiosTab";
-import { PanelTabBar } from "./PanelTabBar";
+import { PanelTabBar, TAB_SWITCH_ACTIONS, panelTabs, tabSwitchHandler } from "./PanelTabBar";
 import { SaveSortWarning } from "./SaveSortWarning";
 import { bindRomInState, loadData, type PanelReadSeqs, type PanelState } from "./panelState";
 import { wirePanelEvents } from "./panelEvents";
 import { useSaveSlotsLoad } from "./panelSlotsLoad";
-import { activityPane, gameInfoPane, mediaPane, savesPane } from "./panelTabContent";
+import { gameInfoPane, mediaPane, savesPane } from "./panelTabContent";
 import { setMigrationStatus, useMigrationStatus } from "../utils/migrationStore";
 import { useSettingsResetState } from "../utils/settingsResetStore";
 import { setSaveSortMigrationStatus, useSaveSortMigrationState } from "../utils/saveSortMigrationStore";
@@ -48,7 +49,9 @@ import {
 import { ExtensionOverviewCards, ExtensionTabPane } from "./GamePageExtensions";
 import { GameContentSection } from "./GameContentSection";
 import { romOverviewCards } from "./RomOverviewCards";
-import { CommunityPane, CoreHltbGameInfo } from "./CoreGameViewParts";
+import { CoreHltbGameInfo } from "./CoreGameViewParts";
+import { CommunityPane } from "./CommunityPane";
+import { ActivityFeed } from "./ActivityFeed";
 import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
 import { scrollToScreenOne, scrollToScreenTwo } from "../utils/scrollHelpers";
@@ -222,19 +225,25 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     if (tab) setState((prev) => ({ ...prev, activeTab: tab }));
   };
   const paneCtx = { appId, binding: bindRomInState(romId, setState), state: tabState };
+  const extensionTabItems = extensionTabs.map((e) => ({
+    id: extensionTabKey(e.extension.id),
+    label: extensionLabel(e.extension, ctx.locale),
+    order: e.extension.order ?? DEFAULT_EXTENSION_ORDER,
+  }));
+  // LB / RB switch tabs from anywhere on screen two: the handler sits on the
+  // Focusable holding both the tab bar and the content, as Steam's tabbed page
+  // does. Not @decky/ui's Tabs: Core and Forge wrap that component for Steam's
+  // page (Core's isGameTabs, Forge's Mods tab) and would inject into this one too.
+  const onTabButton = tabSwitchHandler(
+    panelTabs(extensionTabItems).map((t) => t.id),
+    activeTab,
+    openTab,
+  );
 
   const body = (
     <>
       {saveSortPending ? <SaveSortWarning key="save-sort-warning" /> : null}
-      <PanelTabBar
-        activeTab={activeTab}
-        extensionTabs={extensionTabs.map((e) => ({
-          id: extensionTabKey(e.extension.id),
-          label: extensionLabel(e.extension, ctx.locale),
-          order: e.extension.order ?? DEFAULT_EXTENSION_ORDER,
-        }))}
-        onSelect={openTab}
-      />
+      <PanelTabBar activeTab={activeTab} extensionTabs={extensionTabItems} onSelect={openTab} />
       <Focusable noFocusRing={true} className="romm-tab-content" style={{ paddingBottom: "48px" }}>
         {activeTab === "activity" ? (
           <ExtensionOverviewCards
@@ -242,8 +251,6 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
             entries={extensions}
             ctx={ctx}
             builtins={romOverviewCards({
-              raId: state.raId,
-              achievements: state.achievements,
               saveSyncEnabled: state.saveSyncEnabled,
               saveStatus: state.saveStatus,
               conflictCount: state.conflicts.length,
@@ -251,27 +258,46 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
             })}
           />
         ) : null}
-        {activeTab === "activity" ? activityPane(tabState) : null}
         {activeExtension ? <ExtensionTabPane key="ext-tab" entry={activeExtension} ctx={ctx} /> : null}
-        {activeTab === "stuff" ? savesPane(paneCtx) : null}
-        {activeTab === "stuff" && state.installed ? (
-          <GameContentSection key={`content-${romId}`} romId={romId} romName={state.romName} />
-        ) : null}
-        {activeTab === "stuff" ? mediaPane(paneCtx) : null}
-        {activeTab === "community" ? <CommunityPane key="tab-community" /> : null}
-        {activeTab === "gameinfo" ? gameInfoPane(tabState) : null}
-        {/* Mounted for every ROM and rendering nothing until their tab is active.
-            For achievements that is load-bearing: the list is fetched by the pane
-            itself, and unmounting it on a tab switch would re-fetch (and re-spinner)
-            on every visit. Its key is the ROM, so a version switch remounts it —
-            which is how its per-rom state and load-once gate re-key. BiosTab needs
-            no key: it renders from props and holds nothing of its own. */}
+        {/* Mounted for every ROM and rendering nothing unless Activity (where it
+            draws the activity feed with its digest) or Your stuff (the achievements
+            section) is open. That is load-bearing:
+            the list is fetched by the pane itself, and unmounting it on a tab
+            switch would re-fetch (and re-spinner) on every visit. Its key is the
+            ROM, so a version switch remounts it — which is how its per-rom state
+            and load-once gate re-key. BiosTab needs no key: it renders from props
+            and holds nothing of its own. */}
         <AchievementsTab
           key={`achievements-${romId}`}
           romId={romId}
           raId={state.raId}
-          isActive={activeTab === "activity"}
+          isActive={activeTab === "activity" || activeTab === "stuff"}
+          placement={activeTab === "activity" ? "summary" : "full"}
+          renderSummary={(digest) => (
+            <ActivityFeed
+              appId={appId}
+              saveSyncEnabled={state.saveSyncEnabled}
+              saveStatus={state.saveStatus}
+              digest={digest}
+              onViewAll={() => openTab("stuff")}
+            />
+          )}
         />
+        {activeTab === "stuff" ? savesPane(paneCtx) : null}
+        {activeTab === "stuff" ? mediaPane(paneCtx) : null}
+        {activeTab === "community" ? (
+          <CommunityPane
+            key={`community-${romId}`}
+            romId={romId}
+            raId={state.raId}
+            name={state.romName}
+            platformName={state.platformName}
+          />
+        ) : null}
+        {activeTab === "gameinfo" ? gameInfoPane({ appId, state: tabState }, openTab) : null}
+        {activeTab === "gameinfo" && state.installed ? (
+          <GameContentSection key={`content-${romId}`} romId={romId} romName={state.romName} />
+        ) : null}
         <BiosTab
           biosStatus={state.biosStatus}
           biosLevel={state.biosLevel}
@@ -285,7 +311,14 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     </>
   );
 
-  if (!corePage) return <div data-romm="true">{body}</div>;
+  if (!corePage)
+    return (
+      <div data-romm="true">
+        <Focusable flow-children="down" onButtonDown={onTabButton} actionDescriptionMap={TAB_SWITCH_ACTIONS}>
+          {body}
+        </Focusable>
+      </div>
+    );
 
   // Screen two is the Core page (`.romm-core-page`, the Starfield host Core UI
   // knows): entering it from the play bar snaps it to the top of the view, and Y
@@ -300,13 +333,16 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
         if (root && !(e.relatedTarget instanceof Node && root.contains(e.relatedTarget))) scrollToScreenTwo(root);
       }}
     >
+      <div className="romm-core-scrim" aria-hidden="true" />
       <div className="romm-core-stars" aria-hidden="true" />
       <Focusable
         flow-children="down"
+        onButtonDown={onTabButton}
+        actionDescriptionMap={TAB_SWITCH_ACTIONS}
         onOptionsButton={() => {
           if (belowRef.current) scrollToScreenOne(belowRef.current);
         }}
-        onOptionsActionDescription="Back to top"
+        onOptionsActionDescription="Scroll to top"
       >
         {body}
       </Focusable>

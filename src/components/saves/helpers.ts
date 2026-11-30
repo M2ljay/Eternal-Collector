@@ -5,7 +5,7 @@
  */
 
 import type { DeviceSyncInfo, SaveStatus, SyncConflict, SlotDeleteInfo } from "../../types";
-import { core } from "../../theme/coreTokens";
+import { core, doneTone } from "../../theme/coreTokens";
 import { formatRelativeTime as formatRelative } from "../../utils/formatters";
 
 export const MUTED_COLOR = core.hint;
@@ -96,7 +96,7 @@ export function statusLabel(status: string, lastSyncAt: string | null): { color:
   switch (status) {
     case "synced":
     case "skip":
-      return { color: core.success, label: "Synced" };
+      return { color: doneTone(), label: "Synced" };
     case "upload":
       return { color: core.warning, label: "Local changes" };
     case "download":

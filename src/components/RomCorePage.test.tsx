@@ -48,13 +48,17 @@ describe("saveSyncChip", () => {
     });
   });
 
-  it("uses black text on the green and amber fills", () => {
+  it("stays in Core's palette: no green or amber fill, crimson only for a conflict", () => {
     expect(saveSyncChip(true, status("synced"), 0)).toEqual({
       label: "Synced with RomM",
-      background: core.success,
-      color: core.black,
+      background: core.gunmetalRaised,
+      color: core.white,
     });
-    expect(saveSyncChip(true, status("pending"), 0).color).toBe(core.black);
+    expect(saveSyncChip(true, status("pending"), 0)).toEqual({
+      label: "Waiting to sync",
+      background: core.gunmetalRaised,
+      color: core.steel,
+    });
   });
 
   it("does not claim anything before a status has been read", () => {
@@ -74,8 +78,6 @@ describe("Overview cards", () => {
     locale: "en",
   };
   const props = (over: Partial<RomOverviewCardsProps> = {}): RomOverviewCardsProps => ({
-    raId: 7,
-    achievements: { earned: 3, total: 50 },
     saveSyncEnabled: true,
     saveStatus: status("synced"),
     conflictCount: 0,
@@ -83,15 +85,12 @@ describe("Overview cards", () => {
     ...over,
   });
 
-  it("shows the RetroAchievements card only for a game RA knows, and the cards open their tabs", () => {
-    expect(romOverviewCards(props({ raId: null })).map((c) => c.key)).toEqual(["saves"]);
+  it("draws only the Save sync card of its own (the achievements have their own section), and it opens Your stuff", () => {
     const onOpenTab = vi.fn();
+    expect(romOverviewCards(props({ onOpenTab })).map((c) => c.key)).toEqual(["saves"]);
     const { getByText } = render(
       <ExtensionOverviewCards entries={[]} ctx={ctx} builtins={romOverviewCards(props({ onOpenTab }))} />,
     );
-    expect(getByText("3 / 50")).not.toBeNull();
-    fireEvent.click(getByText("RetroAchievements"));
-    expect(onOpenTab).toHaveBeenCalledWith("achievements");
     fireEvent.click(getByText("Save sync"));
     expect(onOpenTab).toHaveBeenLastCalledWith("stuff");
   });
@@ -109,7 +108,7 @@ describe("Overview cards", () => {
     expect(onOpenTab).not.toHaveBeenCalled();
   });
 
-  it("places registered cards among its own by order: Mods at 20 between, Club at 40 after", () => {
+  it("places registered cards among its own by order: Core's How long to beat first, Mods at 20, Club at 40", () => {
     const card = (id: string, order: number | undefined) => ({
       seq: order ?? 0,
       revision: 0,
@@ -123,7 +122,7 @@ describe("Overview cards", () => {
     });
     const { container } = render(
       <ExtensionOverviewCards
-        entries={[card("club", 40), card("forge.mods.card", 20), card("late", undefined)]}
+        entries={[card("club", 40), card("core.hltb", 50), card("forge.mods.card", 20), card("late", undefined)]}
         ctx={ctx}
         builtins={romOverviewCards(props())}
       />,
@@ -131,7 +130,8 @@ describe("Overview cards", () => {
     const order = Array.from(container.querySelectorAll(".romm-core-card-slot, .romm-ext-card")).map(
       (el) => el.getAttribute("data-extension-id") ?? el.textContent.slice(0, 10),
     );
-    expect(order).toEqual(["RetroAchie", "forge.mods.card", "Save syncS", "club", "late"]);
+    // Core's How long to beat comes first whatever its order (Core's game view contract).
+    expect(order).toEqual(["core.hltb", "forge.mods.card", "Save syncS", "club", "late"]);
     expect(BUILTIN_CARD_ORDER).toEqual({ achievements: 10, saves: 30 });
   });
 });
@@ -202,7 +202,12 @@ describe("corePageCss", () => {
     expect(css).not.toContain("0 0 0 3px");
     expect(css).toMatch(/\.romm-native-menu-btn, [^{]*\.core-favorite-btn \{[^}]*background: transparent !important/);
     expect(css).toMatch(/\.romm-core-icons \{[^}]*margin-left: auto !important/);
-    expect(css).toMatch(/\.romm-stat-line \{[^}]*white-space: nowrap;[^}]*color: #9AA4AE/i);
+    // Steam's stacked stats: a 12px / 700 uppercase label over a 16px / 500 value, both hint grey.
+    expect(css).toMatch(
+      /\.romm-stat-label \{ font-size: 12px; font-weight: 700; letter-spacing: 0\.5px; text-transform: uppercase; line-height: 22px; color: #9AA4AE/i,
+    );
+    expect(css).toMatch(/\.romm-stat-value \{ font-size: 16px; font-weight: 500; line-height: 20px; color: #9AA4AE/i);
+    expect(css).not.toContain("romm-stat-line");
     expect(css).not.toContain("romm-core-chip");
   });
 
@@ -218,11 +223,60 @@ describe("corePageCss", () => {
     }
   });
 
-  it("uses square focus and the float radius only for floating cards", () => {
+  it("draws square cards whose focus is raised, lifted and marked by an inset crimson bar, never a ring", () => {
     const css = corePageCss();
-    expect(css).toMatch(/\.romm-core-card \{[^}]*border-radius: var\(--core-radius-float, 10px\)/);
-    expect(css).toMatch(/\.romm-core-card\.gpfocus \{[^}]*outline: 2px solid #D7263D/);
+    expect(css).toMatch(/\.romm-core-card \{[^}]*border-radius: 0 !important/);
+    expect(css).toMatch(
+      /\.romm-core-card\.gpfocus \{ background: #2A2F36 !important; outline: none !important; box-shadow: inset 0 -3px 0 #D7263D !important; transform: translateY\(-2px\)/,
+    );
+    expect(css).not.toContain("outline: 2px solid");
+    expect(css).not.toContain("--core-radius-float");
     expect(css).not.toMatch(/glow|text-shadow/);
+  });
+
+  it("letters the tabs as Steam does and marks the open one by its underline alone", () => {
+    const css = corePageCss();
+    expect(css).toMatch(
+      /\.romm-tab \{[^}]*font-size: 12px !important; font-weight: 700 !important; letter-spacing: 0\.5px !important; text-transform: uppercase !important; line-height: 24px !important;/,
+    );
+    expect(css).not.toMatch(/\.romm-tab-active \{/);
+    expect(css).toMatch(/\.romm-tab\.romm-tab-active \.romm-tab-label::after \{ opacity: 1; background: #D7263D; \}/);
+    expect(css).toMatch(/\.romm-tab-label::after \{[^}]*width: 28px; height: 3px;/);
+  });
+
+  it("puts the tab row 48px under the play bar and pins it under the 40px top bar", () => {
+    const css = corePageCss();
+    expect(css).toContain(".romm-core-below { padding: 8px 2.8vw 0; }");
+    expect(css).toMatch(
+      /\.romm-tab-bar \{ position: sticky; top: 0;[^}]*height: 98px;[^}]*padding: 40px 2\.8vw 0 !important;/,
+    );
+    expect(css).toMatch(/\.romm-tab \{[^}]*padding: 0 16px !important; height: 34px !important;/);
+  });
+
+  it("hides an Overview card whose extension draws nothing", () => {
+    expect(corePageCss()).toMatch(/\.romm-ext-card:empty[^{]*\{ display: none; \}/);
+  });
+
+  it("paints only plain buttons in Core's style, not rows or buttons with their own fill", () => {
+    expect(corePageCss()).toContain(
+      '.romm-core-page button.DialogButton:not([class*="romm-"]):not([style*="background"]) { background: #2A2F36 !important;',
+    );
+  });
+
+  it("takes screen two's measures and the scrim from Core when it publishes them", () => {
+    const host = globalThis as unknown as Record<symbol, unknown>;
+    host[Symbol.for("core.gameView")] = {
+      version: 1,
+      pageStyle: { tabFontPx: 13, scrim: "rgba(0, 0, 0, 0.5)", tabRowGapPx: "nope" },
+    };
+    try {
+      const css = corePageCss();
+      expect(css).toContain("font-size: 13px !important;");
+      expect(css).toContain("background: rgba(0, 0, 0, 0.5);");
+      expect(css).toContain(".romm-core-below { padding: 8px 2.8vw 0; }");
+    } finally {
+      delete host[Symbol.for("core.gameView")];
+    }
   });
 });
 

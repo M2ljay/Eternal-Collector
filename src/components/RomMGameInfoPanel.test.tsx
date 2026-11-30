@@ -1758,6 +1758,7 @@ describe("RomMGameInfoPanel", () => {
       // state.metadata.summary. Dropping the handler's
       // `setState((prev) => ({ ..., metadata: meta }))` line makes this
       // assertion fail.
+      await pressTab("Game Info");
       expect(container.textContent).toContain("FROM_DISPATCH_METADATA");
     });
 
@@ -1920,7 +1921,7 @@ describe("RomMGameInfoPanel", () => {
       expect(container.textContent).not.toContain("Achievements");
     });
 
-    it("the RetroAchievements card is shown when raId is set", async () => {
+    it("Your stuff opens with the Achievements section when raId is set", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
@@ -1930,7 +1931,9 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      expect(container.textContent).toContain("Achievements");
+      await pressTab("Your stuff");
+      await flushAsync();
+      expect(container.querySelector(".romm-cheevo-section .romm-core-heading")?.textContent).toBe("Achievements");
     });
 
     it("the BIOS pane is in Game Info when biosStatus is non-null", async () => {
@@ -2067,14 +2070,21 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
         await Promise.resolve();
       });
-      expect(container.textContent).toContain("2 / 3 Achievements");
+      // Your stuff shows badges first, as Steam does; the rows are one press away.
+      expect(container.textContent).toContain("You've unlocked 2/3");
+      await act(async () => {
+        Array.from(container.querySelectorAll("button"))
+          .find((b) => b.textContent === "View all 3 achievements")
+          ?.click();
+        await Promise.resolve();
+      });
       expect(container.textContent).toContain("1 hardcore");
       expect(container.textContent).toContain("Earned (2)");
       expect(container.textContent).toContain("Locked (1)");
       expect(container.textContent).toContain("First Steps");
       expect(container.textContent).toContain("Locked One");
       // num_awarded > 0 — rarity row
-      expect(container.textContent).toContain("1234 players earned this");
+      expect(container.textContent).toContain("1234 players have this achievement");
       // HC badge present (hardcore achievement)
       expect(container.innerHTML).toContain("romm-cheevo-hc-badge");
       // Date strips the seconds.
@@ -2585,8 +2595,8 @@ describe("RomMGameInfoPanel", () => {
         stale_fields: [],
       });
       vi.mocked(backend.isSaveTrackingConfigured).mockResolvedValue({ configured: true, active_slot: "main" });
-      // Activity, the first tab, holds the achievements list: its load starts on
-      // mount and stays in flight; leaving the tab tears it down.
+      // Activity, the first tab, draws the achievements digest: its load starts on
+      // mount and stays in flight; leaving Activity and Your stuff tears it down.
       vi.mocked(backend.getAchievements).mockReturnValue(new Promise(() => {}));
       vi.mocked(backend.getAchievementProgress).mockReturnValue(new Promise(() => {}));
       render(<RomMGameInfoPanel appId={testAppId} />);
@@ -2605,10 +2615,15 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
 
-      // Back to the achievements → the slot load is torn down (still pending) and a
-      // newer achievements load starts (gen N+1), held in flight too.
+      // Away to Community → both lanes are torn down (the slot load still pending);
+      // back to Activity → a newer achievements load starts (gen N+1), held in flight too.
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "achievements" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "community" } }));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      await act(async () => {
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "activity" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -3601,6 +3616,80 @@ describe("RomMGameInfoPanel", () => {
   // I. Render: cover art, no-metadata fallback, etc.
   // ------------------------------------------------------------------
 
+  describe("Steam's tab roles and controls", () => {
+    it("LB / RB anywhere on screen two switch tabs, stopping at either end", async () => {
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 1,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      const bumper = async (button: number) => {
+        await act(async () => {
+          container
+            .querySelector(".romm-tab")
+            ?.dispatchEvent(new CustomEvent("decky-button-down", { detail: { button }, bubbles: true }));
+          await Promise.resolve();
+        });
+      };
+      const active = () => container.querySelector(".romm-tab-active")?.textContent;
+      expect(active()).toBe("Activity");
+      await bumper(6);
+      expect(active()).toBe("Your stuff");
+      await bumper(6);
+      await bumper(6);
+      expect(active()).toBe("Game Info");
+      await bumper(6);
+      expect(active()).toBe("Game Info");
+      await bumper(5);
+      expect(active()).toBe("Community");
+    });
+
+    it("Game Info opens as Steam's: description and facts beside the cover, features, buttons; description not on Activity", async () => {
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 1,
+        ra_id: 42,
+        metadata: makeMetadata({
+          summary: "A fighting game.",
+          companies: ["Namco"],
+          genres: ["Fighting"],
+          player_count: "1-2",
+        }),
+        stale_fields: [],
+      });
+      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      expect(container.textContent).not.toContain("A fighting game.");
+      await pressTab("Game Info");
+      const top = container.querySelector(".romm-gi-top");
+      expect(top?.textContent).toContain("A fighting game.");
+      expect(top?.textContent).toContain("Developer / Publisher: Namco");
+      expect(top?.textContent).toContain("Genres: Fighting");
+      const features = Array.from(container.querySelectorAll(".romm-gi-features li")).map((li) => li.textContent);
+      expect(features).toContain("1-2 players");
+      expect(features).toContain("RetroAchievements");
+      const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent);
+      // The guide searches need the ROM's name, which this cached record does not carry.
+      expect(buttons).toEqual(expect.arrayContaining(["Guides", "Controller layout"]));
+    });
+
+    it("Community holds the guides", async () => {
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 1,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      await pressTab("Community");
+      expect(container.querySelector(".romm-core-heading")?.textContent).toBe("Guides");
+    });
+  });
+
   describe("Game Info content", () => {
     it("renders 'No metadata available' when metadata is null and platformName is empty", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
@@ -3753,6 +3842,7 @@ describe("RomMGameInfoPanel", () => {
       vi.mocked(backend.getRomMetadata).mockRejectedValue(new Error("net"));
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
+      await pressTab("Game Info");
       // The cached summary is still rendered — rejection didn't blank it.
       expect(container.textContent).toContain("from cache");
     });
@@ -4839,6 +4929,7 @@ describe("RomMGameInfoPanel", () => {
           metadata.release(makeMetadata({ summary: "USA SUMMARY" }));
         });
         await flushAsync();
+        await pressTab("Game Info");
 
         expect(container.textContent).toContain("MOUNTED SUMMARY");
         expect(container.textContent).not.toContain("USA SUMMARY");

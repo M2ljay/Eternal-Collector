@@ -229,8 +229,14 @@ The plugin cannot change Decky's installer, so it does these things:
   running build (`<runtime>/plugin-update/download/romm-dock-<version>.zip`, left there by every update or reinstall),
   the service restores exactly those files from it. The zip counts as the build only when its `install-manifest.json` is
   byte-identical to the installed one, and each file is written (to a temporary name, then renamed over) only when its
-  size and SHA-256 are the manifest's. Nothing is deleted, leftovers included; a file that cannot be written stays in
-  the report. `main.py` runs a size pass with repair (`core_bootstrap.check_install_before_import`) **before** it
+  size and SHA-256 are the manifest's. Nothing is deleted; a file that cannot be written stays in the report.
+- **Leftovers**: the same pass moves a leftover module that sits beside a package of the same name — `services/game_mods.py`
+  beside `services/game_mods/`, as an update over an older build leaves it — out of the plugin folder into
+  `<runtime>/plugin-update/leftovers/<version>/` (`InstallRepairStore.set_aside`; an earlier copy there is kept, the new
+  one takes a numbered name). Only when the manifest lists files of that package, which proves the package is the
+  build's and the module an older build's; a leftover shadowing nothing stays and keeps `stale_files`, because a
+  manifest that lists less than the folder holds must never empty it. It is moved, not deleted (the backup leg of the
+  destructive-op rule), and the report names it (`set_aside`). `main.py` runs a size pass with repair (`core_bootstrap.check_install_before_import`) **before** it
   imports the rest of the plugin, so a folder missing modules heals and imports on the same start; what the later hash
   pass repairs sets `restart_needed`, and the QAM offers **Restart The Collector** (Decky's `loader/reload_plugin`,
   `loader.py` 101 and 235). No other copy is looked for: Decky v3.3.1 keeps no zip on disk (a store or URL install is
@@ -249,7 +255,7 @@ running version (Decky's `REINSTALL`, 1) as well as a newer one (`UPDATE`), and 
 snapshotted — a broken copy must not replace the rollback build. An older published build is refused with
 `channel_older`, whose message names the zip to install again from Decky's Developer menu (a test build installed from a
 zip is never on the channel). Decky's reinstall deletes the folder first, which also removes stale files, so the plugin
-never deletes files from its own folder itself.
+never deletes files from its own folder itself; it only moves shadowing leftovers out (above).
 
 The modules the core imports at module level (`core_bootstrap.py`, `domain/install_manifest.py`,
 `adapters/install_files.py`, `adapters/install_repair_files.py`, `services/install_integrity.py`) import the standard

@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 from adapters.install_files import InstallFileAdapter
 from adapters.install_repair_files import InstallRepairFileAdapter
-from domain.install_manifest import RELEASE_DOWNLOAD_DIR, UPDATE_STAGING_DIR
+from domain.install_manifest import LEFTOVERS_DIR, RELEASE_DOWNLOAD_DIR, UPDATE_STAGING_DIR
 from services.install_integrity import InstallIntegrityService, InstallIntegrityServiceConfig
 
 if TYPE_CHECKING:
@@ -66,7 +66,9 @@ def _integrity_service(
             scanner=InstallFileAdapter(plugin_dir),
             current_version=read_plugin_version(plugin_dir),
             repair_store=InstallRepairFileAdapter(
-                plugin_dir, os.path.join(runtime_dir, UPDATE_STAGING_DIR, RELEASE_DOWNLOAD_DIR)
+                plugin_dir,
+                os.path.join(runtime_dir, UPDATE_STAGING_DIR, RELEASE_DOWNLOAD_DIR),
+                os.path.join(runtime_dir, UPDATE_STAGING_DIR, LEFTOVERS_DIR),
             ),
         )
     )
@@ -78,7 +80,9 @@ def check_install_before_import(
     """The size pass ``main.py`` runs before importing the rest of the plugin, repairing from the kept zip.
 
     A half-copied install whose verified release zip is still kept heals here,
-    and the plugin then imports the restored files on this very start.
+    and the plugin then imports the restored files on this very start. Leftover
+    modules of an older build are moved out here too, before any of them can be
+    imported.
     """
     integrity = _integrity_service(loop=None, logger=logger, plugin_dir=plugin_dir, runtime_dir=runtime_dir)
     integrity.check_sizes_and_repair()
@@ -103,6 +107,7 @@ def build_core(
     integrity = _integrity_service(loop=loop, logger=logger, plugin_dir=plugin_dir, runtime_dir=runtime_dir)
     if pre_import_check is not None:
         integrity.note_repaired(pre_import_check.repaired, pre_import_check.repair_source)
+        integrity.note_set_aside(pre_import_check.set_aside)
     integrity.check_sizes()
 
     try:

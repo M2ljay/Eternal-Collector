@@ -135,6 +135,8 @@ class _MemoryRepairStore:
         self._fail = set(fail)
         self.written: list[str] = []
         self.asked_version: str | None = None
+        self.moved: list[tuple[str, str]] = []
+        self.refuse_moves = False
 
     def cached_release(self, version):
         self.asked_version = version
@@ -150,6 +152,13 @@ class _MemoryRepairStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
         self.written.append(rel_path)
+
+    def set_aside(self, rel_path, batch):
+        if self.refuse_moves:
+            raise PermissionError(13, "in use", rel_path)
+        self._root.joinpath(*rel_path.split("/")).unlink()
+        self.moved.append((rel_path, batch))
+        return f"/runtime/plugin-update/leftovers/{batch}/{rel_path}"
 
 
 def _kept_zip(root, files=FILES):
@@ -272,15 +281,79 @@ def test_a_locked_file_is_reported_and_the_rest_restored(tmp_path, caplog):
     assert "could not restore main.py" in caplog.text
 
 
-def test_leftover_files_are_never_touched(tmp_path):
+def test_a_leftover_module_shadowing_a_package_is_moved_out_before_the_import(tmp_path, caplog):
     _write_install(tmp_path)
     stale = tmp_path / "py_modules" / "services" / "downloads.py"
     stale.write_bytes(b"OLD = 1\n")
     store = _MemoryRepairStore(tmp_path, _kept_zip(tmp_path))
+    svc = _with_store(tmp_path, store, None)
+    with caplog.at_level(logging.INFO):
+        report = svc.check_sizes_and_repair()
+    assert report.status == "ok"
+    assert store.moved == [("py_modules/services/downloads.py", "0.33.0-win.19")]
+    assert store.written == []
+    assert not stale.exists()
+    assert svc.set_aside == ("py_modules/services/downloads.py",)
+    assert "moved leftover py_modules/services/downloads.py" in caplog.text
+
+
+def test_a_leftover_that_cannot_be_moved_stays_reported(tmp_path, caplog):
+    _write_install(tmp_path)
+    stale = tmp_path / "py_modules" / "services" / "downloads.py"
+    stale.write_bytes(b"OLD = 1\n")
+    store = _MemoryRepairStore(tmp_path, _kept_zip(tmp_path))
+    store.refuse_moves = True
+    with caplog.at_level(logging.WARNING):
+        report = _with_store(tmp_path, store, None).check_sizes_and_repair()
+    assert report.status == "stale_files"
+    assert stale.exists()
+    assert "could not move leftover" in caplog.text
+
+
+def test_a_leftover_shadowing_nothing_is_reported_and_left_in_place(tmp_path):
+    _write_install(tmp_path)
+    orphan = tmp_path / "py_modules" / "services" / "old_helper.py"
+    orphan.write_bytes(b"OLD = 1\n")
+    store = _MemoryRepairStore(tmp_path, _kept_zip(tmp_path))
     report = _with_store(tmp_path, store, None).check_sizes_and_repair()
     assert report.status == "stale_files"
-    assert store.written == []
+    assert store.moved == []
+    assert orphan.exists()
+
+
+def test_a_module_beside_a_package_the_manifest_does_not_list_is_left_in_place(tmp_path):
+    _write_install(tmp_path)
+    (tmp_path / "py_modules" / "services" / "unlisted").mkdir()
+    (tmp_path / "py_modules" / "services" / "unlisted" / "__init__.py").write_bytes(b"")
+    module = tmp_path / "py_modules" / "services" / "unlisted.py"
+    module.write_bytes(b"X = 1\n")
+    store = _MemoryRepairStore(tmp_path, _kept_zip(tmp_path))
+    _with_store(tmp_path, store, None).check_sizes_and_repair()
+    assert store.moved == []
+    assert module.exists()
+
+
+def test_nothing_is_moved_without_a_manifest(tmp_path):
+    (tmp_path / "py_modules" / "services").mkdir(parents=True)
+    stale = tmp_path / "py_modules" / "services" / "downloads.py"
+    stale.write_bytes(b"OLD = 1\n")
+    store = _MemoryRepairStore(tmp_path, {})
+    assert _with_store(tmp_path, store, None).check_sizes_and_repair().status == "unchecked"
+    assert store.moved == []
     assert stale.exists()
+
+
+async def test_the_report_names_what_was_moved_out(tmp_path, make):
+    _write_install(tmp_path)
+    (tmp_path / "py_modules" / "services" / "downloads.py").write_bytes(b"OLD = 1\n")
+    store = _MemoryRepairStore(tmp_path, _kept_zip(tmp_path))
+    pre = _with_store(tmp_path, store, None)
+    pre.check_sizes_and_repair()
+    svc = make()
+    svc.note_set_aside(pre.set_aside)
+    report = await svc.get_report()
+    assert report["status"] == "ok"
+    assert report["set_aside"] == ["py_modules/services/downloads.py"]
 
 
 def test_note_repaired_carries_an_earlier_pass(tmp_path):

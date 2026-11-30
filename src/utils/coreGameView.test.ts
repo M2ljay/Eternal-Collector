@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  adjacentTab,
   coreGameView,
+  pageStyle,
+  DEFAULT_PAGE_STYLE,
   currentPlayBarLayout,
   playBarLayout,
   romTabFor,
@@ -61,6 +64,50 @@ describe("playBarLayout", () => {
   });
 });
 
+describe("pageStyle", () => {
+  it("defaults to Steam's page as measured on the TV", () => {
+    expect(pageStyle(undefined)).toBe(DEFAULT_PAGE_STYLE);
+    expect(DEFAULT_PAGE_STYLE).toMatchObject({
+      tabRowGapPx: 48,
+      topInsetPx: 40,
+      tabRowHeightPx: 58,
+      tabHeightPx: 34,
+      tabFontPx: 12,
+      tabWeight: 700,
+      statLabelPx: 12,
+      statValuePx: 16,
+      statValueWeight: 500,
+      iconGapPx: 18,
+    });
+  });
+
+  it("takes each published value that checks out and the default for the rest", () => {
+    const style = pageStyle({
+      tabFontPx: 14,
+      statLabelColor: "#123456",
+      scrim: "rgba(0, 0, 0, 0.6)",
+      tabGapPx: -1,
+      headingPx: "18",
+    });
+    expect(style.tabFontPx).toBe(14);
+    expect(style.statLabelColor).toBe("#123456");
+    expect(style.scrim).toBe("rgba(0, 0, 0, 0.6)");
+    expect(style.tabGapPx).toBe(DEFAULT_PAGE_STYLE.tabGapPx);
+    expect(style.headingPx).toBe(DEFAULT_PAGE_STYLE.headingPx);
+    expect(pageStyle({ scrim: "url(x)" }).scrim).toBe(DEFAULT_PAGE_STYLE.scrim);
+    expect(pageStyle({ statValueColor: "red; x" }).statValueColor).toBe(DEFAULT_PAGE_STYLE.statValueColor);
+  });
+});
+
+describe("adjacentTab", () => {
+  it("steps within the tabs and stops at either end", () => {
+    expect(adjacentTab(["a", "b", "c"], "b", 1)).toBe("c");
+    expect(adjacentTab(["a", "b", "c"], "b", -1)).toBe("a");
+    expect(adjacentTab(["a", "b", "c"], "c", 1)).toBeNull();
+    expect(adjacentTab(["a", "b", "c"], "a", -1)).toBeNull();
+  });
+});
+
 describe("romTabFor", () => {
   it("keeps a tab id and an extension key as they are", () => {
     for (const t of ROM_TABS) expect(romTabFor(t.id)).toBe(t.id);
@@ -69,7 +116,8 @@ describe("romTabFor", () => {
 
   it("opens the tab that holds a pane of an earlier build", () => {
     expect(romTabFor("info")).toBe("activity");
-    expect(romTabFor("achievements")).toBe("activity");
+    expect(romTabFor("achievements")).toBe("stuff");
+    expect(romTabFor("guides")).toBe("community");
     expect(romTabFor("saves")).toBe("stuff");
     expect(romTabFor("media")).toBe("stuff");
     expect(romTabFor("details")).toBe("gameinfo");

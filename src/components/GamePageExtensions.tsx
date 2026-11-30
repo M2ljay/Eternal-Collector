@@ -53,8 +53,16 @@ function boundaryKey(entry: RegisteredExtension, ctx: RomPageContext): string {
 }
 
 /**
+ * Cards drawn first whatever their `order`: Core's How long to beat, which
+ * Core's game view contract puts first in Activity (CORE-UI.md, "How long to
+ * beat"), while Core registers it at order 50 after The Collector's cards.
+ */
+const FIRST_CARDS = new Set(["core.hltb"]);
+
+/**
  * The Overview card grid: The Collector's own cards and the registered ones in
- * one row, by `order` (a built-in card wins a tie).
+ * one row, by `order` (a built-in card wins a tie). A card whose extension draws
+ * nothing is hidden by the Core page's CSS, so it leaves no empty tile.
  */
 export const ExtensionOverviewCards: FC<{
   entries: readonly RegisteredExtension[];
@@ -62,7 +70,9 @@ export const ExtensionOverviewCards: FC<{
   builtins?: readonly BuiltinCard[];
 }> = ({ entries, ctx, builtins = [] }) => {
   const registered = visibleExtensions(entries, "overviewCard", ctx).map((entry) => ({
-    order: entry.extension.order ?? DEFAULT_EXTENSION_ORDER,
+    order: FIRST_CARDS.has(entry.extension.id)
+      ? Number.NEGATIVE_INFINITY
+      : (entry.extension.order ?? DEFAULT_EXTENSION_ORDER),
     builtin: null as BuiltinCard | null,
     entry,
   }));

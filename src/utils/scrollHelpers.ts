@@ -11,6 +11,8 @@
  * Steam's gamepad engine when injected via routerHook.addPatch.
  */
 
+import { currentPageStyle } from "./coreGameView";
+
 /** Find the nearest ancestor that is actually scrollable (overflow:scroll|auto
  *  AND scrollHeight > clientHeight). */
 export function findScrollParent(el: HTMLElement): HTMLElement | null {
@@ -166,11 +168,20 @@ function playBarOf(from: HTMLElement): HTMLElement | null {
   return from.closest(".romm-game-view")?.querySelector<HTMLElement>(".romm-core-playbar") ?? null;
 }
 
-/** Screen two at the top of the view: the page scrolled to just under the play bar and footer. */
+/**
+ * Screen two at the top of the view: the page scrolled so its pinned tab row sits
+ * just under the top bar, where Steam's own tab row rests when scrolled (the row
+ * holder's top at the view's top, its tabs `topInsetPx` below).
+ */
 export function scrollToScreenTwo(from: HTMLElement): void {
   const bar = playBarOf(from);
   if (!bar) return;
-  snap(bar, (parent) => parent.scrollTop + bar.getBoundingClientRect().bottom - parent.getBoundingClientRect().top);
+  const ps = currentPageStyle();
+  const lead = Math.max(0, ps.tabRowGapPx - ps.topInsetPx);
+  snap(
+    bar,
+    (parent) => parent.scrollTop + bar.getBoundingClientRect().bottom - parent.getBoundingClientRect().top + lead,
+  );
 }
 
 /** Screen one: the page scrolled to the top, focus left where it is. */

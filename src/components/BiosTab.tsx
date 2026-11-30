@@ -186,7 +186,6 @@ function buildBiosFileList(bios: BiosStatus, coreInfo: CoreInfo | null): ReactEl
 export const BiosTab: FC<BiosTabProps> = ({ biosStatus, biosLevel, coreInfo, isActive }) => {
   if (!isActive || !biosStatus) return null;
 
-  // Left column: BIOS status + file list
   const biosColumn = buildBiosHeader(biosStatus, biosLevel);
 
   const fileElements = buildBiosFileList(biosStatus, coreInfo);
@@ -198,7 +197,8 @@ export const BiosTab: FC<BiosTabProps> = ({ biosStatus, biosLevel, coreInfo, isA
     );
   }
 
-  // Right column: Core info
+  // The emulator first, then the BIOS files under it: one column, so the core
+  // never sits alone at the far edge of a wide page.
   const coreColumn = [
     <div key="core-title" className="romm-panel-section-title" style={{ marginBottom: "8px" }}>
       Emulator
@@ -209,12 +209,10 @@ export const BiosTab: FC<BiosTabProps> = ({ biosStatus, biosLevel, coreInfo, isA
   return section(
     "bios-core",
     null,
-    <div key="bios-core-columns" style={{ display: "flex", gap: "24px" }}>
-      <div key="bios-col" style={{ flex: 1, minWidth: 0 }}>
+    <div key="bios-core-columns" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      <div key="core-col">{coreColumn}</div>
+      <div key="bios-col" style={{ minWidth: 0 }}>
         {biosColumn}
-      </div>
-      <div key="core-col" style={{ flexShrink: 0, minWidth: "120px" }}>
-        {coreColumn}
       </div>
     </div>,
   );
