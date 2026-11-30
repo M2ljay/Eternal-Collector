@@ -3628,9 +3628,9 @@ describe("RomMGameInfoPanel", () => {
       await flushAsync();
       const bumper = async (button: number) => {
         await act(async () => {
-          container
-            .querySelector(".romm-tab")
-            ?.dispatchEvent(new CustomEvent("decky-button-down", { detail: { button }, bubbles: true }));
+          const tab = container.querySelector<HTMLElement>(".romm-tab");
+          tab?.focus();
+          tab?.dispatchEvent(new CustomEvent("decky-button-down", { detail: { button }, bubbles: true }));
           await Promise.resolve();
         });
       };

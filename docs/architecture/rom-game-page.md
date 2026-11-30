@@ -18,8 +18,9 @@ play bar row is 120px with 40px of bottom padding. Nothing else is drawn over th
 **Screen two**, one D-pad press down from the play bar, is the Core page: black with the stars, the tab row and the
 active tab's content. No chips: Core's Steam pages carry none, so the platform chip is gone too (Core 3.3.12 hid it
 meanwhile). The page moves a
-whole screen at a time, never part-way (`utils/scrollHelpers.ts`): focus entering screen two from the play bar puts it
-at the top of the view (`scrollToScreenTwo`), focus coming back up into the play bar puts the page back at screen one
+whole screen at a time, never part-way (`utils/scrollHelpers.ts`): focus coming down from the play bar into screen two
+puts it at the top of the view (`scrollToScreenTwo`, only when `cameFromPlayBar`: focus returning from a closed menu or
+modal, or refocused by Steam, keeps the scroll where it was), focus coming back up into the play bar puts the page back at screen one
 (`snapToScreenOne`, a `focusin` listener on the play bar), and Y (`onOptionsButton`, "Scroll to top" in the footer, as
 Steam's pill reads) does the same and focuses the play button (`scrollToScreenOne`). Each jump is instant and made once
 more on the next animation frame, because Steam scrolls a newly focused element into view itself (animated, to the
@@ -29,20 +30,24 @@ Screen two is placed and lettered as Steam's own page under Core, measured from 
 2026-11-29, Persona 3 Reload, app 2161700, a 1348 x 758 view) and kept in `DEFAULT_PAGE_STYLE`
 (`utils/coreGameView.ts`), which Core's published `pageStyle` overrides value by value:
 
-| Part          | Steam's page (measured)                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| Tab row       | 58px tall, its tabs 34px tall 12px below its top, 48px under the play bar at rest; pinned with its holder |
-|               | at the view's top and the tabs 40px down (under the top bar) while the tab scrolls                        |
-| Tab lettering | 12px / 700, uppercase, 0.5px letter-spacing, 24px line, steel; 16px side padding                          |
-| Open tab      | Colour and a 28 x 3px crimson marker 8px under the label only: no fill, no weight change                  |
-| Stats         | Each stat stacked: a 12px / 700 uppercase label (22px line) over a 16px / 500 value (20px line), both     |
-|               | hint grey, 24px apart, starting 28px after Play                                                           |
-| Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus gunmetal and the lift  |
-| Play          | 140 x 48, a 24px glyph box (the glyph 17 x 19)                                                            |
-| Sections      | An 18px / 500 white heading in a 32px box over a square panel; 8px under the tab row, 24px between        |
+| Part          | Steam's page (measured)                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Tab row       | 58px tall, its tabs 34px tall 12px below its top, 48px under the play bar at rest; scrolled, the tabs    |
+|               | rest 52px from the view's top, under the 40px top bar (Steam pins the row there; ours scrolls, below)    |
+| Tab lettering | 12px / 700, uppercase, 0.5px letter-spacing, 24px line, steel; 16px side padding                         |
+| Open tab      | Colour and a 28 x 3px crimson marker 8px under the label only: no fill, no weight change                 |
+| Stats         | Each stat stacked: a 12px / 700 uppercase label (22px line) over a 16px / 500 value (20px line), both    |
+|               | hint grey, 24px apart, starting 28px after Play                                                          |
+| Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus gunmetal and the lift |
+| Play          | 140 x 48, a 24px glyph box (the glyph 17 x 19)                                                           |
+| Sections      | An 18px / 500 white heading in a 32px box over a square panel; 8px under the tab row, 24px between       |
 
-`scrollToScreenTwo` lands screen two 8px past the play bar (the 48px gap less the 40px top bar), so the pinned tab row
-rests where Steam's does when scrolled. Behind the page is a dark scrim (`.romm-core-scrim`, `pageStyle.scrim`, default
+`scrollToScreenTwo` lands screen two 8px past the play bar (the 48px gap less the 40px top bar), so the tab row rests
+where Steam's does when scrolled. The row is **not** pinned: Steam's tab content scrolls in a scroller of its own under
+an absolutely placed row, while the ROM page shares Steam's one page scroller, so a pinned row (win.39) covered the
+element Steam scrolled focus to and the page seemed not to scroll. Core made the same call for Home's row (3.3.10).
+Screen two is at least a screen tall (`min-height: 100vh`), so a short tab can still be scrolled to the top instead of
+leaving the page resting part-way, as Core does for Home (3.3.15). Behind the page is a dark scrim (`.romm-core-scrim`, `pageStyle.scrim`, default
 `rgba(0, 0, 0, 0.72)`) so the pale blurred layer Steam draws behind its pages does not wash out the right half of screen
 two; the Starfield draws over it.
 
@@ -78,7 +83,9 @@ Screen two reads like a Steam game page's: Activity, Your stuff, Community, Game
 register (Forge's Mods), in that order and with Steam's English words. The four are there for every ROM, so a setting
 or a version switch never removes the tab the user is on; a pane inside it comes and goes instead. LB and RB switch tabs
 from anywhere on screen two (`tabSwitchHandler` on the `Focusable` that holds the tab row and the content, a held
-bumper's repeats ignored, stopping at either end as Steam's tabbed page does; the footer names them). The bar is not
+bumper's repeats ignored, stopping at either end as Steam's tabbed page does; the footer names them). The handler acts
+only while that holder is in the document and holds the focus (`holderHasFocus`), never stops or prevents the event,
+and moves the focus to the opened tab, so the focus box never stays on the tab left behind. The bar is not
 `@decky/ui`'s `Tabs`: Core and Forge wrap that component to add to Steam's own page, and would add to this one too.
 
 Each tab holds what Steam's holds, read from the TV photos of 2026-11-29 (Persona 3 Reload) and Steam's section titles:
@@ -174,7 +181,10 @@ rule is scoped under `.romm-game-view`; the ones that reach Steam's header go th
   never shifts the row; a focused tab is gunmetal with a steel marker.
 - Panels, cards, chips and badges are square (only floating things — menus, toasts — keep Core's float radius).
   Cards are gunmetal; focus is gunmetal raised, the lift and an inset 3px crimson bar at the bottom, no outline ring or
-  glow. Panels (`.romm-panel-section`, `.romm-core-panel`) are gunmetal with the same focus.
+  glow. Panels (`.romm-panel-section`, `.romm-core-panel`) are gunmetal with the same focus. The saves sit in one panel
+  (`.romm-saves-panel`) with 16px text (labels 12px), and the slot setup's buttons (`.romm-wizard-btn`) are raised
+  Core buttons with the crimson bar and lift on focus, never a crimson ring. An extension card's text wraps rather than
+  being cut off.
 - Text comes in three sizes: 12px / 700 uppercase labels, 16px text, 18px / 500 headings, in white, steel and one
   secondary grey (hint). A done status (synced, BIOS complete, a good version, Connected) is Core's success green
   `#6FA37F`, as Forge's "Ready"; crimson stays for a problem. Plain `DialogButton`s on screen two (those without a

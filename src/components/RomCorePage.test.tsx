@@ -244,13 +244,30 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-tab-label::after \{[^}]*width: 28px; height: 3px;/);
   });
 
-  it("puts the tab row 48px under the play bar and pins it under the 40px top bar", () => {
+  it("puts the tab row 48px under the play bar, in the flow, and keeps screen two at least a screen tall", () => {
     const css = corePageCss();
     expect(css).toContain(".romm-core-below { padding: 8px 2.8vw 0; }");
-    expect(css).toMatch(
-      /\.romm-tab-bar \{ position: sticky; top: 0;[^}]*height: 98px;[^}]*padding: 40px 2\.8vw 0 !important;/,
-    );
+    // Not sticky: the row shares the page's scroller, so a pinned row covered the
+    // element Steam scrolled focus to, and a short tab let the page rest mid-way.
+    expect(css).not.toContain("sticky");
+    expect(css).toMatch(/\.romm-tab-bar \{ position: relative;[^}]*height: 98px;[^}]*padding: 40px 0 0 !important;/);
+    expect(css).toMatch(/\.romm-core-page \{[^}]*min-height: 100vh;/);
     expect(css).toMatch(/\.romm-tab \{[^}]*padding: 0 16px !important; height: 34px !important;/);
+  });
+
+  it("draws the saves in a panel with 16px text and raised buttons, never a crimson ring", () => {
+    const css = corePageCss();
+    expect(css).toMatch(/\.romm-saves-panel :is\(div, span, button\) \{ font-size: 16px !important;/);
+    expect(css).toMatch(
+      /\.romm-wizard-btn \{ background: #2A2F36 !important;[^}]*border: 0 !important; border-radius: 0 !important; outline: none !important;/,
+    );
+    expect(css).toMatch(
+      /\.romm-wizard-btn:is\([^)]*\) \{[^}]*box-shadow: inset 0 -3px 0 #D7263D !important; transform: translateY\(-2px\)/,
+    );
+  });
+
+  it("lets an extension card's text wrap instead of cutting it off", () => {
+    expect(corePageCss()).toContain(".romm-ext-card :is(div, span) { white-space: normal !important;");
   });
 
   it("hides an Overview card whose extension draws nothing", () => {

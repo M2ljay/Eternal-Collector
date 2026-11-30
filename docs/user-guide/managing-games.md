@@ -65,8 +65,8 @@ On Windows a ROM's page is laid out like a Steam game page under Core (after the
   which also holds Uninstall). The **≡** (Start) button opens the options from anywhere on the play bar.
 
 **Screen two** is one press of the D-pad down from the play bar. It is black (with stars when Core UI is on) and holds
-the tabs, lettered and placed as on a Steam game page, and the open tab's sections. The tabs stay at the top while the
-tab's content scrolls under them. The page always moves a whole screen at a time: down from the play bar lands on
+the tabs, lettered and placed as on a Steam game page, and the open tab's sections; the tabs scroll with the page. The
+page moves a whole screen at a time: down from the play bar lands on
 screen two with the tabs at the top, and up from the tabs (or **Y**, "Scroll to top", anywhere on screen two) goes
 straight back to screen one. Warnings about save sync appear at the top of screen two.
 

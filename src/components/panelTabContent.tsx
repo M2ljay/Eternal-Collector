@@ -75,7 +75,7 @@ export function savesPane({ appId, binding, state }: TabContentContext): ReactEl
   return (
     <div key="tab-saves-section" className="romm-core-section" data-romm="true">
       <div className="romm-core-heading">Saves</div>
-      {savesBody({ appId, binding, state })}
+      <div className="romm-core-panel romm-saves-panel">{savesBody({ appId, binding, state })}</div>
     </div>
   );
 }

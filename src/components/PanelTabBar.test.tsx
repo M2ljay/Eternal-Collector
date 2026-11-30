@@ -7,7 +7,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 import { GamepadButton } from "@decky/ui";
-import { PanelTabBar, tabSwitchHandler } from "./PanelTabBar";
+import { PanelTabBar, holderHasFocus, tabSwitchHandler } from "./PanelTabBar";
 
 describe("PanelTabBar", () => {
   it("reports the pressed tab's id", () => {
@@ -80,5 +80,54 @@ describe("tabSwitchHandler (LB / RB)", () => {
   it("ignores a held bumper's repeats and every other button", () => {
     expect(press(GamepadButton.BUMPER_RIGHT, "activity", true)).not.toHaveBeenCalled();
     expect(press(GamepadButton.OK, "activity")).not.toHaveBeenCalled();
+  });
+});
+
+describe("tabSwitchHandler outside the ROM page", () => {
+  const ids = ["activity", "stuff", "community"];
+
+  function holder(withFocus: boolean, attached = true) {
+    const el = document.createElement("div");
+    for (const id of ids) {
+      const tab = document.createElement("button");
+      tab.className = "romm-tab";
+      tab.dataset.tabId = id;
+      el.appendChild(tab);
+    }
+    if (attached) document.body.appendChild(el);
+    if (withFocus) el.querySelector<HTMLElement>(".romm-tab")?.focus();
+    return el;
+  }
+
+  it("does nothing when the page is detached or does not hold the focus, so RB stays Steam's", () => {
+    const onSelect = vi.fn();
+    const handler = tabSwitchHandler(ids, "activity", onSelect);
+    const away = holder(false);
+    handler({ detail: { button: GamepadButton.BUMPER_RIGHT }, currentTarget: away } as never);
+    const gone = holder(true, false);
+    handler({ detail: { button: GamepadButton.BUMPER_RIGHT }, currentTarget: gone } as never);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(holderHasFocus(away)).toBe(false);
+    away.remove();
+  });
+
+  it("moves the focus to the tab it opens, so no other tab keeps the focus box", async () => {
+    vi.useFakeTimers();
+    const onSelect = vi.fn();
+    const here = holder(true);
+    expect(holderHasFocus(here)).toBe(true);
+    tabSwitchHandler(
+      ids,
+      "activity",
+      onSelect,
+    )({
+      detail: { button: GamepadButton.BUMPER_RIGHT },
+      currentTarget: here,
+    } as never);
+    expect(onSelect).toHaveBeenCalledWith("stuff");
+    vi.runAllTimers();
+    expect((document.activeElement as HTMLElement).dataset.tabId).toBe("stuff");
+    vi.useRealTimers();
+    here.remove();
   });
 });

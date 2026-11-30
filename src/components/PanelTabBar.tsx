@@ -11,7 +11,9 @@
  *
  * LB / RB are not handled here: the panel puts `tabSwitchHandler` on the
  * Focusable that holds both this bar and the tab's content, so the bumpers switch
- * tabs wherever focus is on screen two, as on Steam's page.
+ * tabs wherever focus is on screen two, as on Steam's page. The handler never
+ * stops or prevents the event, and acts only while that holder is in the
+ * document and holds the focus.
  *
  * CSS classes prefixed with `romm-tab` are styled by styleInjector and, on the
  * Core page, by `utils/corePageStyles.ts`.
@@ -48,9 +50,18 @@ export const TAB_SWITCH_ACTIONS = {
   [GamepadButton.BUMPER_RIGHT]: "Next tab",
 };
 
+/** Whether *holder* is in the document and holds the gamepad focus (Steam marks it `gpfocus`) or the DOM focus. */
+export function holderHasFocus(holder: HTMLElement): boolean {
+  if (!holder.isConnected) return false;
+  const focused = holder.ownerDocument.activeElement;
+  return (!!focused && holder.contains(focused)) || holder.querySelector(".gpfocus") !== null;
+}
+
 /**
  * An `onButtonDown` handler: LB opens the tab before the open one, RB the one
- * after; held-button repeats are ignored, and either end does nothing.
+ * after; held-button repeats are ignored, and either end does nothing. Focus
+ * moves to the opened tab, so the focus box never stays on the tab left behind
+ * while the marker moves on.
  */
 export function tabSwitchHandler(
   tabIds: readonly string[],
@@ -60,12 +71,23 @@ export function tabSwitchHandler(
   return (evt) => {
     const detail = evt.detail as { button: number; is_repeat?: boolean };
     if (detail.is_repeat) return;
+    // Only while this page is on screen and holds the focus: a press that reaches
+    // a detached or unfocused holder is left alone, so RB anywhere else stays Steam's.
+    const holder = evt.currentTarget instanceof HTMLElement ? evt.currentTarget : null;
+    if (holder && !holderHasFocus(holder)) return;
     let step: -1 | 1;
     if (detail.button === GamepadButton.BUMPER_LEFT) step = -1;
     else if (detail.button === GamepadButton.BUMPER_RIGHT) step = 1;
     else return;
     const next = adjacentTab(tabIds, activeTab, step);
-    if (next && next !== activeTab) onSelect(next);
+    if (!next || next === activeTab) return;
+    onSelect(next);
+    // `holder` is read now: the event's currentTarget is cleared once dispatch ends.
+    setTimeout(() => {
+      Array.from(holder?.querySelectorAll<HTMLElement>(".romm-tab") ?? [])
+        .find((tab) => tab.dataset.tabId === next)
+        ?.focus();
+    }, 0);
   };
 }
 
@@ -75,6 +97,7 @@ export const PanelTabBar: FC<PanelTabBarProps> = ({ activeTab, extensionTabs = [
       <DialogButton
         key={`tab-${t.id}`}
         className={`romm-tab ${activeTab === t.id ? "romm-tab-active" : ""}`}
+        data-tab-id={t.id}
         onClick={() => onSelect(t.id)}
         noFocusRing={true}
       >

@@ -169,6 +169,17 @@ function playBarOf(from: HTMLElement): HTMLElement | null {
 }
 
 /**
+ * Whether focus arriving in screen two (*root*) came down from the play bar —
+ * the one move that jumps to screen two. Focus coming back from anywhere else
+ * (a closed menu or modal, Steam refocusing after a tab's content changed, no
+ * previous element at all) leaves the scroll where the user put it.
+ */
+export function cameFromPlayBar(root: HTMLElement, previous: EventTarget | null): boolean {
+  if (!(previous instanceof Node) || root.contains(previous)) return false;
+  return playBarOf(root)?.contains(previous) ?? false;
+}
+
+/**
  * Screen two at the top of the view: the page scrolled so its pinned tab row sits
  * just under the top bar, where Steam's own tab row rests when scrolled (the row
  * holder's top at the view's top, its tabs `topInsetPx` below).

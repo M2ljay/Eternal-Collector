@@ -54,7 +54,7 @@ import { CommunityPane } from "./CommunityPane";
 import { ActivityFeed } from "./ActivityFeed";
 import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
-import { scrollToScreenOne, scrollToScreenTwo } from "../utils/scrollHelpers";
+import { cameFromPlayBar, scrollToScreenOne, scrollToScreenTwo } from "../utils/scrollHelpers";
 
 function pageLocale(): string {
   return globalThis.navigator.language || "en";
@@ -322,7 +322,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
 
   // Screen two is the Core page (`.romm-core-page`, the Starfield host Core UI
   // knows): entering it from the play bar snaps it to the top of the view, and Y
-  // snaps back to screen one.
+  // snaps back to screen one. Focus returning from anywhere else keeps the scroll.
   return (
     <div
       data-romm="true"
@@ -330,7 +330,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
       ref={belowRef}
       onFocusCapture={(e) => {
         const root = belowRef.current;
-        if (root && !(e.relatedTarget instanceof Node && root.contains(e.relatedTarget))) scrollToScreenTwo(root);
+        if (root && cameFromPlayBar(root, e.relatedTarget)) scrollToScreenTwo(root);
       }}
     >
       <div className="romm-core-scrim" aria-hidden="true" />

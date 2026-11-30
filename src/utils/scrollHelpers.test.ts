@@ -8,6 +8,7 @@ import {
   scrollElementToTop,
   scrollToScreenOne,
   scrollToScreenTwo,
+  cameFromPlayBar,
   snapToScreenOne,
 } from "./scrollHelpers";
 
@@ -377,7 +378,18 @@ describe("the Core page's two screens", () => {
     return { scroller, bar, play, below };
   }
 
-  it("brings screen two to the top with its tab row pinned where Steam's rests (8px past the play bar)", () => {
+  it("jumps to screen two only for focus coming down from the play bar", () => {
+    const { below, play } = page();
+    const inside = document.createElement("button");
+    below.appendChild(inside);
+    const menu = document.createElement("button");
+    expect(cameFromPlayBar(below, play)).toBe(true);
+    expect(cameFromPlayBar(below, inside)).toBe(false);
+    expect(cameFromPlayBar(below, menu)).toBe(false);
+    expect(cameFromPlayBar(below, null)).toBe(false);
+  });
+
+  it("brings screen two to the top with its tab row where Steam's rests when scrolled (8px past the play bar)", () => {
     const { scroller, below } = page();
     scrollToScreenTwo(below);
     expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 766, behavior: "instant" });
