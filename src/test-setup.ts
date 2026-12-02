@@ -181,21 +181,24 @@ vi.mock("@decky/ui", () => {
       ),
     // Focusable forwards onButtonDown as a real DOM "decky-button-down"
     // listener so tests can drive gamepad input via
-    // fireEvent(el, new CustomEvent("decky-button-down", { detail: { button } })).
+    // fireEvent(el, new CustomEvent("decky-button-down", { detail: { button } })),
+    // and its className, which page layout and scroll code select on.
     // Other FooterLegend-only props (flow-children, actionDescriptionMap, …)
     // are dropped — they have no DOM effect under happy-dom.
     Focusable: ({
       children,
+      className,
       style,
       onButtonDown,
       role,
       tabIndex,
       "aria-label": ariaLabel,
-    }: AnyProps & { style?: unknown; onButtonDown?: (evt: unknown) => void }) =>
+    }: AnyProps & { className?: string; style?: unknown; onButtonDown?: (evt: unknown) => void }) =>
       createElement(
         "div",
         {
           "data-testid": "focusable",
+          className,
           style,
           role,
           tabIndex,

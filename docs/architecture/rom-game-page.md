@@ -17,14 +17,40 @@ play bar row is 120px with 40px of bottom padding. Nothing else is drawn over th
 
 **Screen two**, one D-pad press down from the play bar, is the Core page: black with the stars, the tab row and the
 active tab's content. No chips: Core's Steam pages carry none, so the platform chip is gone too (Core 3.3.12 hid it
-meanwhile). The page moves a
-whole screen at a time, never part-way (`utils/scrollHelpers.ts`): focus coming down from the play bar into screen two
-puts it at the top of the view (`scrollToScreenTwo`, only when `cameFromPlayBar`: focus returning from a closed menu or
-modal, or refocused by Steam, keeps the scroll where it was), focus coming back up into the play bar puts the page back at screen one
-(`snapToScreenOne`, a `focusin` listener on the play bar), and Y (`onOptionsButton`, "Scroll to top" in the footer, as
-Steam's pill reads) does the same and focuses the play button (`scrollToScreenOne`). Each jump is instant and made once
-more on the next animation frame, because Steam scrolls a newly focused element into view itself (animated, to the
-nearest edge), which is what left the page half-scrolled.
+meanwhile).
+
+### Scrolling
+
+Screen two is built as Steam's own: one view tall (`height: calc(100vh + 8px)`, the 8px being the lead below), the tab
+row at its top, and the tab content in a scroller of its own (`.romm-tab-content` inside `.romm-core-holder`, a flex
+column; no scrollbar, a bottom padding that clears the footer). Steam's page scroller therefore ends exactly at screen
+two: its content is screen one's header (`100vh - 120px`), the 120px play bar and screen two, so its last position,
+766px on a 758px view, puts the tabs 52px from the top, under the hidden top bar, where Steam's rest (Core UI
+snapshots of 2026-11-29, app 2161700: Steam's page rests at 0 or 766 and nowhere else).
+
+Steam's page scroller rests on one of the two screens only (`holdScreens` in `utils/scrollHelpers.ts`, installed by the
+info panel on the game view):
+
+- On every focus move inside the game view and on every scroll of an ancestor of it (a capturing `scroll` listener on
+  the document), the page goes back to the screen holding the focus (`focusedScreen`: the DOM focus, else Steam's
+  `gpfocus`): screen two for the Core page, screen one (scroll 0) for the play bar, nothing while the focus is
+  elsewhere (a menu, a modal). The jump is instant and is made in the same frame as the scroll it undoes, so neither
+  Steam's animated scroll-into-view (to the nearest edge) nor its header, which comes back on any upward scroll, can
+  leave the page part-way.
+- A focus move inside the tab content keeps the focused element in that scroller's view (`keepInView`: the least
+  scroll, 16px clear at the top, 56px at the bottom for the footer, the top of an element taller than the view),
+  at once and again on the next frame, after Steam's own scroll. It never uses `scrollIntoView`, which would move the
+  page scroller as well.
+- A tab opens at its top (the content's scroll is reset when the open tab changes).
+- Y (`onOptionsButton`, "Scroll to top" in the footer, as Steam's pill reads) focuses the play button and goes back to
+  screen one (`scrollToScreenOne`); the play bar's save sync button opens its tab with the focus on that tab
+  (`openScreenTwoTab`), since the page is held on the screen that has the focus.
+
+Two layouts came before and failed on the TV. win.39 pinned the tab row (`position: sticky`) in Steam's one page
+scroller, so the row covered the element Steam scrolled focus to. win.40 left the row and the content in the page's
+flow and jumped once on entering screen two; but every later focus move let Steam scroll the page to the nearest edge,
+so the page rested part-way (the snapshots of 2026-12-02: SoulCalibur III at 487, 642 and 704 instead of 766), and
+scrolling up brought Steam's top bar back over the play bar.
 
 Screen two is placed and lettered as Steam's own page under Core, measured from the TV (Core UI snapshots of
 2026-11-29, Persona 3 Reload, app 2161700, a 1348 x 758 view) and kept in `DEFAULT_PAGE_STYLE`
@@ -33,7 +59,7 @@ Screen two is placed and lettered as Steam's own page under Core, measured from 
 | Part          | Steam's page (measured)                                                                                  |
 | ------------- | -------------------------------------------------------------------------------------------------------- |
 | Tab row       | 58px tall, its tabs 34px tall 12px below its top, 48px under the play bar at rest; scrolled, the tabs    |
-|               | rest 52px from the view's top, under the 40px top bar (Steam pins the row there; ours scrolls, below)    |
+|               | rest 52px from the view's top, under the 40px top bar, the tab content scrolling under the row           |
 | Tab lettering | 12px / 700, uppercase, 0.5px letter-spacing, 24px line, steel; 16px side padding                         |
 | Open tab      | Colour and a 28 x 3px crimson marker 8px under the label only: no fill, no weight change                 |
 | Stats         | Each stat stacked: a 12px / 700 uppercase label (22px line) over a 16px / 500 value (20px line), both    |
@@ -43,11 +69,7 @@ Screen two is placed and lettered as Steam's own page under Core, measured from 
 | Sections      | An 18px / 500 white heading in a 32px box over a square panel; 8px under the tab row, 24px between       |
 
 `scrollToScreenTwo` lands screen two 8px past the play bar (the 48px gap less the 40px top bar), so the tab row rests
-where Steam's does when scrolled. The row is **not** pinned: Steam's tab content scrolls in a scroller of its own under
-an absolutely placed row, while the ROM page shares Steam's one page scroller, so a pinned row (win.39) covered the
-element Steam scrolled focus to and the page seemed not to scroll. Core made the same call for Home's row (3.3.10).
-Screen two is at least a screen tall (`min-height: 100vh`), so a short tab can still be scrolled to the top instead of
-leaving the page resting part-way, as Core does for Home (3.3.15). Behind the page is a dark scrim (`.romm-core-scrim`, `pageStyle.scrim`, default
+where Steam's does when scrolled. Behind the page is a dark scrim (`.romm-core-scrim`, `pageStyle.scrim`, default
 `rgba(0, 0, 0, 0.72)`) so the pale blurred layer Steam draws behind its pages does not wash out the right half of screen
 two; the Starfield draws over it.
 

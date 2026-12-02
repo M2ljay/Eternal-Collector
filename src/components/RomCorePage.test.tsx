@@ -244,15 +244,28 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-tab-label::after \{[^}]*width: 28px; height: 3px;/);
   });
 
-  it("puts the tab row 48px under the play bar, in the flow, and keeps screen two at least a screen tall", () => {
+  it("makes screen two one view tall, the tab row at its top and the tab content in a scroller of its own", () => {
     const css = corePageCss();
     expect(css).toContain(".romm-core-below { padding: 8px 2.8vw 0; }");
-    // Not sticky: the row shares the page's scroller, so a pinned row covered the
-    // element Steam scrolled focus to, and a short tab let the page rest mid-way.
+    // Not sticky: a row pinned in Steam's page scroller covered the element
+    // Steam scrolled focus to.
     expect(css).not.toContain("sticky");
     expect(css).toMatch(/\.romm-tab-bar \{ position: relative;[^}]*height: 98px;[^}]*padding: 40px 0 0 !important;/);
-    expect(css).toMatch(/\.romm-core-page \{[^}]*min-height: 100vh;/);
     expect(css).toMatch(/\.romm-tab \{[^}]*padding: 0 16px !important; height: 34px !important;/);
+    // One view tall (plus the 8px lead, so the tabs rest 52px from the top as
+    // Steam's do): the page scroller's end is screen two, never a point past it.
+    expect(css).toMatch(
+      /\.romm-core-page \{[^}]*height: calc\(100vh \+ 8px\);[^}]*display: flex; flex-direction: column; overflow: hidden;/,
+    );
+    expect(css).not.toMatch(/\.romm-core-page \{[^}]*min-height/);
+    expect(css).toMatch(
+      /\.romm-core-page > \.romm-core-holder \{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; \}/,
+    );
+    expect(css).toMatch(/\.romm-core-page \.romm-core-holder > \* \{ flex: 0 0 auto; \}/);
+    // The tab content scrolls in its own box and clears the 40px footer at its end.
+    expect(css).toMatch(
+      /\.romm-core-page \.romm-core-holder > \.romm-tab-content \{ flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;[^}]*padding-bottom: calc\(var\(--romm-gv-footer, 40px\) \+ 48px\) !important; \}/,
+    );
   });
 
   it("draws the saves in a panel with 16px text and raised buttons, never a crimson ring", () => {

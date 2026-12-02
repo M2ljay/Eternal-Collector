@@ -10,7 +10,7 @@
  * Save Sync and BIOS items only appear when relevant.
  */
 
-import { useState, useEffect, useRef, FC, Fragment, type ReactElement, type ReactNode } from "react";
+import { useState, useEffect, FC, Fragment, type ReactElement, type ReactNode } from "react";
 import { showToast } from "../utils/toast";
 import { ConfirmModal, Focusable, Menu, MenuItem, MenuSeparator, showContextMenu, showModal } from "@decky/ui";
 import { basicAppDetailsSectionStylerClasses } from "../utils/deckyUiInternals";
@@ -30,7 +30,7 @@ import { applyCaseArt } from "../utils/caseArt";
 import { CaseArtPickerModalContent } from "./CaseArtPickerModal";
 import { hasAnySaveConflict } from "../utils/saveStatus";
 import { saveSyncToastBody } from "../utils/saveSyncToast";
-import { scrollToScreenTwo, scrollToTop, snapToScreenOne } from "../utils/scrollHelpers";
+import { openScreenTwoTab, scrollToTop } from "../utils/scrollHelpers";
 import { getEventTarget } from "../utils/events";
 import {
   testConnection,
@@ -192,18 +192,6 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   // save sync, BIOS, core selection — comes from the per-appId store, which owns
   // the reads and the romm_data_changed fold for all of them (#993).
   const detail = useGameDetail(appId);
-  // Core page: focus arriving on the play bar from screen two snaps back to
-  // screen one (its buttons' own scrollToTop is animated, and lands part-way).
-  const playBarRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const bar = playBarRef.current;
-    if (!bar) return;
-    const onFocusIn = (e: FocusEvent) => {
-      if (!(e.relatedTarget instanceof Node && bar.contains(e.relatedTarget))) snapToScreenOne(bar);
-    };
-    bar.addEventListener("focusin", onFocusIn);
-    return () => bar.removeEventListener("focusin", onFocusIn);
-  });
   const [playtimeInfo, setPlaytimeInfo] = useState<PlaytimeState>({
     lastPlayed: initialLastPlayed,
     restoredLastPlayed: null,
@@ -841,13 +829,13 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
 
 
   // The save sync button shows the saves in Your stuff on screen two, or
-  // Activity's Save sync card when save sync is off (no saves pane then).
+  // Activity's Save sync card when save sync is off (no saves pane then). The
+  // focus moves to that tab: screen two is held only while it has the focus.
   const openSaveSync = (e: Event) => {
-    globalThis.dispatchEvent(
-      new CustomEvent("romm_tab_switch", { detail: { tab: detail.saveSyncEnabled ? "stuff" : "activity" } }),
-    );
+    const tab = detail.saveSyncEnabled ? "stuff" : "activity";
+    globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab } }));
     const target = getEventTarget(e);
-    if (target) scrollToScreenTwo(target);
+    if (target) openScreenTwoTab(target, tab);
   };
 
   const showRomMMenu = (e: Event) => {
@@ -1058,7 +1046,6 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   const playSectionRow = nativeLook() ? (
     <Focusable
       key="play-row"
-      ref={playBarRef}
       data-romm="true"
       className={joinCls(
         "romm-play-section-row",

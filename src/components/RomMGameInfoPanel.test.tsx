@@ -98,7 +98,12 @@ vi.mock("../utils/slotState", () => ({
   applyRefreshSlotResult: vi.fn(),
 }));
 
-vi.mock("../utils/scrollHelpers", () => ({ scrollFocusedToCenter: vi.fn() }));
+vi.mock("../utils/scrollHelpers", () => ({
+  scrollFocusedToCenter: vi.fn(),
+  holdScreens: vi.fn(),
+  scrollToScreenOne: vi.fn(),
+}));
+import { holdScreens } from "../utils/scrollHelpers";
 
 // ----- cachedGameDetailStore — re-exported through backend.ts but its
 // canonical home is utils. Mock the store so the re-export and direct
@@ -889,6 +894,46 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
       expect(queryByTestId("saves-tab")).not.toBeNull();
+    });
+
+    it("Core page: holds the page scroller on a screen for its game view, once, and opens each tab at its top", async () => {
+      const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+      const release = vi.fn();
+      vi.mocked(holdScreens).mockReturnValue(release);
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 100,
+        save_sync_enabled: true,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      vi.mocked(backend.isSaveTrackingConfigured).mockResolvedValue({ configured: true, active_slot: null });
+      try {
+        const { container, unmount } = render(
+          <div className="romm-game-view">
+            <div className="romm-core-playbar" />
+            <RomMGameInfoPanel appId={testAppId} />
+          </div>,
+        );
+        await flushAsync();
+        const view = container.querySelector<HTMLElement>(".romm-game-view");
+        const page = container.querySelector<HTMLElement>(".romm-core-page");
+        expect(page?.querySelector(":scope > .romm-core-holder > .romm-tab-content")).not.toBeNull();
+        expect(vi.mocked(holdScreens).mock.calls).toEqual([[view]]);
+        const content = container.querySelector<HTMLElement>(".romm-tab-content")!;
+        content.scrollTop = 400;
+        await act(async () => {
+          globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+          await Promise.resolve();
+        });
+        expect(container.querySelector<HTMLElement>(".romm-tab-content")!.scrollTop).toBe(0);
+        expect(holdScreens).toHaveBeenCalledTimes(1);
+        expect(release).not.toHaveBeenCalled();
+        unmount();
+        expect(release).toHaveBeenCalledTimes(1);
+      } finally {
+        ua.mockRestore();
+      }
     });
 
     it("romm_tab_switch: detail.tab absent → no-op", async () => {

@@ -150,61 +150,130 @@ export function scrollElementToTop(el: HTMLElement | null): void {
 
 /**
  * The Core game page's two screens: screen one is the art and the play bar
- * (`.romm-core-playbar`, which reaches down to the footer), screen two everything
- * after it. Each move lands on a screen at once, never part-way: Steam scrolls a
- * newly focused element into view by itself (nearest edge, animated), so the jump
- * is made instantly and made again on the next frame, after Steam's own.
+ * (`.romm-core-playbar`, which reaches down to the footer), screen two the Core
+ * page (`.romm-core-page`), one view tall, its tab content scrolling in a
+ * scroller of its own (`.romm-tab-content`) as Steam's own tab content does.
+ * Steam's page scroller only ever rests on one of the two: `holdScreens` puts it
+ * back on the screen that holds the focus whenever anything scrolls it.
  */
-function snap(bar: HTMLElement, top: (parent: HTMLElement) => number): void {
-  const parent = findOutermostScrollParent(bar);
-  if (!parent) return;
-  const jump = () => parent.scrollTo({ top: top(parent), behavior: "instant" });
-  jump();
-  const view = parent.ownerDocument.defaultView;
-  view?.requestAnimationFrame(jump);
-}
+type Screen = "one" | "two";
 
 function playBarOf(from: HTMLElement): HTMLElement | null {
   return from.closest(".romm-game-view")?.querySelector<HTMLElement>(".romm-core-playbar") ?? null;
 }
 
-/**
- * Whether focus arriving in screen two (*root*) came down from the play bar —
- * the one move that jumps to screen two. Focus coming back from anywhere else
- * (a closed menu or modal, Steam refocusing after a tab's content changed, no
- * previous element at all) leaves the scroll where the user put it.
- */
-export function cameFromPlayBar(root: HTMLElement, previous: EventTarget | null): boolean {
-  if (!(previous instanceof Node) || root.contains(previous)) return false;
-  return playBarOf(root)?.contains(previous) ?? false;
-}
-
-/**
- * Screen two at the top of the view: the page scrolled so its pinned tab row sits
- * just under the top bar, where Steam's own tab row rests when scrolled (the row
- * holder's top at the view's top, its tabs `topInsetPx` below).
- */
-export function scrollToScreenTwo(from: HTMLElement): void {
-  const bar = playBarOf(from);
-  if (!bar) return;
+function screenTwoTop(bar: HTMLElement, parent: HTMLElement): number {
   const ps = currentPageStyle();
   const lead = Math.max(0, ps.tabRowGapPx - ps.topInsetPx);
-  snap(
-    bar,
-    (parent) => parent.scrollTop + bar.getBoundingClientRect().bottom - parent.getBoundingClientRect().top + lead,
-  );
+  const top = parent.scrollTop + bar.getBoundingClientRect().bottom - parent.getBoundingClientRect().top + lead;
+  return Math.max(0, Math.min(top, parent.scrollHeight - parent.clientHeight));
 }
 
-/** Screen one: the page scrolled to the top, focus left where it is. */
-export function snapToScreenOne(from: HTMLElement): void {
+function snapTo(bar: HTMLElement, screen: Screen): void {
+  const parent = findOutermostScrollParent(bar);
+  if (!parent) return;
+  const top = screen === "one" ? 0 : screenTwoTop(bar, parent);
+  if (Math.abs(parent.scrollTop - top) > 1) parent.scrollTo({ top, behavior: "instant" });
+}
+
+/**
+ * The screen holding the focus in *view* (the `.romm-game-view`): the DOM focus
+ * first, then Steam's gamepad focus (`gpfocus`). `null` while the focus is
+ * elsewhere (a menu, a modal), which leaves the scroll alone.
+ */
+export function focusedScreen(view: HTMLElement): Screen | null {
+  const page = view.querySelector(".romm-core-page");
+  const bar = view.querySelector(".romm-core-playbar");
+  const active = view.ownerDocument.activeElement;
+  if (active && active !== view.ownerDocument.body) {
+    if (page?.contains(active)) return "two";
+    if (bar?.contains(active)) return "one";
+  }
+  if (page?.querySelector(".gpfocus")) return "two";
+  if (bar?.querySelector(".gpfocus")) return "one";
+  return null;
+}
+
+/** Room kept clear around a focused element in the tab content: the footer covers the bottom 40px. */
+const CONTENT_INSET = { top: 16, bottom: 56 } as const;
+
+/**
+ * Scroll *scroller* alone, by the least amount, so *el* is in its view with the
+ * insets kept clear; an element taller than the view shows its top. Never
+ * `scrollIntoView`, which would move Steam's page scroller too.
+ */
+export function keepInView(scroller: HTMLElement, el: HTMLElement): void {
+  const view = scroller.getBoundingClientRect();
+  const box = el.getBoundingClientRect();
+  const above = view.top + CONTENT_INSET.top - box.top;
+  const below = box.bottom - (view.bottom - CONTENT_INSET.bottom);
+  let delta = 0;
+  if (above > 0) delta = -above;
+  else if (below > 0) delta = Math.min(below, -above);
+  if (delta !== 0) scroller.scrollTop = Math.max(0, scroller.scrollTop + delta);
+}
+
+/**
+ * Keep Steam's page scroller on a screen, never part-way: on every focus move
+ * inside *view* and on every scroll of an ancestor of it, the page goes back to
+ * the screen holding the focus. Steam scrolls a newly focused element into view
+ * itself, animated and to the nearest edge, and its header comes back on any
+ * upward scroll; both are undone in the same frame. A focus move inside the tab
+ * content also keeps the focused element in that scroller's view, after Steam's
+ * own scroll (next frame) as well as at once. Returns the cleanup.
+ */
+export function holdScreens(view: HTMLElement): () => void {
+  const doc = view.ownerDocument;
+  const win = doc.defaultView;
+  const settle = () => {
+    const screen = focusedScreen(view);
+    const bar = view.querySelector<HTMLElement>(".romm-core-playbar");
+    if (screen && bar) snapTo(bar, screen);
+  };
+  const onScroll = (e: Event) => {
+    if (e.target instanceof Node && e.target !== view && e.target.contains(view)) settle();
+  };
+  const onFocusIn = (e: FocusEvent) => {
+    settle();
+    const el = e.target instanceof HTMLElement ? e.target : null;
+    const scroller = el?.closest<HTMLElement>(".romm-core-page .romm-tab-content") ?? null;
+    if (el && scroller && scroller !== el) keepInView(scroller, el);
+    win?.requestAnimationFrame(() => {
+      settle();
+      if (el && scroller && scroller !== el && el.isConnected) keepInView(scroller, el);
+    });
+  };
+  doc.addEventListener("scroll", onScroll, true);
+  view.addEventListener("focusin", onFocusIn);
+  return () => {
+    doc.removeEventListener("scroll", onScroll, true);
+    view.removeEventListener("focusin", onFocusIn);
+  };
+}
+
+/** Screen two at the top of the view, its tab row where Steam's rests when scrolled. */
+export function scrollToScreenTwo(from: HTMLElement): void {
   const bar = playBarOf(from);
-  if (bar) snap(bar, () => 0);
+  if (bar) snapTo(bar, "two");
+}
+
+/**
+ * Screen two with the focus on tab *tabId* (Save sync on the play bar). The
+ * focus has to move: `holdScreens` would put the page back on screen one while
+ * the play bar kept it.
+ */
+export function openScreenTwoTab(from: HTMLElement, tabId: string): void {
+  from
+    .closest(".romm-game-view")
+    ?.querySelector<HTMLElement>(`.romm-core-page .romm-tab[data-tab-id="${CSS.escape(tabId)}"]`)
+    ?.focus();
+  scrollToScreenTwo(from);
 }
 
 /** Back to screen one with focus on the play button (Y on screen two). */
 export function scrollToScreenOne(from: HTMLElement): void {
   const bar = playBarOf(from);
   if (!bar) return;
-  snap(bar, () => 0);
   bar.querySelector<HTMLElement>(".romm-native-play, .romm-btn-play, .romm-btn-download, button")?.focus();
+  snapTo(bar, "one");
 }

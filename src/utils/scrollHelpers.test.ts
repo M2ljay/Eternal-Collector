@@ -8,8 +8,10 @@ import {
   scrollElementToTop,
   scrollToScreenOne,
   scrollToScreenTwo,
-  cameFromPlayBar,
-  snapToScreenOne,
+  focusedScreen,
+  holdScreens,
+  keepInView,
+  openScreenTwoTab,
 } from "./scrollHelpers";
 
 /**
@@ -354,62 +356,169 @@ describe("scrollElementToTop", () => {
   });
 });
 
+/** A rect that follows a scroller: *docTop* is the element's top in the scroller's content. */
+function follow(el: HTMLElement, scroller: HTMLElement, docTop: number, height: number, viewTop = 0): void {
+  el.getBoundingClientRect = () => {
+    const top = viewTop + docTop - scroller.scrollTop;
+    return {
+      top,
+      height,
+      bottom: top + height,
+      left: 0,
+      right: 0,
+      width: 0,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    } as DOMRect;
+  };
+}
+
 describe("the Core page's two screens", () => {
+  // Measured from the 2026-12-02 TV snapshots (SoulCalibur III, a 1348 x 758
+  // view): Steam's header 638px, the play bar 120px, screen two one view tall
+  // plus the 8px lead, so the page scroller ends at 766, where Steam's own
+  // page rests when scrolled.
   function page() {
-    const scroller = makeElement({
-      overflowY: "auto",
-      scrollHeight: 3000,
-      clientHeight: 758,
-      rect: { top: 0, height: 758 },
-    });
+    const scroller = makeElement({ overflowY: "scroll", scrollHeight: 1524, clientHeight: 758 });
+    scroller.getBoundingClientRect = () => ({ top: 0, height: 758, bottom: 758 }) as DOMRect;
     scroller.scrollTop = 0;
-    scroller.scrollTo = vi.fn() as unknown as typeof scroller.scrollTo;
-    const wrapper = makeElement({});
-    wrapper.className = "romm-game-view";
-    const bar = makeElement({ rect: { top: 638, height: 120 } });
+    scroller.scrollTo = vi.fn((opts: ScrollToOptions) => {
+      scroller.scrollTop = opts.top ?? 0;
+    }) as unknown as typeof scroller.scrollTo;
+    const view = document.createElement("div");
+    view.className = "romm-game-view";
+    const bar = document.createElement("div");
     bar.className = "romm-core-playbar";
-    const play = document.createElement("div");
+    follow(bar, scroller, 638, 120);
+    const play = document.createElement("button");
     play.className = "romm-native-play";
-    play.tabIndex = 0;
     bar.appendChild(play);
-    const below = makeElement({});
-    chain(scroller, wrapper);
-    wrapper.append(bar, below);
-    return { scroller, bar, play, below };
+    const below = document.createElement("div");
+    below.className = "romm-core-page";
+    const tab = document.createElement("button");
+    tab.className = "romm-tab";
+    const content = document.createElement("div");
+    content.className = "romm-tab-content";
+    content.getBoundingClientRect = () => ({ top: 98, height: 660, bottom: 758 }) as DOMRect;
+    content.scrollTop = 0;
+    const items = [0, 1, 2, 3].map((n) => {
+      const item = document.createElement("button");
+      item.className = "romm-panel-section";
+      follow(item, content, n * 320, 300, 98);
+      content.appendChild(item);
+      return item;
+    });
+    below.append(tab, content);
+    chain(scroller, view);
+    view.append(bar, below);
+    const release = holdScreens(view);
+    return { scroller, view, bar, play, below, tab, content, items, release };
   }
 
-  it("jumps to screen two only for focus coming down from the play bar", () => {
-    const { below, play } = page();
-    const inside = document.createElement("button");
-    below.appendChild(inside);
-    const menu = document.createElement("button");
-    expect(cameFromPlayBar(below, play)).toBe(true);
-    expect(cameFromPlayBar(below, inside)).toBe(false);
-    expect(cameFromPlayBar(below, menu)).toBe(false);
-    expect(cameFromPlayBar(below, null)).toBe(false);
+  const scrolled = (el: HTMLElement) => el.dispatchEvent(new Event("scroll"));
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+  it("tells which screen holds the focus: the DOM focus first, then Steam's gpfocus", () => {
+    const { view, play, tab, release } = page();
+    expect(focusedScreen(view)).toBeNull();
+    play.focus();
+    expect(focusedScreen(view)).toBe("one");
+    tab.focus();
+    expect(focusedScreen(view)).toBe("two");
+    tab.blur();
+    play.classList.add("gpfocus");
+    expect(focusedScreen(view)).toBe("one");
+    release();
   });
 
-  it("brings screen two to the top with its tab row where Steam's rests when scrolled (8px past the play bar)", () => {
-    const { scroller, below } = page();
-    scrollToScreenTwo(below);
-    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 766, behavior: "instant" });
+  it("brings screen two to the top, its tabs where Steam's rest, when the focus comes down from the play bar", () => {
+    const { scroller, play, tab, release } = page();
+    play.focus();
+    tab.focus();
+    expect(scroller.scrollTo).toHaveBeenLastCalledWith({ top: 766, behavior: "instant" });
+    expect(scroller.scrollTop).toBe(766);
+    release();
   });
 
-  it("goes back to screen one with focus on the play button", () => {
-    const { scroller, below, play } = page();
+  it("puts the page back on screen two when Steam leaves it part-way while the focus is there", async () => {
+    // 114753: the focus on the Game Info panel, the page resting at 642 with the
+    // play bar over Core's top bar.
+    const { scroller, items, release } = page();
+    items[0]!.focus();
+    await frame();
+    scroller.scrollTop = 642;
+    scrolled(scroller);
+    expect(scroller.scrollTop).toBe(766);
+    release();
+  });
+
+  it("puts the page back on screen one when anything scrolls it while the focus is on the play bar", () => {
+    const { scroller, play, release } = page();
+    play.focus();
+    scroller.scrollTop = 487;
+    scrolled(scroller);
+    expect(scroller.scrollTop).toBe(0);
+    release();
+  });
+
+  it("leaves the scroll alone while the focus is elsewhere, and on a scroll of the tab content", () => {
+    const { scroller, content, release } = page();
+    scroller.scrollTop = 300;
+    scrolled(scroller);
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+    scrolled(content);
+    expect(scroller.scrollTop).toBe(300);
+    release();
+  });
+
+  it("stops holding the page once released", () => {
+    const { scroller, play, release } = page();
+    play.focus();
+    release();
+    scroller.scrollTop = 300;
+    scrolled(scroller);
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("keeps a D-pad move inside the tab content in that scroller's view, never moving the page", async () => {
+    const { scroller, content, items, release } = page();
+    items[0]!.focus();
+    expect(scroller.scrollTop).toBe(766);
+    // The third panel's bottom (98 + 940 = 1038) sits under the footer: the
+    // content scrolls by the least amount that clears it (56px inset).
+    items[2]!.focus();
+    expect(content.scrollTop).toBe(1038 - (758 - 56));
+    await frame();
+    expect(content.scrollTop).toBe(336);
+    expect(scroller.scrollTop).toBe(766);
+    // Back up to the first: its top comes back 16px under the content's top.
+    items[0]!.focus();
+    expect(content.scrollTop).toBe(0);
+    release();
+  });
+
+  it("goes back to screen one with focus on the play button (Y)", () => {
+    const { scroller, below, play, items, release } = page();
+    items[0]!.focus();
     scrollToScreenOne(below);
-    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
     expect(document.activeElement).toBe(play);
+    expect(scroller.scrollTop).toBe(0);
+    release();
   });
 
-  it("lands on a screen at once and again after Steam's own focus scroll, never part-way", async () => {
-    const { scroller, bar } = page();
-    snapToScreenOne(bar);
-    expect(scroller.scrollTo).toHaveBeenCalledTimes(1);
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(scroller.scrollTo).toHaveBeenCalledTimes(2);
-    for (const call of vi.mocked(scroller.scrollTo).mock.calls)
-      expect(call[0]).toEqual({ top: 0, behavior: "instant" });
+  it("brings screen two up with the focus on the opened tab for the play bar's Save sync button", () => {
+    const { scroller, play, tab, release } = page();
+    tab.dataset.tabId = "stuff";
+    play.focus();
+    openScreenTwoTab(play, "stuff");
+    expect(document.activeElement).toBe(tab);
+    expect(scroller.scrollTop).toBe(766);
+    // Held there: the focus is on screen two now, not left on the play bar.
+    scroller.scrollTop = 500;
+    scrolled(scroller);
+    expect(scroller.scrollTop).toBe(766);
+    release();
   });
 
   it("does nothing outside a Core page", () => {
@@ -419,5 +528,34 @@ describe("the Core page's two screens", () => {
       scrollToScreenTwo(leaf);
       scrollToScreenOne(leaf);
     }).not.toThrow();
+  });
+});
+
+describe("keepInView", () => {
+  function box(top: number, height: number): HTMLElement {
+    const el = document.createElement("div");
+    el.getBoundingClientRect = () => ({ top, height, bottom: top + height }) as DOMRect;
+    return el;
+  }
+
+  it("leaves an element already in view where it is", () => {
+    const scroller = box(100, 600);
+    scroller.scrollTop = 50;
+    keepInView(scroller, box(200, 100));
+    expect(scroller.scrollTop).toBe(50);
+  });
+
+  it("shows the top of an element taller than the view", () => {
+    const scroller = box(100, 600);
+    scroller.scrollTop = 0;
+    keepInView(scroller, box(500, 1000));
+    expect(scroller.scrollTop).toBe(500 - 116);
+  });
+
+  it("never scrolls above the top", () => {
+    const scroller = box(100, 600);
+    scroller.scrollTop = 10;
+    keepInView(scroller, box(0, 50));
+    expect(scroller.scrollTop).toBe(0);
   });
 });

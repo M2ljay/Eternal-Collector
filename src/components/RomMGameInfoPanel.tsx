@@ -54,7 +54,7 @@ import { CommunityPane } from "./CommunityPane";
 import { ActivityFeed } from "./ActivityFeed";
 import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
-import { cameFromPlayBar, scrollToScreenOne, scrollToScreenTwo } from "../utils/scrollHelpers";
+import { holdScreens, scrollToScreenOne } from "../utils/scrollHelpers";
 
 function pageLocale(): string {
   return globalThis.navigator.language || "en";
@@ -145,6 +145,29 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   }, [appId]);
 
   useSaveSlotsLoad(state, slotsLoadedRef, readSeqs, setState);
+
+  // The Core page holds Steam's page scroller on one of its two screens. The
+  // page element appears only once the ROM has loaded, so every render checks
+  // which game view is held.
+  const heldView = useRef<{ view: HTMLElement; release: () => void } | null>(null);
+  useEffect(() => {
+    const view = belowRef.current?.closest<HTMLElement>(".romm-game-view") ?? null;
+    if (heldView.current?.view === view) return;
+    heldView.current?.release();
+    heldView.current = view ? { view, release: holdScreens(view) } : null;
+  });
+  useEffect(
+    () => () => {
+      heldView.current?.release();
+      heldView.current = null;
+    },
+    [],
+  );
+  // A tab opens at its top, as Steam's do.
+  useEffect(() => {
+    const content = belowRef.current?.querySelector<HTMLElement>(".romm-tab-content");
+    if (content) content.scrollTop = 0;
+  }, [state.activeTab]);
 
   const extensions = useGamePageExtensions();
   const openExtensionTab = useCallback(
@@ -321,21 +344,14 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     );
 
   // Screen two is the Core page (`.romm-core-page`, the Starfield host Core UI
-  // knows): entering it from the play bar snaps it to the top of the view, and Y
-  // snaps back to screen one. Focus returning from anywhere else keeps the scroll.
+  // knows), held in view while it has the focus (`holdScreens`); Y goes back to
+  // screen one.
   return (
-    <div
-      data-romm="true"
-      className="romm-core-page romm-core-below"
-      ref={belowRef}
-      onFocusCapture={(e) => {
-        const root = belowRef.current;
-        if (root && cameFromPlayBar(root, e.relatedTarget)) scrollToScreenTwo(root);
-      }}
-    >
+    <div data-romm="true" className="romm-core-page romm-core-below" ref={belowRef}>
       <div className="romm-core-scrim" aria-hidden="true" />
       <div className="romm-core-stars" aria-hidden="true" />
       <Focusable
+        className="romm-core-holder"
         flow-children="down"
         onButtonDown={onTabButton}
         actionDescriptionMap={TAB_SWITCH_ACTIONS}

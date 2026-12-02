@@ -21,7 +21,8 @@
  *
  * Screen two follows Steam's own game page under Core, measured from the TV
  * (`currentPageStyle`, Core's published values when present): the tab row 48px
- * under the play bar, in the flow (not pinned: see rom-game-page.md), Steam's
+ * under the play bar, screen two one view tall with the tab content in a
+ * scroller of its own (as Steam's: see rom-game-page.md), Steam's
  * tab lettering, square panels and cards (only floating things are rounded),
  * three text sizes (12px labels, 16px text, 18px headings) and one secondary grey.
  */
@@ -74,6 +75,7 @@ export function corePageCss(): string {
   const pb = currentPlayBarLayout();
   const ps = currentPageStyle();
   const px = (n: number) => `${n}px`;
+  const lead = Math.max(0, ps.tabRowGapPx - ps.topInsetPx);
   const play = `${view} .romm-native-play, ${view} .romm-btn-play`;
   const playFocus = [".romm-native-play", ".romm-btn-play"]
     .flatMap((c) => [`${view} ${c}.gpfocus`, `${view} ${c}:focus`, `${view} ${c}:focus-visible`])
@@ -106,7 +108,9 @@ export function corePageCss(): string {
   }
   rules.push(`
 ${view} { position: relative; color: ${core.steel}; padding: 0; box-sizing: border-box; background: linear-gradient(180deg, transparent calc(${bar} + ${foot}), ${core.black} calc(${bar} + ${foot})); }
-${page} { position: relative; isolation: isolate; background-color: ${core.black}; padding-bottom: 48px; min-height: 100vh; box-sizing: border-box; }
+${page} { position: relative; isolation: isolate; background-color: ${core.black}; height: calc(100vh + ${px(lead)}); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+${page} > .romm-core-holder { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+${page} .romm-core-holder > * { flex: 0 0 auto; }
 ${page} > .romm-core-stars { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: -1; pointer-events: none; background-image: ${starfieldSvg()}; background-repeat: repeat; }
 html[data-core-ui] ${page}:not([data-core-ui-host="1"]) > .romm-core-stars { display: block; }
 ${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: 0 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: center; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
@@ -122,9 +126,11 @@ ${view} .romm-core-playbar .romm-core-icons > * { margin-left: 10px; }
 ${view} .romm-core-playbar .romm-core-icons > :empty { display: none; }
 ${icon} { width: 48px !important; height: 48px !important; min-width: 48px !important; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: transparent !important; color: ${core.steel} !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important; transition: transform 120ms ease-out; }
 ${iconFocus} { background: ${core.gunmetal} !important; color: ${core.white} !important; outline: none !important; box-shadow: none !important; transform: translateY(-2px); }
-${view} .romm-core-below { padding: ${px(Math.max(0, ps.tabRowGapPx - ps.topInsetPx))} 2.8vw 0; }
+${view} .romm-core-below { padding: ${px(lead)} 2.8vw 0; }
 ${view} .romm-tab-bar { position: relative; display: flex; justify-content: center; align-items: center; gap: ${px(ps.tabGapPx)}; height: ${px(ps.tabRowHeightPx + ps.topInsetPx)}; box-sizing: border-box; margin: 0; padding: ${px(ps.topInsetPx)} 0 0 !important; background: transparent !important; border: 0 !important; }
 ${view} .romm-tab-content { padding: ${px(ps.contentTopPx)} 0 0 !important; background: transparent !important; }
+${page} .romm-core-holder > .romm-tab-content { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: calc(${foot} + 48px) !important; }
+${page} .romm-tab-content::-webkit-scrollbar { display: none; }
 ${view} .romm-tab { position: relative; background: transparent !important; border: none !important; border-radius: 0 !important; padding: 0 ${px(ps.tabPadXPx)} !important; height: ${px(ps.tabHeightPx)} !important; min-width: 0 !important; width: auto !important; box-shadow: none !important; outline: none !important; font-size: ${px(ps.tabFontPx)} !important; font-weight: ${ps.tabWeight} !important; letter-spacing: ${ps.tabLetterSpacingPx}px !important; text-transform: uppercase !important; line-height: 24px !important; white-space: nowrap; color: ${core.steel} !important; }
 ${view} .romm-tab-label { position: relative; display: inline-flex; align-items: center; line-height: 24px; }
 ${view} .romm-tab-label::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: ${px(ps.markerWidthPx)}; height: ${px(ps.markerHeightPx)}; margin-left: ${px(-ps.markerWidthPx / 2)}; background: ${core.steel}; opacity: 0; pointer-events: none; }
