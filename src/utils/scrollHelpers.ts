@@ -154,9 +154,13 @@ export function scrollElementToTop(el: HTMLElement | null): void {
  * page (`.romm-core-page`), one view tall, its tab content scrolling in a
  * scroller of its own (`.romm-tab-content`) as Steam's own tab content does.
  * Steam's page scroller only ever rests on one of the two: `holdScreens` puts it
- * back on the screen that holds the focus whenever anything scrolls it.
+ * back on the screen that holds the focus whenever anything scrolls it, and
+ * slides it there when the focus changes screen.
  */
 type Screen = "one" | "two";
+
+/** The longest a slide may take before the hold puts the page on its screen itself. */
+export const GLIDE_DEADLINE_MS = 1200;
 
 function playBarOf(from: HTMLElement): HTMLElement | null {
   return from.closest(".romm-game-view")?.querySelector<HTMLElement>(".romm-core-playbar") ?? null;
@@ -169,11 +173,21 @@ function screenTwoTop(bar: HTMLElement, parent: HTMLElement): number {
   return Math.max(0, Math.min(top, parent.scrollHeight - parent.clientHeight));
 }
 
-function snapTo(bar: HTMLElement, screen: Screen): void {
+function restOf(bar: HTMLElement, screen: Screen): { parent: HTMLElement; top: number } | null {
   const parent = findOutermostScrollParent(bar);
-  if (!parent) return;
-  const top = screen === "one" ? 0 : screenTwoTop(bar, parent);
-  if (Math.abs(parent.scrollTop - top) > 1) parent.scrollTo({ top, behavior: "instant" });
+  if (!parent) return null;
+  return { parent, top: screen === "one" ? 0 : screenTwoTop(bar, parent) };
+}
+
+function snapTo(bar: HTMLElement, screen: Screen): void {
+  const rest = restOf(bar, screen);
+  if (rest && Math.abs(rest.parent.scrollTop - rest.top) > 1)
+    rest.parent.scrollTo({ top: rest.top, behavior: "instant" });
+}
+
+/** Whether the user asked for less motion (Windows' "Show animations" off reaches CEF as this query, as Core reads it). */
+export function prefersReducedMotion(win: (Window & typeof globalThis) | null): boolean {
+  return win ? win.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
 }
 
 /**
@@ -213,28 +227,88 @@ export function keepInView(scroller: HTMLElement, el: HTMLElement): void {
   if (delta !== 0) scroller.scrollTop = Math.max(0, scroller.scrollTop + delta);
 }
 
+const held = new WeakSet<HTMLElement>();
+
 /**
- * Keep Steam's page scroller on a screen, never part-way: on every focus move
- * inside *view* and on every scroll of an ancestor of it, the page goes back to
- * the screen holding the focus. Steam scrolls a newly focused element into view
- * itself, animated and to the nearest edge, and its header comes back on any
- * upward scroll; both are undone in the same frame. A focus move inside the tab
- * content also keeps the focused element in that scroller's view, after Steam's
- * own scroll (next frame) as well as at once. Returns the cleanup.
+ * Keep Steam's page scroller on a screen, never resting part-way.
+ *
+ * When the focus is on the other screen than the one the page rests on, the
+ * page slides there with the browser's own smooth scroll (`behavior: "smooth"`),
+ * started on the first scroll Steam makes for the newly focused element (which
+ * it replaces) or on the next frame; with reduced motion it jumps. While a slide
+ * runs, the scroll events it causes are its own and are left alone. It finishes
+ * at its target (`scrollend`); cut off short by another scroll, it carries on
+ * from there; past `GLIDE_DEADLINE_MS` the page is put on its screen at once.
+ * A scroll away from the screen the page rests on while the focus stays there
+ * (Steam revealing an element, its header's upward scroll) is undone in the same
+ * frame. A focus move inside the tab content keeps the focused element in that
+ * scroller's view, at once and after Steam's own scroll. Returns the cleanup.
  */
 export function holdScreens(view: HTMLElement): () => void {
   const doc = view.ownerDocument;
   const win = doc.defaultView;
+  let glide: { parent: HTMLElement; top: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  // The screen the page last rested on: a focus on the other one is a change of
+  // screen (a slide), a scroll away from the one it rests on is undone at once.
+  let restedOn: Screen | null = null;
+  const bar0 = view.querySelector<HTMLElement>(".romm-core-playbar");
+  const parent0 = bar0 ? findOutermostScrollParent(bar0) : null;
+  if (bar0 && parent0) {
+    if (parent0.scrollTop <= 1) restedOn = "one";
+    else if (Math.abs(parent0.scrollTop - screenTwoTop(bar0, parent0)) <= 1) restedOn = "two";
+  }
+  const stopGlide = () => {
+    if (glide) clearTimeout(glide.timer);
+    glide = null;
+  };
+  const startGlide = (parent: HTMLElement, top: number) => {
+    stopGlide();
+    glide = { parent, top, timer: setTimeout(finish, GLIDE_DEADLINE_MS) };
+    parent.scrollTo({ top, behavior: "smooth" });
+  };
   const settle = () => {
     const screen = focusedScreen(view);
     const bar = view.querySelector<HTMLElement>(".romm-core-playbar");
-    if (screen && bar) snapTo(bar, screen);
+    const rest = screen && bar ? restOf(bar, screen) : null;
+    if (!screen || !rest) return;
+    // A focus turning back mid-slide slides back from where the page is.
+    const turning = glide !== null;
+    if (glide) {
+      if (glide.parent === rest.parent && Math.abs(glide.top - rest.top) <= 1) return;
+      stopGlide();
+    }
+    if (Math.abs(rest.parent.scrollTop - rest.top) <= 1) {
+      restedOn = screen;
+      return;
+    }
+    if ((turning || screen !== restedOn) && !prefersReducedMotion(win)) {
+      startGlide(rest.parent, rest.top);
+      return;
+    }
+    rest.parent.scrollTo({ top: rest.top, behavior: "instant" });
+    restedOn = screen;
   };
+  function finish() {
+    stopGlide();
+    const screen = focusedScreen(view);
+    const bar = view.querySelector<HTMLElement>(".romm-core-playbar");
+    const rest = screen && bar ? restOf(bar, screen) : null;
+    if (!screen || !rest) return;
+    if (Math.abs(rest.parent.scrollTop - rest.top) > 1) rest.parent.scrollTo({ top: rest.top, behavior: "instant" });
+    restedOn = screen;
+  }
+  const ancestorOf = (target: EventTarget | null) => target instanceof Node && target !== view && target.contains(view);
   const onScroll = (e: Event) => {
-    if (e.target instanceof Node && e.target !== view && e.target.contains(view)) settle();
+    if (ancestorOf(e.target)) settle();
+  };
+  const onScrollEnd = (e: Event) => {
+    if (!glide || e.target !== glide.parent) return;
+    // Short of its target, the slide was cut off by another scroll (Steam's own
+    // reveal of the focused element): it carries on from where that left it.
+    if (Math.abs(glide.parent.scrollTop - glide.top) <= 1) finish();
+    else startGlide(glide.parent, glide.top);
   };
   const onFocusIn = (e: FocusEvent) => {
-    settle();
     const el = e.target instanceof HTMLElement ? e.target : null;
     const scroller = el?.closest<HTMLElement>(".romm-core-page .romm-tab-content") ?? null;
     if (el && scroller && scroller !== el) keepInView(scroller, el);
@@ -244,23 +318,34 @@ export function holdScreens(view: HTMLElement): () => void {
     });
   };
   doc.addEventListener("scroll", onScroll, true);
+  doc.addEventListener("scrollend", onScrollEnd, true);
   view.addEventListener("focusin", onFocusIn);
+  held.add(view);
   return () => {
+    stopGlide();
+    held.delete(view);
     doc.removeEventListener("scroll", onScroll, true);
+    doc.removeEventListener("scrollend", onScrollEnd, true);
     view.removeEventListener("focusin", onFocusIn);
   };
+}
+
+/** Whether `holdScreens` moves *from*'s page: then a focus move is all it takes to change screen. */
+function isHeld(from: HTMLElement): boolean {
+  const view = from.closest<HTMLElement>(".romm-game-view");
+  return !!view && held.has(view);
 }
 
 /** Screen two at the top of the view, its tab row where Steam's rests when scrolled. */
 export function scrollToScreenTwo(from: HTMLElement): void {
   const bar = playBarOf(from);
-  if (bar) snapTo(bar, "two");
+  if (bar && !isHeld(from)) snapTo(bar, "two");
 }
 
 /**
  * Screen two with the focus on tab *tabId* (Save sync on the play bar). The
- * focus has to move: `holdScreens` would put the page back on screen one while
- * the play bar kept it.
+ * focus has to move: `holdScreens` keeps the page on the screen with the focus,
+ * and slides it there.
  */
 export function openScreenTwoTab(from: HTMLElement, tabId: string): void {
   from
@@ -275,5 +360,5 @@ export function scrollToScreenOne(from: HTMLElement): void {
   const bar = playBarOf(from);
   if (!bar) return;
   bar.querySelector<HTMLElement>(".romm-native-play, .romm-btn-play, .romm-btn-download, button")?.focus();
-  snapTo(bar, "one");
+  if (!isHeld(from)) snapTo(bar, "one");
 }

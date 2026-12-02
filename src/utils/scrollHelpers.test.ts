@@ -12,6 +12,7 @@ import {
   holdScreens,
   keepInView,
   openScreenTwoTab,
+  GLIDE_DEADLINE_MS,
 } from "./scrollHelpers";
 
 /**
@@ -379,12 +380,13 @@ describe("the Core page's two screens", () => {
   // view): Steam's header 638px, the play bar 120px, screen two one view tall
   // plus the 8px lead, so the page scroller ends at 766, where Steam's own
   // page rests when scrolled.
-  function page() {
+  function page(opts: { reduced?: boolean; held?: boolean } = {}) {
     const scroller = makeElement({ overflowY: "scroll", scrollHeight: 1524, clientHeight: 758 });
     scroller.getBoundingClientRect = () => ({ top: 0, height: 758, bottom: 758 }) as DOMRect;
     scroller.scrollTop = 0;
-    scroller.scrollTo = vi.fn((opts: ScrollToOptions) => {
-      scroller.scrollTop = opts.top ?? 0;
+    // An instant scroll lands at once; a smooth one is driven by the test, frame by frame.
+    scroller.scrollTo = vi.fn((o: ScrollToOptions) => {
+      if (o.behavior !== "smooth") scroller.scrollTop = o.top ?? 0;
     }) as unknown as typeof scroller.scrollTo;
     const view = document.createElement("div");
     view.className = "romm-game-view";
@@ -412,12 +414,33 @@ describe("the Core page's two screens", () => {
     below.append(tab, content);
     chain(scroller, view);
     view.append(bar, below);
-    const release = holdScreens(view);
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (q: string) => ({ matches: !!opts.reduced && q === "(prefers-reduced-motion: reduce)" }) as MediaQueryList,
+    );
+    const release = opts.held === false ? () => {} : holdScreens(view);
     return { scroller, view, bar, play, below, tab, content, items, release };
   }
 
   const scrolled = (el: HTMLElement) => el.dispatchEvent(new Event("scroll"));
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const calls = (el: HTMLElement) => vi.mocked(el.scrollTo).mock.calls.map((c) => c[0] as unknown as ScrollToOptions);
+  const last = (el: HTMLElement) => calls(el)[calls(el).length - 1];
+  /** Play a slide out: its scroll events on the way, then its end at *top*. */
+  function slideTo(scroller: HTMLElement, top: number) {
+    const from = scroller.scrollTop;
+    for (const t of [0.25, 0.5, 0.75]) {
+      scroller.scrollTop = Math.round(from + (top - from) * t);
+      scrolled(scroller);
+    }
+    scroller.scrollTop = top;
+    scrolled(scroller);
+    scroller.dispatchEvent(new Event("scrollend"));
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   it("tells which screen holds the focus: the DOM focus first, then Steam's gpfocus", () => {
     const { view, play, tab, release } = page();
@@ -432,33 +455,113 @@ describe("the Core page's two screens", () => {
     release();
   });
 
-  it("brings screen two to the top, its tabs where Steam's rest, when the focus comes down from the play bar", () => {
+  it("slides down to screen two, its tabs where Steam's rest, with the browser's smooth scroll", async () => {
     const { scroller, play, tab, release } = page();
     play.focus();
     tab.focus();
-    expect(scroller.scrollTo).toHaveBeenLastCalledWith({ top: 766, behavior: "instant" });
+    await frame();
+    expect(calls(scroller)).toEqual([{ top: 766, behavior: "smooth" }]);
+    release();
+  });
+
+  it("leaves the slide's own scroll events alone and lets it end where it was going", async () => {
+    const { scroller, tab, release } = page();
+    tab.focus();
+    await frame();
+    slideTo(scroller, 766);
+    expect(calls(scroller)).toEqual([{ top: 766, behavior: "smooth" }]);
     expect(scroller.scrollTop).toBe(766);
     release();
   });
 
-  it("puts the page back on screen two when Steam leaves it part-way while the focus is there", async () => {
+  it("starts the slide on Steam's own first scroll for the newly focused element, replacing it", () => {
+    const { scroller, tab, release } = page();
+    tab.focus();
+    scroller.scrollTop = 40;
+    scrolled(scroller);
+    expect(calls(scroller)).toEqual([{ top: 766, behavior: "smooth" }]);
+    release();
+  });
+
+  it("slides back up to screen one when the focus goes up to the play bar, even mid-slide", async () => {
+    const { scroller, play, tab, release } = page();
+    tab.focus();
+    await frame();
+    scroller.scrollTop = 300;
+    scrolled(scroller);
+    play.focus();
+    await frame();
+    expect(calls(scroller)).toEqual([
+      { top: 766, behavior: "smooth" },
+      { top: 0, behavior: "smooth" },
+    ]);
+    slideTo(scroller, 0);
+    expect(scroller.scrollTop).toBe(0);
+    release();
+  });
+
+  it("carries a slide on when another scroll cuts it off short", async () => {
+    const { scroller, tab, release } = page();
+    tab.focus();
+    await frame();
+    scroller.scrollTop = 500;
+    scroller.dispatchEvent(new Event("scrollend"));
+    expect(calls(scroller)).toEqual([
+      { top: 766, behavior: "smooth" },
+      { top: 766, behavior: "smooth" },
+    ]);
+    release();
+  });
+
+  it("puts the page on its screen at once if a slide has not ended by the deadline", async () => {
+    const { scroller, tab, release } = page();
+    tab.focus();
+    await frame();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // The slide was started before the fake clock: start it again under it.
+    scroller.scrollTop = 200;
+    scroller.dispatchEvent(new Event("scrollend"));
+    vi.advanceTimersByTime(GLIDE_DEADLINE_MS - 1);
+    expect(scroller.scrollTop).toBe(200);
+    vi.advanceTimersByTime(1);
+    expect(last(scroller)).toEqual({ top: 766, behavior: "instant" });
+    expect(scroller.scrollTop).toBe(766);
+    release();
+  });
+
+  it("jumps instead of sliding when the user asked for reduced motion", async () => {
+    const { scroller, play, tab, release } = page({ reduced: true });
+    tab.focus();
+    await frame();
+    expect(calls(scroller)).toEqual([{ top: 766, behavior: "instant" }]);
+    play.focus();
+    await frame();
+    expect(last(scroller)).toEqual({ top: 0, behavior: "instant" });
+    release();
+  });
+
+  it("puts the page back on screen two at once when Steam leaves it part-way while the focus stays there", async () => {
     // 114753: the focus on the Game Info panel, the page resting at 642 with the
     // play bar over Core's top bar.
     const { scroller, items, release } = page();
     items[0]!.focus();
     await frame();
+    slideTo(scroller, 766);
+    items[1]!.focus();
     scroller.scrollTop = 642;
     scrolled(scroller);
     expect(scroller.scrollTop).toBe(766);
+    expect(last(scroller)).toEqual({ top: 766, behavior: "instant" });
     release();
   });
 
-  it("puts the page back on screen one when anything scrolls it while the focus is on the play bar", () => {
+  it("puts the page back on screen one at once when anything scrolls it while the focus is on the play bar", () => {
     const { scroller, play, release } = page();
     play.focus();
     scroller.scrollTop = 487;
     scrolled(scroller);
     expect(scroller.scrollTop).toBe(0);
+    expect(calls(scroller)).toEqual([{ top: 0, behavior: "instant" }]);
     release();
   });
 
@@ -484,7 +587,9 @@ describe("the Core page's two screens", () => {
   it("keeps a D-pad move inside the tab content in that scroller's view, never moving the page", async () => {
     const { scroller, content, items, release } = page();
     items[0]!.focus();
-    expect(scroller.scrollTop).toBe(766);
+    await frame();
+    slideTo(scroller, 766);
+    const before = calls(scroller).length;
     // The third panel's bottom (98 + 940 = 1038) sits under the footer: the
     // content scrolls by the least amount that clears it (56px inset).
     items[2]!.focus();
@@ -492,33 +597,42 @@ describe("the Core page's two screens", () => {
     await frame();
     expect(content.scrollTop).toBe(336);
     expect(scroller.scrollTop).toBe(766);
+    expect(calls(scroller).length).toBe(before);
     // Back up to the first: its top comes back 16px under the content's top.
     items[0]!.focus();
     expect(content.scrollTop).toBe(0);
     release();
   });
 
-  it("goes back to screen one with focus on the play button (Y)", () => {
+  it("goes back to screen one with focus on the play button (Y), sliding", async () => {
     const { scroller, below, play, items, release } = page();
     items[0]!.focus();
+    await frame();
+    slideTo(scroller, 766);
     scrollToScreenOne(below);
     expect(document.activeElement).toBe(play);
-    expect(scroller.scrollTop).toBe(0);
+    await frame();
+    expect(last(scroller)).toEqual({ top: 0, behavior: "smooth" });
     release();
   });
 
-  it("brings screen two up with the focus on the opened tab for the play bar's Save sync button", () => {
+  it("slides screen two up with the focus on the opened tab for the play bar's Save sync button", async () => {
     const { scroller, play, tab, release } = page();
     tab.dataset.tabId = "stuff";
     play.focus();
     openScreenTwoTab(play, "stuff");
     expect(document.activeElement).toBe(tab);
-    expect(scroller.scrollTop).toBe(766);
-    // Held there: the focus is on screen two now, not left on the play bar.
-    scroller.scrollTop = 500;
-    scrolled(scroller);
-    expect(scroller.scrollTop).toBe(766);
+    await frame();
+    expect(calls(scroller)).toEqual([{ top: 766, behavior: "smooth" }]);
     release();
+  });
+
+  it("jumps where no hold moves the page", () => {
+    const { scroller, play, below } = page({ held: false });
+    scrollToScreenTwo(play);
+    expect(scroller.scrollTop).toBe(766);
+    scrollToScreenOne(below);
+    expect(scroller.scrollTop).toBe(0);
   });
 
   it("does nothing outside a Core page", () => {

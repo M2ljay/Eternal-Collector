@@ -31,20 +31,36 @@ snapshots of 2026-11-29, app 2161700: Steam's page rests at 0 or 766 and nowhere
 Steam's page scroller rests on one of the two screens only (`holdScreens` in `utils/scrollHelpers.ts`, installed by the
 info panel on the game view):
 
-- On every focus move inside the game view and on every scroll of an ancestor of it (a capturing `scroll` listener on
-  the document), the page goes back to the screen holding the focus (`focusedScreen`: the DOM focus, else Steam's
-  `gpfocus`): screen two for the Core page, screen one (scroll 0) for the play bar, nothing while the focus is
-  elsewhere (a menu, a modal). The jump is instant and is made in the same frame as the scroll it undoes, so neither
-  Steam's animated scroll-into-view (to the nearest edge) nor its header, which comes back on any upward scroll, can
-  leave the page part-way.
+- The page rests on the screen holding the focus (`focusedScreen`: the DOM focus, else Steam's `gpfocus`): screen two
+  for the Core page, screen one (scroll 0) for the play bar, nothing while the focus is elsewhere (a menu, a modal).
+- When the focus is on the other screen than the one the page rests on, the page **slides** there with the browser's own
+  smooth scroll (`scrollTo({ behavior: "smooth" })`), both ways. The slide starts on the first scroll Steam makes for
+  the newly focused element, which it replaces, or on the next frame. Its own scroll events are left alone; it
+  finishes at its target (`scrollend`); cut off short by another scroll it carries on from there; a focus turning back
+  mid-slide slides back from where the page is; past `GLIDE_DEADLINE_MS` (1.2 s) the page is put on its screen at once.
+- A scroll away from the screen the page rests on while the focus stays there (a capturing `scroll` listener on the
+  document sees every ancestor's scroll) is undone at once, in the same frame, so neither Steam's animated
+  scroll-into-view (to the nearest edge) nor its header, which comes back on any upward scroll, can leave the page
+  part-way.
+- With reduced motion (`prefers-reduced-motion: reduce`, Windows' "Show animations" off, the query Core's own pages
+  read) the page jumps instead of sliding.
 - A focus move inside the tab content keeps the focused element in that scroller's view (`keepInView`: the least
   scroll, 16px clear at the top, 56px at the bottom for the footer, the top of an element taller than the view),
   at once and again on the next frame, after Steam's own scroll. It never uses `scrollIntoView`, which would move the
   page scroller as well.
 - A tab opens at its top (the content's scroll is reset when the open tab changes).
-- Y (`onOptionsButton`, "Scroll to top" in the footer, as Steam's pill reads) focuses the play button and goes back to
-  screen one (`scrollToScreenOne`); the play bar's save sync button opens its tab with the focus on that tab
-  (`openScreenTwoTab`), since the page is held on the screen that has the focus.
+- Y (`onOptionsButton`, "Scroll to top" in the footer, as Steam's pill reads) focuses the play button
+  (`scrollToScreenOne`) and the page slides back to screen one; the play bar's save sync button opens its tab with the
+  focus on that tab (`openScreenTwoTab`). Both only move the focus: the hold moves the page.
+
+What the slide copies from Steam's page, and what it cannot: the Core UI snapshots record computed position, display,
+overflow, opacity, filter, transform, z-index and colours, not `transition`, `animation` or `scroll-behavior`, and no
+Steam script is in them, so Steam's duration and easing are not in the data. The slide uses the browser's smooth
+scroll, CEF's own curve, rather than an invented one. Between Steam's two rests (app 2161700, 2026-11-29 16:52:27 and
+16:52:30) the snapshots show only two changes: Steam's top bar fades out and moves up 40px (caught mid-way on
+2026-12-02 12:54:18 over a ROM page, at 38% opacity and -25px: it is Steam's own and does the same over both pages),
+and Steam's screen two takes a class that lifts it 40px under the top bar. The hero art, the logo and the play bar
+have the same opacity, filter and transform at both rests, so no fade, dimming, blur or parallax is applied to ours.
 
 Two layouts came before and failed on the TV. win.39 pinned the tab row (`position: sticky`) in Steam's one page
 scroller, so the row covered the element Steam scrolled focus to. win.40 left the row and the content in the page's
