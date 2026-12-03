@@ -34,12 +34,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      # Python 3.14, the version of Decky's frozen Windows runtime: the zstd provider tests
-      # (adapters/disc_images.py, the EmuDeck catalogue reader) depend on the runtime's own
-      # compression.zstd, and fail on older interpreters for reasons unrelated to a release.
+      # Python 3.11, as ci.yml: the vendored zstd backport carries a 3.11 module.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.14"
+          python-version: "3.11"
       - name: Install Python test dependencies
         run: pip install -r requirements-dev.lock
       - name: Python tests

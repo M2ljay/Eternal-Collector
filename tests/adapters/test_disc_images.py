@@ -294,24 +294,31 @@ class TestZstdProvider:
     def test_the_vendored_backport_serves_when_the_runtime_has_none(self, monkeypatch):
         import sys
 
+        import _vendor
+
         from adapters import disc_images
 
         monkeypatch.setitem(sys.modules, "compression", None)
         monkeypatch.setitem(sys.modules, "compression.zstd", None)
-        monkeypatch.setitem(
-            sys.modules, "_vendor.backports_zstd", self._module("_vendor.backports_zstd", lambda d: b"vendored:" + d)
-        )
+        fake = self._module("_vendor.backports_zstd", lambda d: b"vendored:" + d)
+        monkeypatch.setitem(sys.modules, "_vendor.backports_zstd", fake)
+        # Where the real backport already loaded (CPython 3.11), `from _vendor import
+        # backports_zstd` reads the package attribute before sys.modules.
+        monkeypatch.setattr(_vendor, "backports_zstd", fake, raising=False)
 
         assert disc_images._vendored_zstd_decompress(b"x") == b"vendored:x"
 
     def test_neither_available_is_unreadable(self, monkeypatch):
         import sys
 
+        import _vendor
+
         from adapters import disc_images
 
         monkeypatch.setitem(sys.modules, "compression", None)
         monkeypatch.setitem(sys.modules, "compression.zstd", None)
         monkeypatch.setitem(sys.modules, "_vendor.backports_zstd", None)
+        monkeypatch.delattr(_vendor, "backports_zstd", raising=False)
 
         with pytest.raises(DiscImageError, match="not available"):
             disc_images._vendored_zstd_decompress(b"x")
