@@ -12,6 +12,7 @@ import {
   holdScreens,
   keepInView,
   openScreenTwoTab,
+  returnToPlayBar,
   GLIDE_DEADLINE_MS,
 } from "./scrollHelpers";
 
@@ -625,6 +626,38 @@ describe("the Core page's two screens", () => {
     await frame();
     expect(calls(scroller)).toEqual([{ top: 766, behavior: "smooth" }]);
     release();
+  });
+
+  it("Up from the tab row returns to the play bar control the focus came down from, and slides back", async () => {
+    const { scroller, bar, tab, release } = page();
+    const cog = document.createElement("button");
+    cog.className = "romm-native-menu-btn";
+    bar.appendChild(cog);
+    // Nothing remembered yet: the play bar's own entry rule decides.
+    expect(returnToPlayBar(tab)).toBe(false);
+    cog.focus();
+    tab.focus();
+    await frame();
+    slideTo(scroller, 766);
+    expect(returnToPlayBar(tab)).toBe(true);
+    expect(document.activeElement).toBe(cog);
+    await frame();
+    expect(last(scroller)).toEqual({ top: 0, behavior: "smooth" });
+    // A control that left the page is not focused.
+    tab.focus();
+    cog.remove();
+    expect(returnToPlayBar(tab)).toBe(false);
+    expect(document.activeElement).toBe(tab);
+    release();
+  });
+
+  it("forgets the play bar's focus once the hold is released", () => {
+    const { play, tab, release } = page();
+    play.focus();
+    tab.focus();
+    release();
+    expect(returnToPlayBar(tab)).toBe(false);
+    expect(document.activeElement).toBe(tab);
   });
 
   it("jumps where no hold moves the page", () => {

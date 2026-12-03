@@ -28,7 +28,8 @@ The screenshots on this page show the Steam Deck layout. On Windows the same pag
 
 Below the play bar the page has the same tabs as a Steam game page, in the same order: Activity, Your stuff, Community
 and Game Info, then Mods when Forge is installed. Switch tabs with **LB** / **RB** from anywhere below the play bar, or
-press a tab; the open tab is underlined. Each tab holds what Steam's holds for a Steam game:
+move along the tabs with the stick or D-pad: as on a Steam game page, the tab you move to opens, so the selected tab and
+the open tab are always the same one. The open tab is underlined. Each tab holds what Steam's holds for a Steam game:
 
 | Tab        | What it shows                                                                                                                                                                                                                                            |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -64,12 +65,12 @@ On Windows a ROM's page is laid out like a Steam game page under Core (after the
   it opens Your stuff), **controller layout** (Steam's controller configurator for the game) and **options** (the cog,
   which also holds Uninstall). The **≡** (Start) button opens the options from anywhere on the play bar.
 
-**Screen two** is one press of the D-pad down from the play bar. It is black (with stars when Core UI is on) and holds
+**Screen two** is one press of the D-pad down from the play bar, which lands on the open tab. It is black (with stars when Core UI is on) and holds
 the tabs, lettered and placed as on a Steam game page, and the open tab's sections. As on a Steam game page, the tabs
 stay at the top while the tab's sections scroll under them, and the D-pad keeps the selected section in view, clear of
 the footer. The page moves a whole screen at a time and never rests in between: down from the play bar slides the hero
-art away to screen two, as a Steam game page does, and up from the tabs (or **Y**, "Scroll to top", anywhere on screen
-two) slides back to screen one; with Windows' animations turned off it jumps instead. Each tab opens at its top.
+art away to screen two, as a Steam game page does, and up from the tabs (back to the play bar button you came down
+from) or **Y** ("Scroll to top", anywhere on screen two, back to Play) slides back to screen one; with Windows' animations turned off it jumps instead. Each tab opens at its top.
 Warnings about save sync appear at the top of screen two.
 
 With Core UI off, or without Core, screen two is plain black and everything works the same, without the Favorite star

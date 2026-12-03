@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, act } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ComponentProps } from "react";
+import { GamepadButton, NavEntryPositionPreferences } from "@decky/ui";
 import { RomMGameInfoPanel } from "./RomMGameInfoPanel";
 import * as backend from "../api/backend";
 import type { CachedGameDetail } from "../api/backend";
@@ -101,9 +102,10 @@ vi.mock("../utils/slotState", () => ({
 vi.mock("../utils/scrollHelpers", () => ({
   scrollFocusedToCenter: vi.fn(),
   holdScreens: vi.fn(),
+  returnToPlayBar: vi.fn(),
   scrollToScreenOne: vi.fn(),
 }));
-import { holdScreens } from "../utils/scrollHelpers";
+import { holdScreens, returnToPlayBar } from "../utils/scrollHelpers";
 
 // ----- cachedGameDetailStore — re-exported through backend.ts but its
 // canonical home is utils. Mock the store so the re-export and direct
@@ -3690,6 +3692,137 @@ describe("RomMGameInfoPanel", () => {
       expect(active()).toBe("Game Info");
       await bumper(5);
       expect(active()).toBe("Community");
+    });
+
+    // Steam's focus engine is not in happy-dom: a test stands in for it by
+    // moving the DOM focus and sending the gamepad focus event Steam sends to
+    // the element it focuses (`decky-gamepad-focus`, the global mock's
+    // `onGamepadFocus`), and sends buttons to the focused element.
+    const tabButton = (container: HTMLElement, label: string) => {
+      const tab = Array.from(container.querySelectorAll<HTMLElement>(".romm-tab")).find((b) => b.textContent === label);
+      if (!tab) throw new Error(`No ${label} tab`);
+      return tab;
+    };
+    const stick = async (container: HTMLElement, label: string) => {
+      await act(async () => {
+        const tab = tabButton(container, label);
+        tab.focus();
+        tab.dispatchEvent(new CustomEvent("decky-gamepad-focus"));
+        await Promise.resolve();
+      });
+    };
+    const press = async (button: number) => {
+      await act(async () => {
+        document.activeElement?.dispatchEvent(
+          new CustomEvent("decky-button-down", { detail: { button }, bubbles: true }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+    const oneTabSelected = (container: HTMLElement) => {
+      const open = Array.from(container.querySelectorAll<HTMLElement>(".romm-tab-active")).map((t) => t.textContent);
+      const focused = (document.activeElement as HTMLElement | null)?.closest(".romm-tab")?.textContent ?? null;
+      return { open, focused };
+    };
+
+    it("the focused tab is the open tab, in any order of stick and bumper moves", async () => {
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 1,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      const steps: [string, () => Promise<void>, string][] = [
+        ["stick to Community", () => stick(container, "Community"), "Community"],
+        ["RB", () => press(6), "Game Info"],
+        ["stick to Your stuff", () => stick(container, "Your stuff"), "Your stuff"],
+        ["LB", () => press(5), "Activity"],
+        ["LB at the first tab", () => press(5), "Activity"],
+        ["RB", () => press(6), "Your stuff"],
+        ["stick to Game Info", () => stick(container, "Game Info"), "Game Info"],
+        ["stick back to Community", () => stick(container, "Community"), "Community"],
+        ["LB", () => press(5), "Your stuff"],
+      ];
+      for (const [, step, expected] of steps) {
+        await step();
+        expect(oneTabSelected(container)).toEqual({ open: [expected], focused: expected });
+      }
+    });
+
+    it("Core page: one Down from the play bar enters screen two on the tab row, on the open tab", async () => {
+      const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+      vi.mocked(holdScreens).mockReturnValue(() => {});
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 1,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      try {
+        const { container } = render(
+          <div className="romm-game-view">
+            <div className="romm-core-playbar" />
+            <RomMGameInfoPanel appId={testAppId} />
+          </div>,
+        );
+        await flushAsync();
+        await act(async () => {
+          currentSaveSortState = { pending: true };
+          saveSortListeners.forEach((fn) => fn());
+        });
+        const holder = container.querySelector<HTMLElement>(".romm-core-holder")!;
+        // Entered on its preferred child whichever child comes first (the
+        // save-sort warning does, here), never on the first or the nearest.
+        expect(holder.dataset.navEntry).toBe(String(NavEntryPositionPreferences.PREFERRED_CHILD));
+        expect(holder.dataset.flowChildren).toBe("column");
+        const preferredChildren = Array.from(holder.children).filter(
+          (c) => (c as HTMLElement).dataset.preferredFocus === "true",
+        );
+        expect(holder.firstElementChild).not.toBe(container.querySelector(".romm-tab-bar"));
+        expect(preferredChildren).toEqual([container.querySelector(".romm-tab-bar")]);
+        const preferredTab = () =>
+          Array.from(container.querySelectorAll<HTMLElement>('.romm-tab[data-preferred-focus="true"]')).map(
+            (t) => t.textContent,
+          );
+        expect(preferredTab()).toEqual(["Activity"]);
+        await pressTab("Game Info");
+        expect(preferredTab()).toEqual(["Game Info"]);
+      } finally {
+        ua.mockRestore();
+      }
+    });
+
+    it("Core page: Up from the tab row goes back to the play bar; Up inside the tab content does not", async () => {
+      const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+      vi.mocked(holdScreens).mockReturnValue(() => {});
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 1,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      try {
+        const { container } = render(
+          <div className="romm-game-view">
+            <div className="romm-core-playbar" />
+            <RomMGameInfoPanel appId={testAppId} />
+          </div>,
+        );
+        await flushAsync();
+        const send = (el: HTMLElement, button: number) =>
+          el.dispatchEvent(new CustomEvent("decky-button-down", { detail: { button }, bubbles: true }));
+        const community = tabButton(container, "Community");
+        send(community, GamepadButton.DIR_DOWN);
+        expect(returnToPlayBar).not.toHaveBeenCalled();
+        send(container.querySelector<HTMLElement>(".romm-tab-content")!, GamepadButton.DIR_UP);
+        expect(returnToPlayBar).not.toHaveBeenCalled();
+        send(community, GamepadButton.DIR_UP);
+        expect(vi.mocked(returnToPlayBar).mock.calls).toEqual([[community]]);
+      } finally {
+        ua.mockRestore();
+      }
     });
 
     it("Game Info opens as Steam's: description and facts beside the cover, features, buttons; description not on Activity", async () => {

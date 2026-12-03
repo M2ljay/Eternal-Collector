@@ -15,7 +15,8 @@ no logo), and a transparent play bar sits along the bottom above the footer. Mea
 `utils/corePageStyles.ts`): an 80px play bar over a 40px footer, so Steam's `TopCapsule` is `100vh - 120px` tall and the
 play bar row is 120px with 40px of bottom padding. Nothing else is drawn over the art.
 
-**Screen two**, one D-pad press down from the play bar, is the Core page: black with the stars, the tab row and the
+**Screen two**, one D-pad press down from the play bar (landing on the open tab, see [Tabs](#focus-on-the-tab-row)), is
+the Core page: black with the stars, the tab row and the
 active tab's content. No chips: Core's Steam pages carry none, so the platform chip is gone too (Core 3.3.12 hid it
 meanwhile).
 
@@ -125,6 +126,29 @@ bumper's repeats ignored, stopping at either end as Steam's tabbed page does; th
 only while that holder is in the document and holds the focus (`holderHasFocus`), never stops or prevents the event,
 and moves the focus to the opened tab, so the focus box never stays on the tab left behind. The bar is not
 `@decky/ui`'s `Tabs`: Core and Forge wrap that component to add to Steam's own page, and would add to this one too.
+
+### Focus on the tab row
+
+On Steam's tabbed page the focused tab is the open tab, and one Down from Play lands on it. The ROM page keeps the same
+rules through the navigation props Steam's focus engine reads, not by moving the focus itself:
+
+- **Entering screen two.** The holder (`.romm-core-holder`, `flow-children="column"`) and the tab bar
+  (`flow-children="row"`) are both entered on their preferred child (`navEntryPreferPosition` `PREFERRED_CHILD`): the
+  holder's is the tab bar (`preferredFocus`), the bar's the open tab. Without it Steam enters a container on its first
+  child, or the nearest one, so a Down from the play bar could stop on something other than the open tab first (a
+  save-sort warning above the row, the first tab while another is open, an Activity card under the play button), and the
+  tab row took a second press. Up from the tab content still enters the row on the open tab.
+- **A focused tab opens.** Each tab opens on `onGamepadFocus`, the stick or the D-pad reaching it, as Steam's do; focus
+  arriving on the open tab (entering the row, the focus LB / RB move after the tab they open) changes nothing, and the
+  panel's `openTab` leaves the state untouched when the tab is already open, so a focus never causes a render loop.
+  Only Steam's gamepad focus opens a tab, never a DOM `focus` event. A new page opens on Activity with the focus on
+  Play, as Steam's does; if Steam puts the gamepad focus back on a tab when the page is shown again, that tab opens,
+  which keeps the marker with the focus box as Steam's page does. So the focus box and the crimson marker are on the
+  same tab after any mix of stick and bumper moves.
+- **Up from the tab row** returns to the play bar control the focus came down from: `holdScreens` remembers the last
+  play bar element to take the focus, and the holder's `onButtonDown` focuses it again on `DIR_UP` from a tab
+  (`returnToPlayBar`; nothing remembered, or the control gone, leaves it to Steam). The hold then slides the page back
+  to screen one.
 
 Each tab holds what Steam's holds, read from the TV photos of 2026-11-29 (Persona 3 Reload) and Steam's section titles:
 

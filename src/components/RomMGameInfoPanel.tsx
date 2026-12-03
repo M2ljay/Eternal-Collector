@@ -21,7 +21,7 @@
  */
 
 import { useState, useEffect, useRef, useMemo, useCallback, FC } from "react";
-import { Focusable } from "@decky/ui";
+import { Focusable, GamepadButton, NavEntryPositionPreferences, type GamepadEvent } from "@decky/ui";
 import { refreshMigrationState, logError } from "../api/backend";
 import { AchievementsTab } from "./AchievementsTab";
 import { BiosTab } from "./BiosTab";
@@ -54,7 +54,7 @@ import { CommunityPane } from "./CommunityPane";
 import { ActivityFeed } from "./ActivityFeed";
 import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
-import { holdScreens, scrollToScreenOne } from "../utils/scrollHelpers";
+import { holdScreens, returnToPlayBar, scrollToScreenOne } from "../utils/scrollHelpers";
 
 function pageLocale(): string {
   return globalThis.navigator.language || "en";
@@ -245,7 +245,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   const tabState = activeTab === state.activeTab ? state : { ...state, activeTab };
   const openTab = (tabId: string) => {
     const tab = romTabFor(tabId);
-    if (tab) setState((prev) => ({ ...prev, activeTab: tab }));
+    if (tab) setState((prev) => (prev.activeTab === tab ? prev : { ...prev, activeTab: tab }));
   };
   const paneCtx = { appId, binding: bindRomInState(romId, setState), state: tabState };
   const extensionTabItems = extensionTabs.map((e) => ({
@@ -262,12 +262,27 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     activeTab,
     openTab,
   );
+  // Up from the tab row goes back to the play bar control the focus came down
+  // from, as on Steam's page, rather than wherever the play bar's own entry rule
+  // would put it.
+  const onHolderButton = (evt: GamepadEvent) => {
+    onTabButton(evt);
+    const detail = evt.detail as { button: number; is_repeat?: boolean };
+    if (detail.button !== GamepadButton.DIR_UP) return;
+    const from = evt.target instanceof HTMLElement ? evt.target.closest<HTMLElement>(".romm-tab") : null;
+    if (from) returnToPlayBar(from);
+  };
 
   const body = (
     <>
       {saveSortPending ? <SaveSortWarning key="save-sort-warning" /> : null}
-      <PanelTabBar activeTab={activeTab} extensionTabs={extensionTabItems} onSelect={openTab} />
-      <Focusable noFocusRing={true} className="romm-tab-content" style={{ paddingBottom: "48px" }}>
+      <PanelTabBar activeTab={activeTab} extensionTabs={extensionTabItems} onSelect={openTab} preferredFocus={true} />
+      <Focusable
+        noFocusRing={true}
+        className="romm-tab-content"
+        flow-children="column"
+        style={{ paddingBottom: "48px" }}
+      >
         {activeTab === "activity" ? (
           <ExtensionOverviewCards
             key="ext-cards"
@@ -337,7 +352,12 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   if (!corePage)
     return (
       <div data-romm="true">
-        <Focusable flow-children="down" onButtonDown={onTabButton} actionDescriptionMap={TAB_SWITCH_ACTIONS}>
+        <Focusable
+          flow-children="column"
+          navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD}
+          onButtonDown={onTabButton}
+          actionDescriptionMap={TAB_SWITCH_ACTIONS}
+        >
           {body}
         </Focusable>
       </div>
@@ -352,8 +372,9 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
       <div className="romm-core-stars" aria-hidden="true" />
       <Focusable
         className="romm-core-holder"
-        flow-children="down"
-        onButtonDown={onTabButton}
+        flow-children="column"
+        navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD}
+        onButtonDown={onHolderButton}
         actionDescriptionMap={TAB_SWITCH_ACTIONS}
         onOptionsButton={() => {
           if (belowRef.current) scrollToScreenOne(belowRef.current);

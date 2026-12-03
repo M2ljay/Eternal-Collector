@@ -123,6 +123,21 @@ vi.mock("@decky/api", async () => {
 // per-file mock hoisting wins over this global stub.
 vi.mock("@decky/ui", () => {
   type AnyProps = Record<string, unknown> & { children?: unknown };
+  // A ref that keeps exactly one DOM listener for *eventName* on the element,
+  // calling *handler*: the stand-in for a Steam gamepad callback prop.
+  const domListener = (eventName: string, handler: ((evt: unknown) => void) | undefined) => (el: Element | null) => {
+    if (!el) return;
+    const slot = el as unknown as Record<string, EventListener | undefined>;
+    const key = `_mock_${eventName}`;
+    if (slot[key]) el.removeEventListener(eventName, slot[key]);
+    slot[key] = undefined;
+    if (!handler) return;
+    const listener = ((e: Event) => handler(e)) as EventListener;
+    slot[key] = listener;
+    el.addEventListener(eventName, listener);
+  };
+  const dataAttrs = (props: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith("data-")));
   const passthrough = (tag: string) => (props: AnyProps) => createElement(tag, props, props.children as never);
   // The modal shells take Steam's own prop vocabulary — closeModal, onOK,
   // strTitle, bAlertDialog. React puts none of it on a host element: it drops
@@ -139,11 +154,21 @@ vi.mock("@decky/ui", () => {
       onClick,
       disabled,
       className,
+      preferredFocus,
+      onGamepadFocus,
       ...rest
-    }: AnyProps & { disabled?: boolean; className?: string }) =>
-      // Forward className + the a11y/identity attrs (aria-label, title, …) so
-      // icon-only buttons (no text child) stay queryable in tests. style and
-      // the FooterLegend-only props are dropped — no DOM effect under happy-dom.
+    }: AnyProps & {
+      disabled?: boolean;
+      className?: string;
+      preferredFocus?: boolean;
+      onGamepadFocus?: (evt: unknown) => void;
+    }) =>
+      // Forward className, data-* and the a11y/identity attrs (aria-label,
+      // title, …) so icon-only buttons (no text child) stay queryable in tests.
+      // `preferredFocus` lands in `data-preferred-focus`, and `onGamepadFocus`
+      // listens for a DOM "decky-gamepad-focus" event, so a test can stand in
+      // for Steam's focus engine. style and the other FooterLegend-only props
+      // are dropped — no DOM effect under happy-dom.
       createElement(
         "button",
         {
@@ -152,6 +177,9 @@ vi.mock("@decky/ui", () => {
           className,
           "aria-label": rest["aria-label"],
           title: rest.title,
+          "data-preferred-focus": preferredFocus ? "true" : undefined,
+          ...dataAttrs(rest),
+          ref: domListener("decky-gamepad-focus", onGamepadFocus),
         },
         children as never,
       ),
@@ -182,9 +210,11 @@ vi.mock("@decky/ui", () => {
     // Focusable forwards onButtonDown as a real DOM "decky-button-down"
     // listener so tests can drive gamepad input via
     // fireEvent(el, new CustomEvent("decky-button-down", { detail: { button } })),
-    // and its className, which page layout and scroll code select on.
-    // Other FooterLegend-only props (flow-children, actionDescriptionMap, …)
-    // are dropped — they have no DOM effect under happy-dom.
+    // and its className, which page layout and scroll code select on. The
+    // navigation props Steam's focus engine reads land in data attributes
+    // (`data-flow-children`, `data-nav-entry`, `data-preferred-focus`) so a test
+    // can assert where focus enters a container. Other FooterLegend-only props
+    // (actionDescriptionMap, …) are dropped — no DOM effect under happy-dom.
     Focusable: ({
       children,
       className,
@@ -193,7 +223,17 @@ vi.mock("@decky/ui", () => {
       role,
       tabIndex,
       "aria-label": ariaLabel,
-    }: AnyProps & { className?: string; style?: unknown; onButtonDown?: (evt: unknown) => void }) =>
+      "flow-children": flowChildren,
+      navEntryPreferPosition,
+      preferredFocus,
+    }: AnyProps & {
+      className?: string;
+      style?: unknown;
+      onButtonDown?: (evt: unknown) => void;
+      "flow-children"?: string;
+      navEntryPreferPosition?: number;
+      preferredFocus?: boolean;
+    }) =>
       createElement(
         "div",
         {
@@ -203,18 +243,14 @@ vi.mock("@decky/ui", () => {
           role,
           tabIndex,
           "aria-label": ariaLabel,
-          ref: (el: HTMLDivElement | null) => {
-            if (!el) return;
-            const prev = (el as unknown as { _deckyButtonDown?: EventListener })._deckyButtonDown;
-            if (prev) el.removeEventListener("decky-button-down", prev);
-            if (!onButtonDown) return;
-            const listener = ((e: Event) => onButtonDown(e)) as EventListener;
-            (el as unknown as { _deckyButtonDown?: EventListener })._deckyButtonDown = listener;
-            el.addEventListener("decky-button-down", listener);
-          },
+          "data-flow-children": flowChildren,
+          "data-nav-entry": navEntryPreferPosition,
+          "data-preferred-focus": preferredFocus ? "true" : undefined,
+          ref: domListener("decky-button-down", onButtonDown),
         },
         children as ReactNode,
       ),
+    NavEntryPositionPreferences: { FIRST: 0, LAST: 1, MAINTAIN_X: 2, MAINTAIN_Y: 3, PREFERRED_CHILD: 4 },
     GamepadButton: {
       OK: 1,
       CANCEL: 2,

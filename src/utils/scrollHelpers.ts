@@ -228,6 +228,8 @@ export function keepInView(scroller: HTMLElement, el: HTMLElement): void {
 }
 
 const held = new WeakSet<HTMLElement>();
+/** The play bar control that last held the focus, per held game view: where Up from the tab row returns. */
+const lastPlayBarFocus = new WeakMap<HTMLElement, HTMLElement>();
 
 /**
  * Keep Steam's page scroller on a screen, never resting part-way.
@@ -242,7 +244,9 @@ const held = new WeakSet<HTMLElement>();
  * A scroll away from the screen the page rests on while the focus stays there
  * (Steam revealing an element, its header's upward scroll) is undone in the same
  * frame. A focus move inside the tab content keeps the focused element in that
- * scroller's view, at once and after Steam's own scroll. Returns the cleanup.
+ * scroller's view, at once and after Steam's own scroll. The play bar control
+ * that last held the focus is remembered for `returnToPlayBar`. Returns the
+ * cleanup.
  */
 export function holdScreens(view: HTMLElement): () => void {
   const doc = view.ownerDocument;
@@ -310,6 +314,7 @@ export function holdScreens(view: HTMLElement): () => void {
   };
   const onFocusIn = (e: FocusEvent) => {
     const el = e.target instanceof HTMLElement ? e.target : null;
+    if (el?.closest(".romm-core-playbar")) lastPlayBarFocus.set(view, el);
     const scroller = el?.closest<HTMLElement>(".romm-core-page .romm-tab-content") ?? null;
     if (el && scroller && scroller !== el) keepInView(scroller, el);
     win?.requestAnimationFrame(() => {
@@ -324,6 +329,7 @@ export function holdScreens(view: HTMLElement): () => void {
   return () => {
     stopGlide();
     held.delete(view);
+    lastPlayBarFocus.delete(view);
     doc.removeEventListener("scroll", onScroll, true);
     doc.removeEventListener("scrollend", onScrollEnd, true);
     view.removeEventListener("focusin", onFocusIn);
@@ -353,6 +359,20 @@ export function openScreenTwoTab(from: HTMLElement, tabId: string): void {
     ?.querySelector<HTMLElement>(`.romm-core-page .romm-tab[data-tab-id="${CSS.escape(tabId)}"]`)
     ?.focus();
   scrollToScreenTwo(from);
+}
+
+/**
+ * Up from the tab row: the focus goes back to the play bar control it came down
+ * from, which `holdScreens` remembered, and the hold slides the page to screen
+ * one. Answers whether it moved the focus: nothing is remembered before the
+ * first focus on the play bar, or once that control has left the page.
+ */
+export function returnToPlayBar(from: HTMLElement): boolean {
+  const view = from.closest<HTMLElement>(".romm-game-view");
+  const target = view ? lastPlayBarFocus.get(view) : undefined;
+  if (!view || !target?.isConnected || !view.contains(target)) return false;
+  target.focus();
+  return true;
 }
 
 /** Back to screen one with focus on the play button (Y on screen two). */

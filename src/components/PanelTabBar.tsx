@@ -9,6 +9,11 @@
  * under its label (Core design); its lettering never changes weight, so no tab
  * moves when another opens.
  *
+ * As on Steam's tabbed page, the focused tab is the open tab: a tab that takes
+ * the gamepad focus (stick or D-pad) opens, and entering the bar lands on the
+ * open tab (`PREFERRED_CHILD` with `preferredFocus` on it), so the focus box and
+ * the marker are never on two tabs.
+ *
  * LB / RB are not handled here: the panel puts `tabSwitchHandler` on the
  * Focusable that holds both this bar and the tab's content, so the bumpers switch
  * tabs wherever focus is on screen two, as on Steam's page. The handler never
@@ -20,7 +25,7 @@
  */
 
 import { FC } from "react";
-import { DialogButton, Focusable, GamepadButton, type GamepadEvent } from "@decky/ui";
+import { DialogButton, Focusable, GamepadButton, NavEntryPositionPreferences, type GamepadEvent } from "@decky/ui";
 import { ROM_TABS, adjacentTab } from "../utils/coreGameView";
 
 /** A tab another plugin contributed: `id` is the panel's `activeTab` key for it. */
@@ -34,6 +39,8 @@ interface PanelTabBarProps {
   activeTab: string;
   extensionTabs?: readonly ExtensionTabItem[];
   onSelect: (tabId: string) => void;
+  /** Whether the bar is where focus enters the Focusable holding it (the tab row on screen two). */
+  preferredFocus?: boolean;
 }
 
 /** Every tab in the bar, in its order: the four ROM tabs, then the extension tabs by `order`. */
@@ -91,14 +98,29 @@ export function tabSwitchHandler(
   };
 }
 
-export const PanelTabBar: FC<PanelTabBarProps> = ({ activeTab, extensionTabs = [], onSelect }) => (
-  <Focusable className="romm-tab-bar" flow-children="right" data-romm="true">
+export const PanelTabBar: FC<PanelTabBarProps> = ({
+  activeTab,
+  extensionTabs = [],
+  onSelect,
+  preferredFocus = false,
+}) => (
+  <Focusable
+    className="romm-tab-bar"
+    preferredFocus={preferredFocus}
+    flow-children="row"
+    navEntryPreferPosition={NavEntryPositionPreferences.PREFERRED_CHILD}
+    data-romm="true"
+  >
     {panelTabs(extensionTabs).map((t) => (
       <DialogButton
         key={`tab-${t.id}`}
         className={`romm-tab ${activeTab === t.id ? "romm-tab-active" : ""}`}
         data-tab-id={t.id}
+        preferredFocus={activeTab === t.id}
         onClick={() => onSelect(t.id)}
+        onGamepadFocus={() => {
+          if (t.id !== activeTab) onSelect(t.id);
+        }}
         noFocusRing={true}
       >
         <span className="romm-tab-label">{t.label}</span>

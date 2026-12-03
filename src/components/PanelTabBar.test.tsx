@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
-import { GamepadButton } from "@decky/ui";
+import { GamepadButton, NavEntryPositionPreferences } from "@decky/ui";
 import { PanelTabBar, holderHasFocus, tabSwitchHandler } from "./PanelTabBar";
 
 describe("PanelTabBar", () => {
@@ -55,6 +55,37 @@ describe("PanelTabBar", () => {
     ]);
     fireEvent.click(getByText("Mods"));
     expect(onSelect).toHaveBeenCalledWith("ext:forge.mods");
+  });
+});
+
+describe("PanelTabBar under the gamepad, as Steam's tabbed page", () => {
+  const gamepadFocus = (el: Element) => el.dispatchEvent(new CustomEvent("decky-gamepad-focus", { bubbles: false }));
+
+  it("opens the tab the stick or D-pad focuses, so the focus box and the marker stay on one tab", () => {
+    const onSelect = vi.fn();
+    const { getByText } = render(<PanelTabBar activeTab="activity" onSelect={onSelect} />);
+    gamepadFocus(getByText("Community").closest("button")!);
+    expect(onSelect).toHaveBeenCalledWith("community");
+  });
+
+  it("does nothing when the open tab itself takes the focus (entering the bar, LB / RB moving the focus after it)", () => {
+    const onSelect = vi.fn();
+    const { getByText } = render(<PanelTabBar activeTab="community" onSelect={onSelect} />);
+    gamepadFocus(getByText("Community").closest("button")!);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("is entered on the open tab, whichever side the focus comes from", () => {
+    const { container, getByText } = render(
+      <PanelTabBar activeTab="gameinfo" onSelect={vi.fn()} preferredFocus={true} />,
+    );
+    const bar = container.querySelector<HTMLElement>(".romm-tab-bar")!;
+    expect(bar.dataset.navEntry).toBe(String(NavEntryPositionPreferences.PREFERRED_CHILD));
+    expect(bar.dataset.flowChildren).toBe("row");
+    expect(bar.dataset.preferredFocus).toBe("true");
+    const preferred = Array.from(container.querySelectorAll<HTMLElement>('[data-preferred-focus="true"].romm-tab'));
+    expect(preferred).toEqual([getByText("Game Info").closest("button")]);
+    expect(preferred[0]!.dataset.tabId).toBe("gameinfo");
   });
 });
 
