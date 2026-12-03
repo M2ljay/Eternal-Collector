@@ -132,6 +132,13 @@ and moves the focus to the opened tab, so the focus box never stays on the tab l
 On Steam's tabbed page the focused tab is the open tab, and one Down from Play lands on it. The ROM page keeps the same
 rules through the navigation props Steam's focus engine reads, not by moving the focus itself:
 
+- **The page opens with the focus on Play.** As on Steam's page, the play bar's main control (Play, Install / Download,
+  or Resolve Conflict) takes Steam's gamepad focus as soon as it shows: `CustomPlayButton` passes Steam's `navRef` and
+  calls the node's `TakeFocus()` (`utils/gamepadFocus.ts`; a DOM `focus()` is only the fallback when no node was
+  filled). A DOM focus alone marks the control but leaves the page without Steam's focus, so the first Down was spent
+  giving the page the focus and only the second moved to the tab row. After 400 ms the control takes the focus again
+  only if it went somewhere outside the page meanwhile (another plugin competing for the first focus), never when the
+  user already moved within the page.
 - **Entering screen two.** The holder (`.romm-core-holder`, `flow-children="column"`) and the tab bar
   (`flow-children="row"`) are both entered on their preferred child (`navEntryPreferPosition` `PREFERRED_CHILD`): the
   holder's is the tab bar (`preferredFocus`), the bar's the open tab. Without it Steam enters a container on its first

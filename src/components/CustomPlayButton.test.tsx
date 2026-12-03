@@ -174,6 +174,95 @@ beforeEach(() => {
   resetBoundVanished();
 });
 
+describe("CustomPlayButton — gamepad focus when the page opens", () => {
+  beforeEach(() => {
+    vi.mocked(getCachedGameDetail).mockReset();
+  });
+
+  // Steam's game page opens with the gamepad focus on Play, so the first Down
+  // moves on. Without Steam's focus the first press only activated the page.
+  it("gives Play Steam's gamepad focus as soon as it shows, without waiting", async () => {
+    mockCachedDetail();
+    const { findByText, container } = render(<CustomPlayButton appId={100} />);
+    await findByText("Play");
+    const play = container.querySelector<HTMLElement>(".romm-btn-play")!;
+    expect(play.getAttribute("data-nav-focus")).toBe("true");
+    expect(document.activeElement).toBe(play);
+  });
+
+  it("gives the Core page's Play the gamepad focus", async () => {
+    const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+    try {
+      mockCachedDetail();
+      const { findByText, container } = render(<CustomPlayButton appId={100} />);
+      await findByText("Play");
+      expect(container.querySelector(".romm-native-play")!.getAttribute("data-nav-focus")).toBe("true");
+    } finally {
+      ua.mockRestore();
+    }
+  });
+
+  it("gives Install the gamepad focus when the ROM is not installed", async () => {
+    const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+    try {
+      mockCachedDetail({ installed: false });
+      const { findByText, container } = render(<CustomPlayButton appId={100} />);
+      await findByText("Install");
+      expect(container.querySelector(".romm-native-install")!.getAttribute("data-nav-focus")).toBe("true");
+    } finally {
+      ua.mockRestore();
+    }
+  });
+
+  it("does not take the focus back once the user moved on within the page", async () => {
+    mockCachedDetail();
+    const page = document.createElement("div");
+    page.className = "romm-game-view";
+    document.body.appendChild(page);
+    const playBar = document.createElement("div");
+    const tab = document.createElement("button");
+    page.append(playBar, tab);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { findByText, container } = render(<CustomPlayButton appId={100} />, { container: playBar });
+      await findByText("Play");
+      const play = container.querySelector<HTMLElement>(".romm-btn-play")!;
+      play.removeAttribute("data-nav-focus");
+      tab.focus();
+      expect(document.activeElement).toBe(tab);
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(document.activeElement).toBe(tab);
+      expect(play.hasAttribute("data-nav-focus")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      page.remove();
+    }
+  });
+
+  it("takes the focus again when something outside the page took it meanwhile", async () => {
+    mockCachedDetail();
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { findByText, container } = render(<CustomPlayButton appId={100} />);
+      await findByText("Play");
+      const play = container.querySelector<HTMLElement>(".romm-btn-play")!;
+      play.removeAttribute("data-nav-focus");
+      outside.focus();
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(play.getAttribute("data-nav-focus")).toBe("true");
+    } finally {
+      vi.useRealTimers();
+      outside.remove();
+    }
+  });
+});
+
 describe("CustomPlayButton — vanished bound ROM (#1570 F20)", () => {
   beforeEach(() => {
     vi.mocked(getCachedGameDetail).mockReset();

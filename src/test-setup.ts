@@ -136,6 +136,23 @@ vi.mock("@decky/ui", () => {
     slot[key] = listener;
     el.addEventListener(eventName, listener);
   };
+  // Steam fills a `navRef` with the element's navigation node. The stand-in's
+  // TakeFocus gives the element the DOM focus and marks it `data-nav-focus`, so a
+  // test can tell Steam's focus engine was asked rather than `focus()` alone.
+  const navNode =
+    (navRef: { current: unknown } | undefined, inner: (el: Element | null) => void) => (el: Element | null) => {
+      inner(el);
+      if (!navRef) return;
+      navRef.current = el
+        ? {
+            TakeFocus: () => {
+              el.setAttribute("data-nav-focus", "true");
+              (el as HTMLElement).focus();
+              return true;
+            },
+          }
+        : null;
+    };
   const dataAttrs = (props: Record<string, unknown>) =>
     Object.fromEntries(Object.entries(props).filter(([k]) => k.startsWith("data-")));
   const passthrough = (tag: string) => (props: AnyProps) => createElement(tag, props, props.children as never);
@@ -156,12 +173,14 @@ vi.mock("@decky/ui", () => {
       className,
       preferredFocus,
       onGamepadFocus,
+      navRef,
       ...rest
     }: AnyProps & {
       disabled?: boolean;
       className?: string;
       preferredFocus?: boolean;
       onGamepadFocus?: (evt: unknown) => void;
+      navRef?: { current: unknown };
     }) =>
       // Forward className, data-* and the a11y/identity attrs (aria-label,
       // title, …) so icon-only buttons (no text child) stay queryable in tests.
@@ -179,7 +198,7 @@ vi.mock("@decky/ui", () => {
           title: rest.title,
           "data-preferred-focus": preferredFocus ? "true" : undefined,
           ...dataAttrs(rest),
-          ref: domListener("decky-gamepad-focus", onGamepadFocus),
+          ref: navNode(navRef, domListener("decky-gamepad-focus", onGamepadFocus)),
         },
         children as never,
       ),
@@ -215,6 +234,7 @@ vi.mock("@decky/ui", () => {
     // (`data-flow-children`, `data-nav-entry`, `data-preferred-focus`) so a test
     // can assert where focus enters a container. Other FooterLegend-only props
     // (actionDescriptionMap, …) are dropped — no DOM effect under happy-dom.
+    // A `navRef` gets the navigation-node stand-in (`navNode`); `ref` reaches the div, as Steam's forwards it.
     Focusable: ({
       children,
       className,
@@ -226,13 +246,17 @@ vi.mock("@decky/ui", () => {
       "flow-children": flowChildren,
       navEntryPreferPosition,
       preferredFocus,
+      navRef,
+      ref,
     }: AnyProps & {
+      ref?: { current: unknown } | ((el: Element | null) => void);
       className?: string;
       style?: unknown;
       onButtonDown?: (evt: unknown) => void;
       "flow-children"?: string;
       navEntryPreferPosition?: number;
       preferredFocus?: boolean;
+      navRef?: { current: unknown };
     }) =>
       createElement(
         "div",
@@ -246,7 +270,11 @@ vi.mock("@decky/ui", () => {
           "data-flow-children": flowChildren,
           "data-nav-entry": navEntryPreferPosition,
           "data-preferred-focus": preferredFocus ? "true" : undefined,
-          ref: domListener("decky-button-down", onButtonDown),
+          ref: navNode(navRef, (el) => {
+            domListener("decky-button-down", onButtonDown)(el);
+            if (typeof ref === "function") ref(el);
+            else if (ref) ref.current = el;
+          }),
         },
         children as ReactNode,
       ),

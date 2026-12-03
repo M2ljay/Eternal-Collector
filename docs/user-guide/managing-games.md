@@ -29,7 +29,8 @@ The screenshots on this page show the Steam Deck layout. On Windows the same pag
 Below the play bar the page has the same tabs as a Steam game page, in the same order: Activity, Your stuff, Community
 and Game Info, then Mods when Forge is installed. Switch tabs with **LB** / **RB** from anywhere below the play bar, or
 move along the tabs with the stick or D-pad: as on a Steam game page, the tab you move to opens, so the selected tab and
-the open tab are always the same one. The open tab is underlined. Each tab holds what Steam's holds for a Steam game:
+the open tab are always the same one. The page opens with Play selected, so one **Down** reaches the open tab. The open
+tab is underlined. Each tab holds what Steam's holds for a Steam game:
 
 | Tab        | What it shows                                                                                                                                                                                                                                            |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

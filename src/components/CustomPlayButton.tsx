@@ -16,6 +16,7 @@ import { Focusable, DialogButton, Menu, MenuItem, Navigation, showContextMenu } 
 import { appActionButtonClasses, basicAppDetailsSectionStylerClasses } from "../utils/deckyUiInternals";
 import { joinCls, nativeLook, NativeInstallIcon, NativePlayIcon, pressOnce } from "../utils/nativeLook";
 import { hideNativePlaySection, showNativePlaySection } from "../utils/styleInjector";
+import { takeGamepadFocus, useNavNode } from "../utils/gamepadFocus";
 import { hasAnySaveConflict } from "../utils/saveStatus";
 import {
   getCachedGameDetail,
@@ -129,6 +130,10 @@ function formatProgress(downloaded: number, total: number): string {
   return `${(downloaded / (1024 * 1024 * 1024)).toFixed(2)} / ${(total / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+/** The control that holds the gamepad focus when the page opens: Play, Install / Download, or Resolve Conflict. */
+const MAIN_ACTION_SELECTOR =
+  ".romm-native-play, .romm-native-install, .romm-btn-play, .romm-btn-download, .romm-btn-conflict";
+
 interface CustomPlayButtonProps {
   appId: number;
 }
@@ -170,6 +175,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   const uninstallPendingRef = useRef(false);
   const romIdRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const mainNav = useNavNode();
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
@@ -514,21 +520,25 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
     };
   }, [appId]);
 
-  // Programmatically focus our Play/Download button after mount.
-  // This beats HLTB and other plugins that also compete for initial focus.
+  // The page opens with Steam's gamepad focus on the main control, as Steam's
+  // own game page does: a DOM focus alone left the page without it, and the
+  // first Down only gave the page the focus. Taken again after 400 ms when HLTB
+  // or another plugin took it meanwhile, never once the user moved within the
+  // page.
   useEffect(() => {
     if (state !== "play" && state !== "download" && state !== "conflict") return;
+    const focusMain = () =>
+      takeGamepadFocus(containerRef.current?.querySelector<HTMLElement>(MAIN_ACTION_SELECTOR), mainNav.node.current);
+    focusMain();
     const timer = setTimeout(() => {
-      if (containerRef.current) {
-        const btn = containerRef.current.querySelector("button");
-        if (btn) {
-          btn.focus();
-          btn.classList.add("gpfocus");
-        }
-      }
+      const container = containerRef.current;
+      const page = container?.closest(".romm-game-view") ?? container?.closest("[data-romm]")?.parentElement;
+      const active = container?.ownerDocument.activeElement;
+      if (page && active && active !== container.ownerDocument.body && page.contains(active)) return;
+      focusMain();
     }, 400);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, mainNav]);
 
   // Save-slot tracking gate. Delegates branch handling to applyLaunchGateSetupOutcome
   // so the per-outcome side effects (toast + saves-tab switch vs auto-confirm) stay
@@ -1414,6 +1424,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
         style={btnContainerStyle}
       >
         <DialogButton
+          {...mainNav.props}
           className={[appActionButtonClasses?.PlayButton, "romm-btn-play"].filter(Boolean).join(" ")}
           style={{
             ...mainBtnStyle,
@@ -1556,6 +1567,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
         // only correct for the idle/starting button (crimson base). The active button
         // (downloading/paused/extracting) omits it so its gunmetal baseBg isn't
         // repainted crimson when focused — the rehydrated-paused device bug.
+        {...mainNav.props}
         className={[appActionButtonClasses?.PlayButton, "romm-btn-download", !downloading && "romm-btn-download-idle"]
           .filter(Boolean)
           .join(" ")}
@@ -1600,6 +1612,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
           )}
         >
           <Focusable
+            {...mainNav.props}
             className={joinCls(appActionButtonClasses?.PlayButton, appActionButtonClasses?.ButtonChild, "romm-native-install")}
             onActivate={installPress}
             onClick={installPress}
@@ -1847,6 +1860,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
             : appActionButtonClasses?.PlayButtonContainer
         } style={btnContainerStyle}>
         <DialogButton
+          {...mainNav.props}
           className={[appActionButtonClasses?.PlayButton, "romm-btn-conflict"].filter(Boolean).join(" ")}
           style={{
             ...mainBtnStyle,
@@ -1881,6 +1895,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
         )}
       >
         <Focusable
+          {...mainNav.props}
           className={joinCls(appActionButtonClasses?.PlayButton, appActionButtonClasses?.ButtonChild, "romm-native-play")}
           onActivate={playPressOnce}
           onClick={playPressOnce}
@@ -1903,6 +1918,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
       style={btnContainerStyle}
     >
       <DialogButton
+        {...mainNav.props}
         className={[appActionButtonClasses?.PlayButton, "romm-btn-play", isOffline && "romm-offline"]
           .filter(Boolean)
           .join(" ")}

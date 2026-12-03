@@ -10,9 +10,11 @@ of Tender by danielcopper; GPL-3.0 unchanged.
   release assets `Eternal-Collector-<version>.zip` and `.sha256`; Eternal Core installs and updates it from them.
 - First start copies the `romm-dock` settings, data and logs once (copy only; the library database through SQLite's
   backup, with cover paths pointed at the new folder), then moves the Steam shortcuts it manages to the new folder's
-  launcher in place. Remove the old RomM-Dock plugin afterwards.
+  launcher in place. Once the copy has finished, Core Health offers to put the old `romm-dock` plugin folder away.
 - Under Eternal Core the plugin's own update channel is off (Core is the updater).
 - Includes the unreleased win.42 work and the ROM page tab focus fix.
+- The ROM page opens with Steam's gamepad focus on Play (or Install), as Steam's game page does, so the first **Down**
+  reaches the open tab instead of only giving the page the focus.
 
 ## [0.33.0](https://github.com/Crimson3076/romm-dock/compare/romm-dock-v0.32.0...romm-dock-v0.33.0) (2026-09-06)
 
