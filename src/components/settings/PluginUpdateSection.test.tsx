@@ -132,7 +132,7 @@ describe("PluginUpdateSection", () => {
       expect(call).toHaveBeenCalledWith(
         "utilities/install_plugin",
         "file:///kept.zip",
-        "RomM-Dock",
+        "The Collector",
         "0.33.0-win.16",
         SHA,
         3,

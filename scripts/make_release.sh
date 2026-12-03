@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# Package a Windows fork build for the plugin's self-update channel.
+# Package a build: the GitHub release assets Core installs from, and the files of
+# the plugin's own self-update channel (used only where Core is absent).
 #
 # Usage:
 #   scripts/make_release.sh OUT_DIR [NOTES] [RELEASE_CLONE]
 #
-# Writes OUT_DIR/romm-dock-<version>.zip and OUT_DIR/update.json. With
-# RELEASE_CLONE (a local clone of the `release` branch) it also copies them in
-# as romm-dock.zip + update.json and `git add`s both. Committing and pushing the
-# release branch stays a separate, manual step: that push is the publish.
+# Writes OUT_DIR/Eternal-Collector-<version>.zip, OUT_DIR/Eternal-Collector-<version>.zip.sha256
+# ("<hex>  <zip name>") and OUT_DIR/update.json. .github/workflows/eternal-release.yml
+# publishes the first two as a GitHub release. With RELEASE_CLONE (a local clone of the
+# `release` branch) it also copies the zip and update.json in as romm-dock.zip +
+# update.json and `git add`s both. Committing and pushing the release branch stays a
+# separate, manual step: that push is the publish.
 #
-# The zip is the layout Decky installs — one top folder `romm-dock/` holding
+# The zip is the layout Decky installs — one top folder, package.json's name
+# (`eternal-collector/` since 0.34.0, `romm-dock/` before), holding
 # main.py, plugin.json, package.json, LICENSE, README.md, dist/index.js, bin/'s
 # launcher files, every file of defaults/ except README.md copied flat into the
 # top folder (as the Decky CLI does), py_modules/ without bytecode caches, and
@@ -28,8 +32,8 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 
 VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$HERE/package.json")
 MANIFEST_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$HERE/plugin.json")
-if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+-win\.[0-9]+$ ]]; then
-  echo "package.json version '$VERSION' is not a fork build (X.Y.Z-win.N)" >&2
+if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-win\.[0-9]+)?$ ]]; then
+  echo "package.json version '$VERSION' is not X.Y.Z (or an older X.Y.Z-win.N build)" >&2
   exit 1
 fi
 if [[ $VERSION != "$MANIFEST_VERSION" ]]; then
@@ -44,7 +48,7 @@ fi
 
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
-ZIP="$OUT/romm-dock-$VERSION.zip"
+ZIP="$OUT/Eternal-Collector-$VERSION.zip"
 
 python3 - "$HERE" "$ZIP" <<'PY'
 import hashlib
@@ -54,7 +58,11 @@ import sys
 import zipfile
 
 here, dest = sys.argv[1:3]
-top = "romm-dock"
+# The install folder: Decky keys settings, data and logs by it (legacy_migration.py
+# copies the old romm-dock folders once).
+top = json.load(open(os.path.join(here, "package.json"), encoding="utf-8"))["name"]
+if top != "eternal-collector":
+    sys.exit(f"package.json name {top!r} is not the install folder eternal-collector")
 stamp = (2026, 1, 1, 0, 0, 0)
 entries = []  # (archive name, source path)
 
@@ -142,6 +150,7 @@ PY
 
 SHA=$(sha256sum "$ZIP" | cut -d' ' -f1)
 SIZE=$(stat -c %s "$ZIP" 2>/dev/null || stat -f %z "$ZIP")
+printf '%s  %s\n' "$SHA" "$(basename "$ZIP")" > "$ZIP.sha256"
 python3 - "$HERE" "$OUT/update.json" "$VERSION" "$SHA" "$SIZE" "$NOTES" <<'PY'
 import json
 import os
@@ -167,6 +176,7 @@ PY
 
 echo "$VERSION $SHA $SIZE"
 echo "  $ZIP"
+echo "  $ZIP.sha256"
 echo "  $OUT/update.json"
 
 if [[ -n $CLONE ]]; then

@@ -6,8 +6,10 @@ its ``update.json`` size and SHA-256 before the frontend may hand it to Decky
 Loader's own installer, and the installed plugin folder is snapshotted first so
 the previous build can be reinstalled the same way.
 
-Offered only on a Windows fork build (a ``-win.N`` version on ``win32``); every
-other build answers ``supported: False`` and is left to the Decky store.
+Offered only on Windows, and never where Eternal Core is installed: Core installs
+and updates The Collector from its GitHub releases (``managed_by: "core"`` in
+every answer then). Before 0.34.0 the gate was a ``-win.N`` version instead;
+since then releases are plain ``X.Y.Z``.
 """
 
 from __future__ import annotations
@@ -24,7 +26,6 @@ from domain.plugin_release import (
     MAX_MANIFEST_BYTES,
     ManifestError,
     ReleaseManifest,
-    is_fork_build,
     is_newer,
     parse_manifest,
 )
@@ -47,7 +48,8 @@ if TYPE_CHECKING:
 _STATE_FILE = "state.json"
 _PREVIOUS_DIR = "previous"
 _PREVIOUS_RECORD = "previous.json"
-_UNSUPPORTED = "Self-update is only offered on the Windows fork build."
+_UNSUPPORTED = "Self-update is only offered on the Windows build."
+_MANAGED_BY_CORE = "Core installs and updates The Collector."
 _GAME_RUNNING = (
     "A game started from The Collector is still running. Close it first: Windows keeps the game "
     "launcher locked while it runs, and Decky cannot replace a locked file."
@@ -84,6 +86,7 @@ class PluginUpdateServiceConfig:
     running_executables: RunningExecutablesFn | None = None
     launcher_name: str = ""
     folder_handles: PluginFolderHandles | None = None
+    managed_by_core: bool = False
 
 
 class PluginUpdateService:
@@ -102,11 +105,12 @@ class PluginUpdateService:
         self._running_executables = config.running_executables
         self._launcher_name = config.launcher_name.lower()
         self._handles = config.folder_handles
+        self._managed_by_core = config.managed_by_core
         self._supported = (
             config.platform_supported
+            and not config.managed_by_core
             and config.release_source is not None
             and config.files is not None
-            and is_fork_build(config.current_version)
         )
         self._manifest: ReleaseManifest | None = None
         self._checked_at: float | None = None
@@ -126,7 +130,15 @@ class PluginUpdateService:
         size, checked_at}`` or the standard failure shape.
         """
         if not self._supported:
-            return {"success": True, "supported": False, "current": self._current, "update_available": False}
+            answer: dict[str, Any] = {
+                "success": True,
+                "supported": False,
+                "current": self._current,
+                "update_available": False,
+            }
+            if self._managed_by_core:
+                answer["managed_by"] = "core"
+            return answer
         await self._load_state()
         now = self._clock.time()
         fresh = self._checked_at is not None and 0 <= now - self._checked_at < CHECK_INTERVAL_SECONDS
@@ -204,7 +216,7 @@ class PluginUpdateService:
 
     async def _prepare(self, *, reinstall: bool) -> dict[str, Any]:
         if not self._supported:
-            return self._failure(ErrorCode.UNSUPPORTED, _UNSUPPORTED)
+            return self._failure(ErrorCode.UNSUPPORTED, _MANAGED_BY_CORE if self._managed_by_core else _UNSUPPORTED)
         if await self._run(self._game_running_io):
             return self._failure("game_running", _GAME_RUNNING)
         await self._load_state()

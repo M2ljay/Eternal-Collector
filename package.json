@@ -1,6 +1,6 @@
 {
-  "name": "romm-dock",
-  "version": "0.33.0-win.42",
+  "name": "eternal-collector",
+  "version": "0.34.0",
   "description": "Decky Loader plugin to sync your RomM library to Steam as non-steam shortcuts, launching via RetroDECK or EmuDeck",
   "type": "module",
   "scripts": {
@@ -16,6 +16,12 @@
     "test:coverage": "vitest run --coverage"
   },
   "packageManager": "pnpm@10.29.3",
+  "author": "M2ljay (Eternal), based on RomM-Dock by Crimson3076, a fork of Tender by danielcopper",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/M2ljay/Eternal-Collector.git"
+  },
+  "homepage": "https://github.com/M2ljay/Eternal-Collector",
   "license": "GPL-3.0",
   "dependencies": {
     "@decky/api": "^1.1.3",

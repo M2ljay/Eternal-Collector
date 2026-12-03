@@ -129,7 +129,7 @@ def test_a_kept_zip_of_the_build_heals_the_folder_before_the_full_import(tmp_pat
     manifest = (dest / "install-manifest.json").read_bytes()
     download = tmp_path / "DECKY_PLUGIN_RUNTIME_DIR" / "plugin-update" / "download"
     download.mkdir(parents=True)
-    with zipfile.ZipFile(download / "romm-dock-0.33.0-win.19.zip", "w") as zf:
+    with zipfile.ZipFile(download / "Eternal-Collector-0.33.0-win.19.zip", "w") as zf:
         zf.writestr("romm-dock/install-manifest.json", manifest)
         for rel in ["main.py", *missing]:
             zf.writestr(f"romm-dock/{rel}", (dest / rel).read_bytes())

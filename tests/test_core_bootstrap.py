@@ -71,7 +71,7 @@ def _half_copied_with_kept_zip(tmp_path, version="0.33.0-win.25"):
     (root / "install-manifest.json").write_bytes(manifest)
     download = tmp_path / "runtime" / "plugin-update" / "download"
     download.mkdir(parents=True)
-    with zipfile.ZipFile(download / f"romm-dock-{version}.zip", "w") as zf:
+    with zipfile.ZipFile(download / f"Eternal-Collector-{version}.zip", "w") as zf:
         zf.writestr("romm-dock/install-manifest.json", manifest)
         for rel, data in files.items():
             zf.writestr(f"romm-dock/{rel}", data)
@@ -94,13 +94,13 @@ async def test_pre_import_pass_restores_from_the_kept_zip_and_build_core_reports
     report = await core.install_integrity.get_report()
     assert report["status"] == "ok"
     assert report["repaired"] == ["py_modules/services/now_playing.py"]
-    assert report["repair_source"] == "romm-dock-0.33.0-win.25.zip"
+    assert report["repair_source"] == "Eternal-Collector-0.33.0-win.25.zip"
     assert report["restart_needed"] is False
 
 
 def test_pre_import_pass_without_a_kept_zip_changes_nothing(tmp_path):
     root = _half_copied_with_kept_zip(tmp_path)
-    (tmp_path / "runtime" / "plugin-update" / "download" / "romm-dock-0.33.0-win.25.zip").unlink()
+    (tmp_path / "runtime" / "plugin-update" / "download" / "Eternal-Collector-0.33.0-win.25.zip").unlink()
     before = check_install_before_import(
         logger=logging.getLogger("t"), plugin_dir=str(root), runtime_dir=str(tmp_path / "runtime")
     )

@@ -530,6 +530,14 @@ Format: **invariant** — tier — enforced by.
   from it is ever copied into the repository, a release ZIP, a test fixture or a cache** — prompt-only — nothing in the
   plugin reads the pack any more (its reader went with the Home shelf in win.36); a new reader must bring back an
   allow-listed, `APPDATA`-rooted adapter and its traversal tests before it lands
+- **The move from the `romm-dock` folders to `eternal-collector` never changes the old folders and never overwrites the
+  new ones: `py_modules/legacy_migration.py` runs once (marker `.eternal-collector-migration.json`), from `main.py`
+  before the install check, copies settings and data only into an empty folder, copies SQLite only through the backup
+  API, rewrites old-folder paths only in the copy and never in a `*launch_options*` column; `src/utils/launcherRehome.ts`
+  changes only the exe and start dir of bound shortcuts whose exe is under an old plugin folder** — test + prompt-only —
+  `tests/test_legacy_migration.py`, `src/utils/launcherRehome.test.ts`. A new kind of file in the data folder that
+  holds an absolute path outside SQLite (JSON, a Steam field) is prompt-only
+  ([Moving to eternal-collector](docs/architecture/plugin-self-update.md#moving-to-eternal-collector))
 - **Every module the plugin imports at module level uses only standard-library modules Decky's frozen Windows Python
   ships, or the plugin's own fallback copy** — test — `tests/runtime/test_frozen_runtime.py` against
   `tests/runtime/decky_frozen_stdlib.txt` (a lazily imported Windows-only module is covered only once it is listed in

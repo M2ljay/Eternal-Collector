@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -27,12 +28,15 @@ def release(tmp_path_factory):
         version = json.load(f)["version"]
     out = tmp_path_factory.mktemp("release")
     subprocess.run(["bash", SCRIPT, str(out)], env={**os.environ, "SKIP_BUILD": "1"}, check=True, capture_output=True)
-    zip_path = out / f"romm-dock-{version}.zip"
+    zip_path = out / f"Eternal-Collector-{version}.zip"
+    digest = (out / f"Eternal-Collector-{version}.zip.sha256").read_text(encoding="ascii")
+    assert digest == f"{hashlib.sha256(zip_path.read_bytes()).hexdigest()}  {zip_path.name}\n"
     extracted = tmp_path_factory.mktemp("installed")
     with zipfile.ZipFile(zip_path) as zf:
         zf.extractall(extracted)
         names = zf.namelist()
-    return version, extracted / "romm-dock", names
+    assert {name.split("/", 1)[0] for name in names} == {"eternal-collector"}
+    return version, extracted / "eternal-collector", names
 
 
 def _check(folder):
@@ -61,8 +65,8 @@ def test_manifest_lists_every_other_file(release):
     manifest = json.loads((folder / "install-manifest.json").read_text())
     assert manifest["format"] == 1
     assert manifest["version"] == version
-    listed = {f"romm-dock/{f['path']}" for f in manifest["files"]}
-    assert listed == set(names) - {"romm-dock/install-manifest.json"}
+    listed = {f"eternal-collector/{f['path']}" for f in manifest["files"]}
+    assert listed == set(names) - {"eternal-collector/install-manifest.json"}
 
 
 def test_a_fresh_extract_is_ok(release):
@@ -83,7 +87,7 @@ def test_an_interrupted_extract_is_incomplete(release, tmp_path):
 def test_entries_are_in_install_order(release):
     """Decky's extractall stops at the first file it cannot write, so the lock-prone files go last."""
     _, _, names = release
-    rel = [n.removeprefix("romm-dock/") for n in names]
+    rel = [n.removeprefix("eternal-collector/") for n in names]
 
     def group(name):
         if name == "install-manifest.json":
@@ -110,5 +114,5 @@ def test_install_order_is_reproducible(release, tmp_path):
     subprocess.run(
         ["bash", SCRIPT, str(tmp_path)], env={**os.environ, "SKIP_BUILD": "1"}, check=True, capture_output=True
     )
-    with zipfile.ZipFile(tmp_path / f"romm-dock-{version}.zip") as zf:
+    with zipfile.ZipFile(tmp_path / f"Eternal-Collector-{version}.zip") as zf:
         assert zf.namelist() == names

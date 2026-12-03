@@ -33,7 +33,7 @@ the install check restores a half-copied folder from the one whose version is ru
 
 def release_zip_name(version: str) -> str:
     """The file name a verified download of *version* is kept under."""
-    return f"romm-dock-{version}.zip"
+    return f"Eternal-Collector-{version}.zip"
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")

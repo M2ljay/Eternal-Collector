@@ -29,9 +29,9 @@ def test_finds_only_the_kept_zip_of_the_asked_version(dirs):
     plugin, download = dirs
     adapter = InstallRepairFileAdapter(str(plugin), str(download))
     assert adapter.cached_release("0.33.0-win.25") is None
-    _zip(download / "romm-dock-0.33.0-win.24.zip", {"romm-dock/a": b"1"})
+    _zip(download / "Eternal-Collector-0.33.0-win.24.zip", {"romm-dock/a": b"1"})
     assert adapter.cached_release("0.33.0-win.25") is None
-    kept = _zip(download / "romm-dock-0.33.0-win.25.zip", {"romm-dock/a": b"1"})
+    kept = _zip(download / "Eternal-Collector-0.33.0-win.25.zip", {"romm-dock/a": b"1"})
     assert adapter.cached_release("0.33.0-win.25") == kept
 
 

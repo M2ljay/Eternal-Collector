@@ -82,7 +82,7 @@ describe("pluginUpdate", () => {
       expect(call).toHaveBeenCalledWith(
         "utilities/install_plugin",
         "file://C:\\x\\romm-dock-0.33.0-win.19.zip",
-        "RomM-Dock",
+        "The Collector",
         "0.33.0-win.19",
         SHA,
         DECKY_INSTALL_TYPE_REINSTALL,
@@ -128,7 +128,7 @@ describe("pluginUpdate", () => {
       expect(call).toHaveBeenCalledWith(
         "utilities/install_plugin",
         "file://C:\\x\\romm-dock-0.33.0-win.17.zip",
-        "RomM-Dock",
+        "The Collector",
         "0.33.0-win.17",
         SHA,
         DECKY_INSTALL_TYPE_UPDATE,
@@ -187,7 +187,7 @@ describe("pluginUpdate", () => {
       expect(call).toHaveBeenCalledWith(
         "utilities/install_plugin",
         "file:///kept.zip",
-        "RomM-Dock",
+        "The Collector",
         "0.33.0-win.16",
         SHA,
         DECKY_INSTALL_TYPE_DOWNGRADE,

@@ -26,7 +26,7 @@ describe("installHandoff", () => {
       expect(call).toHaveBeenCalledWith(
         "utilities/install_plugin",
         "file:///b.zip",
-        "RomM-Dock",
+        "The Collector",
         "0.33.0-win.25",
         SHA,
         1,
@@ -63,7 +63,7 @@ describe("installHandoff", () => {
     it("asks Decky to reload this plugin", async () => {
       const call = installRouter();
       expect(await reloadPlugin()).toBe("");
-      expect(call).toHaveBeenCalledWith("loader/reload_plugin", "RomM-Dock");
+      expect(call).toHaveBeenCalledWith("loader/reload_plugin", "The Collector");
     });
 
     it("reports a failed reload", async () => {

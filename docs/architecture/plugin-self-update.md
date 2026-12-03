@@ -6,9 +6,23 @@ holds.
 
 ## Why a separate channel
 
-The fork's builds are versioned `X.Y.Z-win.N` (`0.33.0-win.17`) and are published nowhere Decky looks. Every other build
-of the plugin — any Linux build, any version without the `-win.N` counter — answers `supported: false` from all three
-callables, renders no settings section and never toasts, so the store/manual-install flow those builds use is unchanged.
+Up to `0.33.0-win.42` the fork's builds were versioned `X.Y.Z-win.N` and published nowhere Decky looks. Since `0.34.0`
+(the first Eternal release) releases are plain `X.Y.Z`, published as GitHub releases of `M2ljay/Eternal-Collector`
+(`Eternal-Collector-<version>.zip` and its `.sha256`, by `.github/workflows/eternal-release.yml`), and **Eternal Core
+installs and updates the plugin from them**. The channel on this page is what remains for a Windows install without
+Core.
+
+### Under Eternal Core
+
+`adapters/eternal_core.py` (`core_manages_updates`) reads the per-user uninstall key Core's installer writes,
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Playhub`, and answers true when its `Publisher` is
+`Eternal`. `core_bootstrap.py` then wires `PluginUpdateService` with `platform_supported=False, managed_by_core=True`:
+`check_plugin_update` answers `supported: false, managed_by: "core"` without reading the channel, the prepare callables
+refuse with `unsupported` ("Core installs and updates The Collector."), and no rollback is offered. So the plugin never
+installs anything behind Core's back. The install check's repair from a kept release zip is local and stays on.
+
+Every build off Windows answers `supported: false` from all three callables, renders no settings section and never
+toasts. Before `0.34.0` the gate was also a `-win.N` version (`is_fork_build`); a plain `X.Y.Z` is now a fork build.
 
 ## Release channel
 
@@ -39,8 +53,10 @@ install.
 
 ### Packaging
 
-`scripts/make_release.sh OUT_DIR [NOTES] [RELEASE_CLONE]` builds both files (running `pnpm build` unless
-`SKIP_BUILD=1`). The zip holds `main.py`, `plugin.json`, `package.json`, `LICENSE`, `README.md`, `dist/index.js`,
+`scripts/make_release.sh OUT_DIR [NOTES] [RELEASE_CLONE]` builds `Eternal-Collector-<version>.zip`, its `.sha256`
+(`<hex>  <zip name>`) and `update.json` (running `pnpm build` unless `SKIP_BUILD=1`); with `RELEASE_CLONE` the zip goes
+into the `release` branch as `romm-dock.zip`. The zip's single top folder is `package.json`'s `name`,
+`eternal-collector` (`romm-dock` before `0.34.0`). The zip holds `main.py`, `plugin.json`, `package.json`, `LICENSE`, `README.md`, `dist/index.js`,
 `bin/rom-launcher`, `bin/rom-launcher.exe`, `bin/rom-launcher.exe.sha256`, every file of `defaults/` except its
 `README.md` copied flat into the top folder, `py_modules/` without bytecode caches, and `install-manifest.json` — the
 path, size and SHA-256 of every other file in the zip (see [Half-copied installs](#half-copied-installs)); entries are
@@ -70,7 +86,8 @@ Both services are wired by `core_bootstrap.py`, not `bootstrap/`: importing anyt
 every adapter and service, so one missing module stops all of it, and these two must work in exactly that state.
 `main.py` imports `core_bootstrap` before anything else and builds it first in `_main`.
 
-The service is enabled only when `sys.platform == "win32"` and the running version is a `-win.N` build.
+The service is enabled only when `sys.platform == "win32"` and Eternal Core is not installed
+([Under Eternal Core](#under-eternal-core)).
 
 ## Check
 
@@ -275,8 +292,11 @@ lost: on Windows that is `bin\rom-launcher.log`. Nothing else is written there.
 
 ## Plugin name
 
-The plugin shows itself as **The Collector** but is still `RomM-Dock` to Decky Loader. The two are separate on purpose,
-read from Decky Loader v3.3.1 (`SteamDeckHomebrew/decky-loader`, tag `v3.3.1`):
+Since `0.34.0` the plugin is **The Collector** to Decky Loader too (`plugin.json` `name`, `PLUGIN_NAME`), and its
+install folder is `eternal-collector`: Core installs it as a new plugin, so neither change has to go through Decky's
+update path. [Moving to eternal-collector](#moving-to-eternal-collector) is how the old folder's state follows. Up to
+`0.33.0-win.42` it was still `RomM-Dock` to Decky, separate from the shown name on purpose, read from Decky Loader
+v3.3.1 (`SteamDeckHomebrew/decky-loader`, tag `v3.3.1`):
 
 | What                                                    | Keyed by                                          | Where (v3.3.1)                                                    |
 | ------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
@@ -288,16 +308,43 @@ read from Decky Loader v3.3.1 (`SteamDeckHomebrew/decky-loader`, tag `v3.3.1`):
 | QAM header while the plugin is open                     | the plugin's `titleView`, else `plugin.json` name | `frontend/src/components/TitleView.tsx`                           |
 | Toasts                                                  | the title the plugin passes                       | `src/utils/toast.ts` `PLUGIN_DISPLAY_NAME`                        |
 
-The install folder must not change: every shortcut's exe is `<DECKY_PLUGIN_DIR>\bin\rom-launcher.exe`
-(`domain/shortcut_data.py`), and an exe change is applied by deleting and recreating the shortcut, which assigns a new
-appId ([Steam shortcuts](steam-non-steam-shortcuts.md)). The settings (RomM connection included), database and save-sync
-state live in folders named after it too. So the zip's top folder stays `romm-dock/`.
+Through the self-update channel the install folder could not change: every shortcut's exe is
+`<DECKY_PLUGIN_DIR>\bin\rom-launcher.exe` (`domain/shortcut_data.py`), and the settings (RomM connection included),
+database and save-sync state live in folders named after it. So up to `0.33.0-win.42` the zip's top folder stayed
+`romm-dock/`. The move to `eternal-collector` is a fresh install by Core plus the one-time copy and the in-place
+launcher move described in [Moving to eternal-collector](#moving-to-eternal-collector).
 
-`plugin.json` `name` is what the Decky plugin list shows, so the list still says `RomM-Dock`. Changing it is a rename
-inside Decky, and v3.3.1's installer cannot carry one through an update: `_install(name)` looks the installed folder up
-by `name` both before uninstalling and after extracting. Passed the old name, it uninstalls and extracts correctly, then
-fails its `assert plugin_folder is not None` and leaves the plugin unloaded until Decky restarts. Passed the new name,
-it finds nothing to uninstall, extracts over the running plugin's folder and starts a second instance beside the old one
-on the same database. Neither touches the settings or data folders, and the folder stays `romm-dock` either way. The
-rename is therefore left out of the self-update channel: done at all, it is a build installed while Decky is told to
-restart straight after, and Decky's plugin order, hidden and disabled entries for `RomM-Dock` do not carry over.
+`plugin.json` `name` is what the Decky plugin list shows, so up to `0.33.0-win.42` the list said `RomM-Dock`. Changing
+it is a rename inside Decky, and v3.3.1's installer cannot carry one through an update: `_install(name)` looks the
+installed folder up by `name` both before uninstalling and after extracting. Passed the old name, it uninstalls and
+extracts correctly, then fails its `assert plugin_folder is not None` and leaves the plugin unloaded until Decky
+restarts. Passed the new name, it finds nothing to uninstall, extracts over the running plugin's folder and starts a
+second instance beside the old one on the same database. So the rename stays out of the self-update channel: `0.34.0`
+and later are not for the `release` branch while `romm-dock` builds read it; those installs move by installing The
+Collector from Core (a new plugin folder) and removing RomM-Dock, and Decky's plugin order, hidden and disabled entries
+for `RomM-Dock` do not carry over.
+
+## Moving to eternal-collector
+
+The old folders are copied once by `py_modules/legacy_migration.py`, which `main.py` runs right after importing the core
+and before the install check, so nothing has written into the new folders yet. Standard library only; it never raises.
+
+- Sources: the sibling `romm-dock` (else `The Collector`, else `RomM-Dock`) folder of each of the settings, data and log
+  folders. Copy only: a file that exists in the new folder is never overwritten; settings and data are copied only into
+  a folder that is still empty (logs merge file by file); each file goes to a temporary name and is renamed into place.
+- SQLite files (recognised by their header) are copied with the online backup API (read-only first), never as bytes,
+  and their `-wal`/`-shm`/`-journal` companions are skipped. In the copy, every text value that starts with the old
+  settings, data or plugin folder is pointed at the new one (`rewrite_paths`; e.g. `roms.cover_path`), except columns
+  named `*launch_options*`: `applied_launch_options` must keep recording what Steam holds, or the delta-skip would
+  hide a needed re-apply. The old database is never written.
+- Skipped: `data/romm-dock/plugin-update` (the old channel's downloads, snapshot and leftovers) and `data/romm-dock/native`
+  (the private copy of the gavel library, made again at start).
+- The marker `settings/eternal-collector/.eternal-collector-migration.json` holds `status` `done` / `none` / `partial`
+  (with the kinds done, started and failed); `partial` retries only the unfinished kinds on the next start.
+
+Steam keeps each shortcut's exe and start dir, both under `plugins/romm-dock/bin`. `get_launcher_location` answers this
+build's launcher (quoted on Windows) and the old plugin folders; after startup reconciliation
+`src/utils/launcherRehome.ts` sets `SetShortcutExe` / `SetShortcutStartDir` on every **bound** shortcut (in
+`get_app_id_rom_id_map`) whose exe lies under an old folder — the in-place writes the sync's update path already makes —
+so ownership (the exe suffix), the appId binding, artwork and collections are unchanged. Launch options are not
+touched. The SGDB icons are files in Steam's own grid folder and need nothing.

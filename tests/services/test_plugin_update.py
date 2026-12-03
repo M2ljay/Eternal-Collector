@@ -72,6 +72,7 @@ def make_service(tmp_path, plugin_dir, source, clock):
         files=None,
         running_executables=None,
         folder_handles=None,
+        managed_by_core=False,
     ):
         return PluginUpdateService(
             config=PluginUpdateServiceConfig(
@@ -88,6 +89,7 @@ def make_service(tmp_path, plugin_dir, source, clock):
                 running_executables=running_executables,
                 launcher_name="rom-launcher.exe",
                 folder_handles=folder_handles,
+                managed_by_core=managed_by_core,
             )
         )
 
@@ -101,9 +103,27 @@ class TestSupport:
         assert result == {"success": True, "supported": False, "current": CURRENT, "update_available": False}
         assert source.manifest_urls == []
 
-    async def test_non_fork_version_is_unsupported(self, make_service, source):
-        svc = make_service(current="0.33.0")
-        assert (await svc.check_for_update())["supported"] is False
+    async def test_a_plain_numeric_release_is_supported(self, make_service, source):
+        """Since 0.34.0 releases are X.Y.Z: the version no longer decides whether the channel is read."""
+        result = await make_service(current="0.34.0").check_for_update()
+        assert result["supported"] is True
+        assert source.manifest_urls
+
+    async def test_under_core_nothing_is_read_or_staged(self, make_service, source):
+        svc = make_service(managed_by_core=True)
+        result = await svc.check_for_update(force=True)
+        assert result == {
+            "success": True,
+            "supported": False,
+            "current": CURRENT,
+            "update_available": False,
+            "managed_by": "core",
+        }
+        for refused in (await svc.prepare_update(), await svc.prepare_reinstall()):
+            assert refused["success"] is False
+            assert refused["reason"] == "unsupported"
+            assert "Core" in refused["message"]
+        assert await svc.get_rollback() == {"success": True, "available": False}
         assert source.manifest_urls == []
 
     async def test_prepare_refuses_when_unsupported(self, make_service):
@@ -367,7 +387,7 @@ class TestPrepareReinstall:
         result = await make_service().prepare_reinstall()
         assert result["success"] is False
         assert result["reason"] == "channel_older"
-        assert f"romm-dock-{CURRENT}.zip" in result["message"]
+        assert f"Eternal-Collector-{CURRENT}.zip" in result["message"]
         assert "Developer menu" in result["message"]
         assert source.download_urls == []
 

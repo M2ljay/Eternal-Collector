@@ -134,6 +134,7 @@ def _build_update(
     runtime_dir: str,
     version: str,
 ) -> tuple[PluginUpdateService, PluginFolderHandles]:
+    from adapters.eternal_core import core_manages_updates
     from adapters.plugin_folder_handles import PluginFolderHandleRegistry
     from adapters.plugin_release import PluginReleaseHttpAdapter
     from adapters.plugin_update_files import PluginUpdateFileAdapter
@@ -149,6 +150,9 @@ def _build_update(
         running_executables = WindowsGameProcessAdapter().running_executable_names
         launcher_name = ROM_LAUNCHER_NAME
 
+    managed_by_core = core_manages_updates()
+    if managed_by_core:
+        logger.info("Eternal Core installs and updates The Collector: its own update channel stays off")
     handles = PluginFolderHandleRegistry(logger)
     service = PluginUpdateService(
         config=PluginUpdateServiceConfig(
@@ -161,7 +165,9 @@ def _build_update(
             current_version=version,
             plugin_dir=plugin_dir,
             staging_dir=os.path.join(runtime_dir, UPDATE_STAGING_DIR),
-            platform_supported=sys.platform == "win32",
+            # Windows only, and never where Eternal Core installs and updates the plugin.
+            platform_supported=sys.platform == "win32" and not managed_by_core,
+            managed_by_core=managed_by_core,
             running_executables=running_executables,
             launcher_name=launcher_name,
             folder_handles=handles,

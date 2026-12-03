@@ -909,6 +909,9 @@ _MIGRATION_BLOCKED_WHITELIST: set[str] = {
     # Install check: reads the plugin's own folder, and must answer even when
     # the rest of the plugin failed to import.
     "get_install_integrity",
+    # Where this build's launcher lives (the old romm-dock folder's shortcuts move
+    # to it): paths of the plugin's own folder, nothing a migration is moving.
+    "get_launcher_location",
     # Read-only disc-picker state query (the pin-write select_disc IS decorated).
     "get_disc_selection",
     # Read-only exe-picker state query (the pin-write select_executable IS decorated).

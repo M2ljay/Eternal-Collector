@@ -120,7 +120,7 @@ describe("InstallIntegrityNotice", () => {
       expect(call).toHaveBeenCalledWith(
         "utilities/install_plugin",
         "file:///r.zip",
-        "RomM-Dock",
+        "The Collector",
         "0.33.0-win.19",
         SHA,
         1,
@@ -140,7 +140,7 @@ describe("InstallIntegrityNotice", () => {
     });
     render(<InstallIntegrityNotice />);
     fireEvent.click(await screen.findByText("Restart The Collector"));
-    await waitFor(() => expect(call).toHaveBeenCalledWith("loader/reload_plugin", "RomM-Dock"));
+    await waitFor(() => expect(call).toHaveBeenCalledWith("loader/reload_plugin", "The Collector"));
     expect(backend.preparePluginReinstall).not.toHaveBeenCalled();
     expect(await screen.findByText("Decky is restarting the plugin.")).toBeTruthy();
   });

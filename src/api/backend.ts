@@ -1471,3 +1471,18 @@ export type InstallIntegrity =
     }
   | { success: false; reason: string; message: string };
 export const getInstallIntegrity = callable<[], InstallIntegrity>("get_install_integrity");
+
+/**
+ * Where this build's `bin` launcher lives, and the old plugin folders (`romm-dock`)
+ * whose launcher Steam's shortcuts may still run (`launcherRehome.ts`).
+ */
+export type LauncherLocation = {
+  success: true;
+  /** As a shortcut's exe must hold it: quoted on Windows. */
+  launcher_exe: string;
+  start_dir: string;
+  legacy_plugin_dirs: string[];
+  /** The one-time copy of the old folders (`py_modules/legacy_migration.py`). */
+  migration: { status: string };
+};
+export const getLauncherLocation = callable<[], LauncherLocation>("get_launcher_location");

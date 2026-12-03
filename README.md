@@ -24,11 +24,13 @@
 
 </div>
 
-**The Collector** is the Windows build of RomM-Dock, maintained in
+**The Collector** is the Windows build of RomM-Dock, maintained by M2ljay (Eternal) in
 [M2ljay/Eternal-Collector](https://github.com/M2ljay/Eternal-Collector): it runs in Steam Big Picture through Decky
-Loader for Windows (Playhub) and launches through EmuDeck for Windows. It updates itself from that repository's
-`release` branch. Decky lists it as **RomM-Dock**, the name its install folder and data are kept under. Everything below
-describes RomM-Dock, which The Collector carries forward; the Windows differences are in
+Loader for Windows (Core) and launches through EmuDeck for Windows. Core installs and updates it from that repository's
+GitHub releases (`Eternal-Collector-<version>.zip`); without Core it updates itself from the `release` branch. Since
+0.34.0 Decky lists it as **The Collector** and it installs into the `eternal-collector` folder, copying the old
+`romm-dock` folders once on first start ([the name and the folder](docs/user-guide/windows.md#the-name-and-the-folder)).
+Everything below describes RomM-Dock, which The Collector carries forward; the Windows differences are in
 [docs/user-guide/windows.md](docs/user-guide/windows.md).
 
 > [!IMPORTANT]

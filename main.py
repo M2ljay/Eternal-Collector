@@ -32,6 +32,25 @@ except Exception:
 else:
     CORE_IMPORT_ERROR = None
 
+# First start in the eternal-collector folder (0.34.0): copy the old romm-dock
+# settings, data and logs once (copy only, never overwriting), before the install
+# check below or anything else writes into the new folders. Standard library only
+# (py_modules/legacy_migration.py), guarded like the core so it can never stop
+# the plugin from loading.
+LEGACY_MIGRATION: dict[str, Any] = {"status": "error"}
+try:
+    import legacy_migration
+
+    LEGACY_MIGRATION = legacy_migration.migrate_legacy_folders(
+        decky.DECKY_PLUGIN_SETTINGS_DIR,
+        decky.DECKY_PLUGIN_RUNTIME_DIR,
+        decky.DECKY_PLUGIN_LOG_DIR,
+        log=decky.logger.info,
+        plugin_dir=decky.DECKY_PLUGIN_DIR,
+    )
+except Exception:
+    decky.logger.exception("Copy of the old romm-dock folders failed")
+
 # Runs before the full import below so that files restored from the kept
 # release zip are the ones that import (a restart is needed otherwise).
 PRE_IMPORT_CHECK: Any = None
@@ -80,6 +99,31 @@ except Exception:
     migration_blocked = prune_active_blocked = prune_exclusive_start = sync_active_blocked = _unguarded
 else:
     FULL_IMPORT_ERROR = None
+
+
+def _launcher_location(plugin_dir: str) -> dict[str, Any]:
+    """``get_launcher_location``'s answer for *plugin_dir* (path arithmetic only)."""
+    from domain.shortcut_data import ROM_LAUNCHER_NAME
+
+    plugin_dir = os.path.abspath(plugin_dir)
+    exe = os.path.join(plugin_dir, "bin", ROM_LAUNCHER_NAME)
+    parent = os.path.dirname(plugin_dir)
+    try:
+        legacy_names: tuple[str, ...] = legacy_migration.LEGACY_FOLDER_NAMES
+    except NameError:
+        legacy_names = ()
+    legacy = [
+        os.path.join(parent, name)
+        for name in legacy_names
+        if os.path.normcase(os.path.join(parent, name)) != os.path.normcase(plugin_dir)
+    ]
+    return {
+        "success": True,
+        "launcher_exe": f'"{exe}"' if sys.platform == "win32" else exe,
+        "start_dir": os.path.join(plugin_dir, "bin"),
+        "legacy_plugin_dirs": legacy,
+        "migration": {"status": LEGACY_MIGRATION.get("status", "error")},
+    }
 
 
 class Plugin:
@@ -421,6 +465,17 @@ class Plugin:
                 "message": "The install check itself could not load; reinstall The Collector from Decky.",
             }
         return await core.install_integrity.get_report()
+
+    async def get_launcher_location(self):
+        """Where this build's ``bin`` launcher lives, and the old plugin folders whose launcher Steam may still run.
+
+        The frontend moves bound shortcuts whose exe is under one of
+        ``legacy_plugin_dirs`` to ``launcher_exe`` / ``start_dir`` (in place:
+        ``SetShortcutExe`` / ``SetShortcutStartDir`` keep the appId), so they keep
+        working once the old ``romm-dock`` plugin folder is removed. ``migration``
+        is the one-time folder copy's summary (``status`` only). Works in rescue mode.
+        """
+        return _launcher_location(decky.DECKY_PLUGIN_DIR)
 
     async def get_retrodeck_status(self):
         """Report RetroDECK path-resolution health for the frontend banner.

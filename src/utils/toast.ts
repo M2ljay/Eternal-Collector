@@ -6,8 +6,9 @@ import type { ReactNode } from "react";
 // `utilities/install_plugin` looks the installed folder up by and the plugin list
 // shows (decky-loader v3.3.1 browser.py `find_plugin_folder`, plugin-loader.tsx
 // overwrites `definePlugin`'s `name` with it). Changing it is a rename in Decky,
-// not a label change: docs/architecture/plugin-self-update.md#plugin-name.
-export const PLUGIN_NAME = "RomM-Dock";
+// not a label change: docs/architecture/plugin-self-update.md#plugin-name. It was
+// "RomM-Dock" until 0.34.0, when the folder became eternal-collector.
+export const PLUGIN_NAME = "The Collector";
 
 /** The name the plugin shows for itself: the QAM header (`titleView`) and every toast. */
 export const PLUGIN_DISPLAY_NAME = "The Collector";

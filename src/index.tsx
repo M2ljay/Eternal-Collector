@@ -100,6 +100,7 @@ import type { PruneComplete, PruneProgress } from "./utils/pruneStore";
 import { publishCommittedVersionSwitch } from "./utils/versionSwitchApplication";
 import { startPluginUpdateWatch } from "./utils/pluginUpdate";
 import { startAutoSync } from "./utils/autoSync";
+import { rehomeLegacyLaunchers } from "./utils/launcherRehome";
 import { InstallIntegrityNotice } from "./components/InstallIntegrityNotice";
 
 // Module-level page state survives QAM remounts (e.g. after modal close)
@@ -376,6 +377,9 @@ export default definePlugin(() => {
           logError(`startup_reconcile: failed to reconcile launch options: ${e}`);
         }
         await reconcileInstalledRomsCollection({ waitForSteam: true });
+        // Shortcuts made by a build in the old romm-dock folder still run its
+        // launcher: point them at this folder's (launcherRehome.ts).
+        await rehomeLegacyLaunchers();
       }
     })(),
   );

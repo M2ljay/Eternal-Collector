@@ -69,6 +69,11 @@ formula does not hold on current Steam — see [App IDs and Artwork](#app-ids-an
   is handled by removing the shortcut and re-syncing it, which yields a **new** `appId` (a fresh shortcut); a
   `launchOptions`-only change is not. This delete + recreate behavior is unchanged; the original rationale — that
   changing `exe`/name re-hashes to a different `appId` — rests on the CRC derivation above and is no longer verified.
+  One exception writes the exe in place on purpose: the one-time move off the old `romm-dock` plugin folder
+  (`src/utils/launcherRehome.ts`, [Moving to eternal-collector](plugin-self-update.md#moving-to-eternal-collector)) sets
+  `SetShortcutExe` / `SetShortcutStartDir` on bound shortcuts, as the sync's own update path (`rewriteShortcutIdentity`)
+  already does, because a recreate would lose every shortcut's playtime and Steam-side state. Should Steam answer it with
+  a new `appId`, the old binding no longer matches a live shortcut and the next sync adopts the shortcut by name.
 
 Because `SetAppLaunchOptions` returns `void` with no success signal, the plugin **fires the set then polls**
 `RegisterForAppDetails` until the read-back `strLaunchOptions` matches (`setLaunchOptionsConfirmed`). Setting `""` — the

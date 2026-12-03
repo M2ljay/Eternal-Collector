@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.34.0 (The Collector, first Eternal release)
+
+Version mapping: **0.34.0 follows 0.33.0-win.42** (the Windows fork build counter ends there; releases are plain
+`X.Y.Z`, tagged `v<version>`, from now on). Maintained by M2ljay (Eternal), based on RomM-Dock by Crimson3076, a fork
+of Tender by danielcopper; GPL-3.0 unchanged.
+
+- Installs into the `eternal-collector` folder and is called **The Collector** in Decky too. Published as GitHub
+  release assets `Eternal-Collector-<version>.zip` and `.sha256`; Eternal Core installs and updates it from them.
+- First start copies the `romm-dock` settings, data and logs once (copy only; the library database through SQLite's
+  backup, with cover paths pointed at the new folder), then moves the Steam shortcuts it manages to the new folder's
+  launcher in place. Remove the old RomM-Dock plugin afterwards.
+- Under Eternal Core the plugin's own update channel is off (Core is the updater).
+- Includes the unreleased win.42 work and the ROM page tab focus fix.
+
 ## [0.33.0](https://github.com/Crimson3076/romm-dock/compare/romm-dock-v0.32.0...romm-dock-v0.33.0) (2026-09-06)
 
 

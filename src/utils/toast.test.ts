@@ -31,7 +31,7 @@ describe("showToast", () => {
   it("keys the plugin by the manifest's name, which Decky installs and lists it under", () => {
     const manifest = JSON.parse(readFileSync(resolve(process.cwd(), "plugin.json"), "utf-8")) as { name: string };
     expect(PLUGIN_NAME).toBe(manifest.name);
-    expect(PLUGIN_NAME).toBe("RomM-Dock");
+    expect(PLUGIN_NAME).toBe("The Collector");
   });
 
   it("raises toasts under the display name", () => {

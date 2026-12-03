@@ -1,0 +1,145 @@
+# Eternal release: builds The Collector's installer ZIP for Eternal Core and, when asked, publishes it.
+# - checks job: the Python tests and the architecture gates (import-linter and the scripts/check_* register).
+# - release job: ESLint, Prettier, type check, the Vitest suite, the production build and its size budget, then
+#   scripts/make_release.sh packages Eternal-Collector-<version>.zip (single top folder eternal-collector,
+#   install-manifest.json first) plus Eternal-Collector-<version>.zip.sha256, kept as a workflow artifact.
+# - Manual run with publish_release ticked: once every check has passed, create tag v<version> (package.json)
+#   on the commit that was built and publish the GitHub release with both files and the CHANGELOG.md section
+#   as notes. Core installs and updates The Collector from the latest published release. An existing tag or
+#   release is never changed: bump the version first. The `release` branch (the plugin's own update channel,
+#   used without Core) is not touched.
+# - A push to an eternal/release-* branch runs the same build and checks without publishing.
+name: Eternal release
+
+on:
+  push:
+    branches: ["eternal/release-*"]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the release (tag v<version>) when all checks pass
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eternal-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python test dependencies
+        run: pip install -r requirements-dev.lock
+      - name: Python tests
+        run: python -m pytest tests/ -q
+      - name: Import boundaries
+        run: PYTHONPATH=py_modules lint-imports
+      - name: Invariant register gates
+        run: |
+          python scripts/check_service_independence_contract.py
+          python scripts/check_callable_manifest.py
+          bash scripts/check_cosmic_call_bans.sh
+          python scripts/check_module_size.py
+          python scripts/check_aggregate_field_assignment.py
+          python scripts/check_uow_seam_nesting.py
+          python scripts/check_failure_shape.py --check
+          python scripts/check_404_not_unreachable.py --check
+          python scripts/check_urlopen_choke_point.py
+          bash scripts/check_no_bare_ignores.sh
+          python scripts/check_event_parity.py
+          python scripts/check_settings_owner.py
+          python scripts/check_sync_lifecycle_owner.py
+          python scripts/check_seam_owner.py
+          python scripts/check_read_only_module.py
+          python scripts/check_lock_sync.py
+          python scripts/check_markdown_links.py
+          python scripts/check_romm_min_version.py
+
+  release:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          manifest=$(node -p "require('./plugin.json').version")
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::package.json version $version is not X.Y.Z"; exit 1
+          fi
+          if [ "$version" != "$manifest" ]; then
+            echo "::error::package.json ($version) and plugin.json ($manifest) disagree"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - run: pnpm install --frozen-lockfile
+      - name: ESLint
+        run: pnpm lint
+      - name: Prettier format check
+        run: pnpm format:check
+      - name: Type check
+        run: pnpm typecheck
+      - name: Frontend tests
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+      - name: Bundle size budget
+        run: pnpm size
+
+      - name: Package
+        run: SKIP_BUILD=1 bash scripts/make_release.sh out
+
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python - <<'PY'
+          import os, re
+          version = os.environ["VERSION"]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          match = re.search(r"^## \[?" + re.escape(version) + r"\b[^\n]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+          if not match:
+              raise SystemExit(f"CHANGELOG.md has no '## {version}' section")
+          open("out/RELEASE_NOTES.md", "w", encoding="utf-8").write(match.group(1).strip() + "\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Eternal-Collector-${{ steps.version.outputs.version }}
+          path: |
+            out/Eternal-Collector-*.zip
+            out/Eternal-Collector-*.zip.sha256
+
+      - name: Publish release v${{ steps.version.outputs.version }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::$tag already exists: bump the version in package.json first"; exit 1
+          fi
+          gh release create "$tag" \
+            "out/Eternal-Collector-$VERSION.zip" "out/Eternal-Collector-$VERSION.zip.sha256" \
+            --target "$GITHUB_SHA" --title "The Collector $VERSION" --notes-file out/RELEASE_NOTES.md --latest
+          gh release view "$tag"

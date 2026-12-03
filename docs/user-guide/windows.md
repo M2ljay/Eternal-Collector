@@ -268,7 +268,14 @@ it is left out and the rest of the page works as usual.
 
 ## Updates
 
-This build updates itself from the fork's own releases; it is not on the Decky store. When a newer build is published
+**With Core.** Where Eternal Core is installed (it registers itself for your Windows user with the publisher
+_Eternal_), Core installs and updates The Collector from the GitHub releases of `M2ljay/Eternal-Collector`
+(`Eternal-Collector-<version>.zip` with its `.sha256`). The plugin then never looks for, offers or installs an update
+itself: there is no toast and no **Plugin Updates** section. The install check below still repairs a half-copied folder
+from a copy it already has; anything else is reinstalled from Core.
+
+**Without Core**, this build updates itself from the fork's own `release` branch; it is not on the Decky store. When
+a newer build is published
 you get a toast when Steam starts, or within 6 hours while it runs: _Version 0.33.0-win.19 is available. Tap to
 install._ The plugin looks for a new build at most once every 6 hours.
 
@@ -323,13 +330,31 @@ If your Decky Loader does not offer installing from plugins, the buttons are gre
 appears; install the zip from the fork's `release` branch by hand (Decky settings → Developer → Install Plugin from
 ZIP).
 
-### The name
+### The name and the folder
 
-The plugin calls itself **The Collector**: its QAM header and its notifications use that name. Decky's own plugin list
-and plugin settings still show **RomM-Dock**, the name Decky installed it under. Keeping that name is what keeps the
-plugin's folder, so your shortcuts (and their playtime, collections and artwork), settings, RomM sign-in and save-sync
-state all carry over untouched. Builds from `0.33.0-win.18` look for updates at `M2ljay/Eternal-Collector`; older builds
-still find them at the repository's old name.
+Since `0.34.0` (the first Eternal release; it follows `0.33.0-win.42`) the plugin is **The Collector** everywhere,
+Decky's plugin list included, and installs into the `eternal-collector` folder instead of `romm-dock`. Releases are
+numbered `X.Y.Z` from then on.
+
+Decky keeps a plugin's settings, data and logs in folders named after its install folder, so on its first start in
+`eternal-collector` The Collector copies `settings/romm-dock`, `data/romm-dock` and `logs/romm-dock` into its own
+folders, before anything else runs:
+
+- It only copies. The `romm-dock` folders are left exactly as they are, nothing already in the new folders is
+  overwritten, and it happens once (the marker `settings/eternal-collector/.eternal-collector-migration.json` says
+  `done`, `none` or `partial`; `partial` is retried on the next start).
+- The library database is copied with SQLite's own backup, so the copy is consistent even if the old plugin still has
+  it open. In the copy, paths that pointed into the old folders (each game's cached cover) point into the new ones.
+- Not copied: the old self-update downloads (`data/romm-dock/plugin-update`) and the plugin's private copy of its
+  native library, which it makes again.
+
+Your Steam shortcuts were made to run `plugins\romm-dock\bin\rom-launcher.exe`. Once the plugin has started, it points
+every shortcut it manages at `plugins\eternal-collector\bin\rom-launcher.exe` instead (in place: the same shortcut,
+so playtime, collections and artwork stay). Launch options are not changed.
+
+Then remove the old **RomM-Dock** plugin from Decky: two copies would both sync the same library to Steam, and the old
+one would point the shortcuts back at its own folder. The `romm-dock` settings and data folders can be deleted once
+everything works.
 
 ## Building the launcher
 
