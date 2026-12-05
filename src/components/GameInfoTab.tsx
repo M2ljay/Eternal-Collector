@@ -2,7 +2,8 @@
  * GameInfoTab — the Game Info tab's own panes on a ROM game page, laid out as
  * Steam's Game Info: one panel with the cover, the description and the facts
  * ("Developer: …", "Release Date: …") beside it and a feature list on the right
- * (platform, players, RetroAchievements, save sync, controller); a row of
+ * (platform, players, RetroAchievements, save sync, controller), each row with
+ * its line icon as Steam's list has under Core; a row of
  * buttons under it (Steam: Store Page, DLC, Guides…; here the guides, the
  * walkthrough search and the controller layout); then the ROM File section.
  * Updates & DLC, the BIOS and emulator pane and Core's How long to beat card
@@ -22,6 +23,8 @@ import type { InstalledRom, RomMetadata } from "../types";
 import { infoRow, section } from "./panelSection";
 import { MONTHS } from "../utils/formatters";
 import { gameFaqsUrl, openGuide, openWalkthrough } from "../utils/romGuides";
+import { playerCountLabel } from "../utils/pluralize";
+import { GameFeatureIconSvg, type GameFeatureIcon } from "./gameInfoIcons";
 
 interface GameInfoTabProps {
   appId: number;
@@ -77,14 +80,22 @@ export function gameFacts(props: GameInfoTabProps): ReactElement[] {
   return rows;
 }
 
+export interface GameFeature {
+  key: string;
+  icon: GameFeatureIcon;
+  label: string;
+}
+
 /** The feature list on the right, as Steam lists Single-Player, Achievements, Cloud Saves… */
-export function gameFeatures(props: GameInfoTabProps): string[] {
-  const features: string[] = [];
-  if (props.platformName) features.push(props.platformName);
-  if (props.metadata?.player_count) features.push(`${props.metadata.player_count} players`);
-  if (props.raId) features.push("RetroAchievements");
-  if (props.saveSyncEnabled) features.push("Save sync with RomM");
-  features.push("Steam Input controller support");
+export function gameFeatures(props: GameInfoTabProps): GameFeature[] {
+  const features: GameFeature[] = [];
+  if (props.platformName) features.push({ key: "platform", icon: "platform", label: props.platformName });
+  const players = playerCountLabel(props.metadata?.player_count);
+  const single = props.metadata?.player_count.trim() === "1";
+  if (players) features.push({ key: "players", icon: single ? "player" : "players", label: players });
+  if (props.raId) features.push({ key: "achievements", icon: "achievements", label: "RetroAchievements" });
+  if (props.saveSyncEnabled) features.push({ key: "save-sync", icon: "saveSync", label: "Save sync with RomM" });
+  features.push({ key: "controller", icon: "controller", label: "Steam Input controller support" });
   return features;
 }
 
@@ -127,7 +138,10 @@ export const GameInfoTab: FC<GameInfoTabProps> = (props) => {
           </div>
           <ul className="romm-gi-features">
             {gameFeatures(props).map((f) => (
-              <li key={f}>{f}</li>
+              <li key={f.key} className="romm-gi-feature">
+                <GameFeatureIconSvg icon={f.icon} />
+                <span>{f.label}</span>
+              </li>
             ))}
           </ul>
         </div>,

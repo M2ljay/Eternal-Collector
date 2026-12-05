@@ -223,15 +223,35 @@ describe("corePageCss", () => {
     }
   });
 
-  it("draws square cards whose focus is raised, lifted and marked by an inset crimson bar, never a ring", () => {
+  it("draws cards with Core's 8px corners whose focus is raised, lifted and marked by an inset crimson bar, never a ring", () => {
     const css = corePageCss();
-    expect(css).toMatch(/\.romm-core-card \{[^}]*border-radius: 0 !important/);
+    expect(css).toMatch(/\.romm-core-card \{[^}]*border-radius: 8px !important/);
     expect(css).toMatch(
       /\.romm-core-card\.gpfocus \{ background: #2A2F36 !important; outline: none !important; box-shadow: inset 0 -3px 0 #D7263D !important; transform: translateY\(-2px\)/,
     );
     expect(css).not.toContain("outline: 2px solid");
     expect(css).not.toContain("--core-radius-float");
     expect(css).not.toMatch(/glow|text-shadow/);
+  });
+
+  it("rounds screen two by Core's middle ground and keeps the play bar square", () => {
+    const css = corePageCss();
+    expect(css).toMatch(/\.romm-panel-section \{[^}]*border-radius: 8px !important/);
+    expect(css).toMatch(/\.romm-core-panel \{[^}]*border-radius: 8px;/);
+    expect(css).toMatch(/\.romm-ext-card \{[^}]*border-radius: 8px;/);
+    expect(css).toMatch(/\.romm-gi-cover \{[^}]*border-radius: 10px;/);
+    expect(css).toMatch(/\.romm-tab \{[^}]*border-radius: 9px !important/);
+    expect(css).toMatch(/button\.DialogButton:not\(\[class\*="romm-"\]\)[^{]*\{[^}]*border-radius: 9px !important/);
+    expect(css).toMatch(/\.romm-core-playbar \{[^}]*border-radius: 0 !important/);
+    expect(css).not.toMatch(/\.romm-(core-card|panel-section|core-panel|ext-card) \{[^}]*border-radius: 0/);
+  });
+
+  it("gives every Game Info feature row the same platinum line icon", () => {
+    const css = corePageCss();
+    expect(css).toMatch(/\.romm-gi-feature \{ display: flex; align-items: center; gap: 10px;/);
+    expect(css).toMatch(
+      /\.romm-gi-feature-icon \{ flex: 0 0 20px; width: 20px; height: 20px; display: block; color: rgba\(214, 220, 228, 0\.7\); \}/,
+    );
   });
 
   it("letters the tabs as Steam does and marks the open one by its underline alone", () => {
@@ -272,7 +292,7 @@ describe("corePageCss", () => {
     const css = corePageCss();
     expect(css).toMatch(/\.romm-saves-panel :is\(div, span, button\) \{ font-size: 16px !important;/);
     expect(css).toMatch(
-      /\.romm-wizard-btn \{ background: #2A2F36 !important;[^}]*border: 0 !important; border-radius: 0 !important; outline: none !important;/,
+      /\.romm-wizard-btn \{ background: #2A2F36 !important;[^}]*border: 0 !important; border-radius: 9px !important; outline: none !important;/,
     );
     expect(css).toMatch(
       /\.romm-wizard-btn:is\([^)]*\) \{[^}]*box-shadow: inset 0 -3px 0 #D7263D !important; transform: translateY\(-2px\)/,

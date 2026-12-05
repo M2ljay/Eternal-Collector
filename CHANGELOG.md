@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.1
+
+- Game Info: the player count agrees with its number ("1 player", "2 players", "1-4 players"), and so does an
+  achievement's "player has / players have this achievement" line.
+- Game Info: every row of the feature list on the right (platform, players, RetroAchievements, save sync, controller)
+  has a small line icon, as Steam's own list has under Core.
+- The ROM page takes Core's rounded corners: panels and cards 8px, buttons, rows and tabs 9px, covers 10px. The play bar
+  stays square.
+
 ## 0.34.0 (The Collector, first Eternal release)
 
 Version mapping: **0.34.0 follows 0.33.0-win.42** (the Windows fork build counter ends there; releases are plain

@@ -55,6 +55,7 @@ import {
 } from "../utils/connectionState";
 import { ConnectingIndicator } from "./saves/ConnectingIndicator";
 import { detach } from "../utils/detach";
+import { pluralize } from "../utils/pluralize";
 
 interface AchievementsTabProps {
   romId: number;
@@ -201,7 +202,7 @@ function renderCheevoRow(a: Achievement, earnedMap: Map<string, EarnedAchievemen
         </div>
         <div className="romm-cheevo-desc">{a.description}</div>
         {a.num_awarded > 0 ? (
-          <div className="romm-cheevo-rarity">{`${a.num_awarded} players have this achievement`}</div>
+          <div className="romm-cheevo-rarity">{`${pluralize(a.num_awarded, "player")} ${a.num_awarded === 1 ? "has" : "have"} this achievement`}</div>
         ) : null}
       </div>
       {dateChildren.length > 0 ? <div className="romm-cheevo-dates">{dateChildren}</div> : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { core, tint } from "./coreTokens";
+import { core, coreRadii, tint } from "./coreTokens";
 
 function linear(hex: string, offset: number): number {
   const c = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
@@ -41,6 +41,23 @@ describe("core palette", () => {
   it("black on a green or amber fill reads at 4.5:1 or better", () => {
     expect(contrast(core.black, core.success)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(core.black, core.warning)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("platinum line icons at 70% still read at 3:1 or better on gunmetal and gunmetal raised", () => {
+    const blend = (fg: string, bg: string, alpha: number) => {
+      const ch = (hex: string, o: number) => Number.parseInt(hex.slice(o, o + 2), 16);
+      const mix = (o: number) =>
+        Math.round(alpha * ch(fg, o) + (1 - alpha) * ch(bg, o))
+          .toString(16)
+          .padStart(2, "0");
+      return `#${mix(1)}${mix(3)}${mix(5)}`;
+    };
+    for (const bg of [core.gunmetal, core.gunmetalRaised])
+      expect(contrast(blend(core.platinum, bg, 0.7), bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("follows Core's middle-ground corners", () => {
+    expect(coreRadii).toEqual({ panel: 8, control: 9, tile: 10, small: 4, track: 3 });
   });
 
   it("tint renders a palette colour as rgba with the given alpha", () => {

@@ -5,7 +5,8 @@
  * progress — and also the colour of a problem (error, conflict, failure). Status
  * colours are muted so they sit with black and gunmetal: green (`success`, Core's
  * success green, as Forge's "Ready") for done, amber for pending or partial,
- * steel for unknown. Gold is not part of the palette.
+ * steel for unknown. Gold is not part of the palette. Platinum is Core's line-icon
+ * colour (Steam's own game info list as Core restyles it), drawn at reduced opacity.
  *
  * Contrast: `crimson` measures 4.2:1 on black and 3.4:1 on gunmetal, below the
  * 4.5:1 that body text needs, so crimson reaches text only as `crimsonText`
@@ -17,6 +18,7 @@ export const core = {
   gunmetal: "#1A1D21",
   gunmetalRaised: "#2A2F36",
   steel: "#C9D1D9",
+  platinum: "#D6DCE4",
   hint: "#9AA4AE",
   white: "#FFFFFF",
   text: "#E6EAEE",
@@ -28,6 +30,14 @@ export const core = {
 } as const;
 
 export type CoreColor = (typeof core)[keyof typeof core];
+
+/**
+ * Core's corner rule, the "middle ground" (Core's `CORE_RADII`, CORE-UI.md "Corners"):
+ * panels and cards 8px, things you touch (buttons, rows, tabs) 9px, covers and
+ * tiles 10px, chips and badges 4px, a progress track 3px. Square only for what is
+ * anchored to the screen's edges (the play bar).
+ */
+export const coreRadii = { panel: 8, control: 9, tile: 10, small: 4, track: 3 } as const;
 
 /** `rgba()` of a palette colour, for tinted fills and translucent glass. */
 export function tint(color: CoreColor, alpha: number): string {

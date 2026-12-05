@@ -83,7 +83,7 @@ Screen two is placed and lettered as Steam's own page under Core, measured from 
 |               | hint grey, 24px apart, starting 28px after Play                                                          |
 | Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus gunmetal and the lift |
 | Play          | 140 x 48, a 24px glyph box (the glyph 17 x 19)                                                           |
-| Sections      | An 18px / 500 white heading in a 32px box over a square panel; 8px under the tab row, 24px between       |
+| Sections      | An 18px / 500 white heading in a 32px box over an 8px-cornered panel; 8px under the tab row, 24px apart  |
 
 `scrollToScreenTwo` lands screen two 8px past the play bar (the 48px gap less the 40px top bar), so the tab row rests
 where Steam's does when scrolled. Behind the page is a dark scrim (`.romm-core-scrim`, `pageStyle.scrim`, default
@@ -248,16 +248,22 @@ rule is scoped under `.romm-game-view`; the ones that reach Steam's header go th
   black `background-color` of its own.
 - The tab row and its lettering are Steam's (above); the open tab's marker is a pseudo-element under its label, so it
   never shifts the row; a focused tab is gunmetal with a steel marker.
-- Panels, cards, chips and badges are square (only floating things — menus, toasts — keep Core's float radius).
-  Cards are gunmetal; focus is gunmetal raised, the lift and an inset 3px crimson bar at the bottom, no outline ring or
-  glow. Panels (`.romm-panel-section`, `.romm-core-panel`) are gunmetal with the same focus. The saves sit in one panel
+- Corners follow Core's "middle ground" (`coreRadii` in `theme/coreTokens.ts`, mirroring Core's `CORE_RADII`): panels
+  and cards 8px, buttons, rows and tabs 9px, covers 10px, chips and badges 4px, progress tracks 3px. Only the play bar,
+  anchored to the screen's edge, stays square. Cards are gunmetal; focus is gunmetal raised, the lift and an inset 3px
+  crimson bar at the bottom, no outline ring or glow. Panels (`.romm-panel-section`, `.romm-core-panel`) are gunmetal with the same focus. The saves sit in one panel
   (`.romm-saves-panel`) with 16px text (labels 12px), and the slot setup's buttons (`.romm-wizard-btn`) are raised
   Core buttons with the crimson bar and lift on focus, never a crimson ring. An extension card's text wraps rather than
   being cut off.
 - Text comes in three sizes: 12px / 700 uppercase labels, 16px text, 18px / 500 headings, in white, steel and one
   secondary grey (hint). A done status (synced, BIOS complete, a good version, Connected) is Core's success green
   `#6FA37F`, as Forge's "Ready"; crimson stays for a problem. Plain `DialogButton`s on screen two (those without a
-  `romm-` class or a fill of their own) are gunmetal raised, square, steel, with the crimson bar and lift on focus.
+  `romm-` class or a fill of their own) are gunmetal raised, 9px-cornered, steel, with the crimson bar and lift on
+  focus.
+- Game Info's feature list (`.romm-gi-feature`) gives every row a line icon (`components/gameInfoIcons.tsx`: platform,
+  one player or several, RetroAchievements, save sync, controller), as Steam's own list has under Core: monochrome
+  strokes drawn for the plugin, 20px, platinum `#D6DCE4` at 70%, aligned in one column before the text. The player
+  count agrees with its number ("1 player", "1-4 players"; `playerCountLabel`).
 
 A class map Steam renames leaves its rule out; the rest still applies.
 

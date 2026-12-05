@@ -2087,7 +2087,7 @@ describe("RomMGameInfoPanel", () => {
             badge_url_lock: "http://example/b3-lock.png",
             display_order: 3,
             type: "win",
-            num_awarded: 5,
+            num_awarded: 1,
             num_awarded_hardcore: 0,
           },
         ],
@@ -2132,6 +2132,8 @@ describe("RomMGameInfoPanel", () => {
       expect(container.textContent).toContain("Locked One");
       // num_awarded > 0 — rarity row
       expect(container.textContent).toContain("1234 players have this achievement");
+      expect(container.textContent).toContain("1 player has this achievement");
+      expect(container.textContent).not.toContain("1 players");
       // HC badge present (hardcore achievement)
       expect(container.innerHTML).toContain("romm-cheevo-hc-badge");
       // Date strips the seconds.
@@ -3846,12 +3848,36 @@ describe("RomMGameInfoPanel", () => {
       expect(top?.textContent).toContain("A fighting game.");
       expect(top?.textContent).toContain("Developer / Publisher: Namco");
       expect(top?.textContent).toContain("Genres: Fighting");
-      const features = Array.from(container.querySelectorAll(".romm-gi-features li")).map((li) => li.textContent);
+      const rows = Array.from(container.querySelectorAll(".romm-gi-features li"));
+      const features = rows.map((li) => li.textContent);
       expect(features).toContain("1-2 players");
       expect(features).toContain("RetroAchievements");
+      // Every row carries one line icon, as Steam's list does under Core.
+      expect(rows.map((li) => li.querySelectorAll("svg.romm-gi-feature-icon").length)).toEqual(rows.map(() => 1));
+      expect(rows.map((li) => li.querySelector("svg")?.getAttribute("data-icon"))).toEqual(
+        expect.arrayContaining(["players", "achievements", "controller"]),
+      );
+      expect(rows.every((li) => li.querySelector("svg")?.getAttribute("aria-hidden") === "true")).toBe(true);
       const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent);
       // The guide searches need the ROM's name, which this cached record does not carry.
       expect(buttons).toEqual(expect.arrayContaining(["Guides", "Controller layout"]));
+    });
+
+    it("Game Info writes one player in the singular, with the one-person icon", async () => {
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 1,
+        metadata: makeMetadata({ player_count: "1" }),
+        stale_fields: [],
+      });
+      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      await pressTab("Game Info");
+      const row = Array.from(container.querySelectorAll(".romm-gi-features li")).find((li) =>
+        li.textContent.includes("player"),
+      );
+      expect(row?.textContent).toBe("1 player");
+      expect(row?.querySelector("svg")?.getAttribute("data-icon")).toBe("player");
     });
 
     it("Community holds the guides", async () => {
