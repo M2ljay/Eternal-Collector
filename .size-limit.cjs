@@ -14,11 +14,17 @@
 // Steam-like ROM page (win.32 to win.42) brought the bundle to 856 KB, already over the limit at win.41 although no gate
 // ran on those builds; the move to eternal-collector (launcher re-home, Core as updater) and the opening gamepad focus
 // add about 4 KB, to 860.3 KB. The margin is kept small so the next growth is a decision again.
+//
+// 870 KB -> 885 KB (0.34.4): owner rule that every black background shows Core's high-resolution starfield. Screen
+// two drops its tiled SVG star layer for a verbatim copy of Core's generator (src/utils/coreStarfield.ts) drawn on a
+// canvas at devicePixelRatio (CoreStars), and Play / Install take the primary-button rules (gunmetal at rest, crimson
+// and a white line on focus). Together about 9.4 KB, from 869.88 KB to 879.25 KB. The margin is kept small so the next
+// growth is a decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "870 KB",
+    limit: "885 KB",
   },
 ];

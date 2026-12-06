@@ -15,9 +15,9 @@
  * the host Core UI knows (CORE-UI.md, "Hosts from other plugins"): it must keep a
  * painted, non-transparent background, which is how Core tells the plugin still
  * draws it, and it holds no art, so the stars never reach the hero. When Core UI
- * has put its canvas in (`data-core-ui-host="1"`) its animated field shows; while
- * Core UI is on without that, a still field is painted here; without Core UI the
- * page is plain black.
+ * has put its canvas in (`data-core-ui-host="1"`) its animated field shows;
+ * otherwise the page draws Core's own generator itself (`CoreStars`, a canvas at
+ * devicePixelRatio), with or without Core UI.
  *
  * Screen two follows Steam's own game page under Core, measured from the TV
  * (`currentPageStyle`, Core's published values when present): the tab row 48px
@@ -31,29 +31,15 @@
 import { core, coreRadii, tint } from "../theme/coreTokens";
 import { appDetailsClasses, appDetailsHeaderClasses, findSP } from "./deckyUiInternals";
 import { currentFocusStyle, currentPageStyle, currentPlayBarLayout } from "./coreGameView";
-import { focusCss, primaryFocusCss } from "./coreFocus";
+import { focusCss, primaryButtonCss } from "./coreFocus";
 
 export const CORE_PAGE_STYLE_ID = "romm-core-page-styles";
 /** The wrapper in place of Steam's overview panel: screen one's play bar, then screen two. */
 export const GAME_VIEW_CLASS = "romm-game-view";
 /** Screen two: the black page Core UI takes as a Starfield host ("collector-rom-page", CORE-UI.md). */
 export const CORE_PAGE_CLASS = "romm-core-page";
-
-/** A seeded field of faint stars: none brighter than Core UI's 24% ceiling. */
-export function starfieldSvg(seed = 7, count = 36, width = 640, height = 400): string {
-  let x = seed;
-  const next = () => {
-    x = (x * 16807) % 2147483647;
-    return x / 2147483647;
-  };
-  let dots = "";
-  for (let i = 0; i < count; i++) {
-    const r = (0.6 + next() * 1.6).toFixed(1);
-    const a = (0.08 + next() * 0.16).toFixed(2);
-    dots += `<circle cx='${Math.round(next() * width)}' cy='${Math.round(next() * height)}' r='${r}' fill='%23fff' fill-opacity='${a}'/>`;
-  }
-  return `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'>${dots}</svg>")`;
-}
+/** The canvas of Core's starfield on screen two, drawn by `CoreStars` when Core's own canvas is not in the page. */
+export const CORE_STARS_CLASS = "romm-core-stars";
 
 function sel(cls: string | undefined): string | null {
   return cls ? `.${cls.split(" ")[0]}` : null;
@@ -64,14 +50,6 @@ function sel(cls: string | undefined): string | null {
  * restyle of Steam's own game page uses too: an 80px play bar above a 40px
  * footer, the logo at most 120px tall, the art at 60% brightness.
  */
-/**
- * Screen two's own star field drifts like Core's Starfield (Core 3.4.15 queue, item 11: it was a still copy, frozen
- * behind the tabs whenever Core had not put its animated canvas in this host). The layer starts one tile up and left
- * and moves one tile per period, so the repeat is seamless; it pauses under reduced motion, as Core's does.
- */
-export const STAR_TILE = { width: 640, height: 400 } as const;
-export const STAR_DRIFT_S = 240;
-
 /**
  * The darkening behind the play bar and footer (Core 3.4.15 queue, items 9 and 30: it did not reach the screen's
  * edges). One layer of this page's own, viewport-wide whatever the column's padding (`left: calc(50% - 50vw)`,
@@ -109,9 +87,13 @@ export function corePageCss(): string {
   };
   const lead = Math.max(0, ps.tabRowGapPx - ps.topInsetPx);
   const play = `${view} .romm-native-play, ${view} .romm-btn-play`;
-  const playFocus = [".romm-native-play", ".romm-btn-play"]
-    .flatMap((c) => [`${view} ${c}.gpfocus`, `${view} ${c}:focus`, `${view} ${c}:focus-visible`])
-    .join(", ");
+  const primaries = [".romm-native-play", ".romm-btn-play", ".romm-native-install", ".romm-btn-download-idle"];
+  const primaryRest = primaries.map((c) => `${view} ${c}`);
+  const primaryFocus = primaries.flatMap((c) => [
+    `${view} ${c}.gpfocus`,
+    `${view} ${c}:focus`,
+    `${view} ${c}:focus-visible`,
+  ]);
   const icon = `${view} .romm-core-playbar .romm-native-menu-btn, ${view} .romm-core-playbar .core-favorite-btn`;
   const iconFocus = `${view} .romm-core-playbar .romm-native-menu-btn.gpfocus, ${view} .romm-core-playbar .core-favorite-btn.gpfocus`;
   // Plain buttons only: rows, sections and buttons that paint their own state carry an inline background.
@@ -149,16 +131,15 @@ ${page} { position: relative; isolation: isolate; background-color: ${core.black
 :where(${page}) .gpfocus { ${row}; }
 ${page} > .romm-core-holder { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 ${page} .romm-core-holder > * { flex: 0 0 auto; }
-${page} > .romm-core-stars { display: none; position: absolute; left: -${STAR_TILE.width}px; right: 0; top: -${STAR_TILE.height}px; bottom: 0; z-index: -1; pointer-events: none; background-image: ${starfieldSvg()}; background-repeat: repeat; will-change: transform; animation: romm-stars-drift ${STAR_DRIFT_S}s linear infinite; } @keyframes romm-stars-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(${STAR_TILE.width}px, ${STAR_TILE.height}px, 0); } }
-@media (prefers-reduced-motion: reduce) { ${page} > .romm-core-stars { animation: none; } }
-html[data-core-ui] ${page}:not([data-core-ui-host="1"]) > .romm-core-stars { display: block; }
+${page} > .${CORE_STARS_CLASS} { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+${page}[data-core-ui-host="1"] > .${CORE_STARS_CLASS} { display: none; }
 ${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: 0 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: center; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
-${play} { background: ${core.crimson} !important; color: ${core.white} !important; border-radius: ${r.control} !important; width: auto !important; min-width: ${pb.playMinWidth} !important; max-width: ${pb.playMaxWidth} !important; height: ${pb.playHeight} !important; box-shadow: none !important; outline: none !important; }
+${play} { border-radius: ${r.control} !important; width: auto !important; min-width: ${pb.playMinWidth} !important; max-width: ${pb.playMaxWidth} !important; height: ${pb.playHeight} !important; box-shadow: none !important; outline: none !important; }
+${primaryButtonCss(primaryRest, primaryFocus, { restFill: core.gunmetalRaised, restText: core.steel })}
 ${view} .romm-native-play svg { width: ${px(ps.playGlyphPx)}; height: ${px(ps.playGlyphPx)}; }
 ${view} :is(.romm-native-play, .romm-native-install) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 12px !important; padding: 0 28px !important; box-sizing: border-box; }
 ${view} :is(.romm-native-play, .romm-native-install) > * { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; margin: 0 !important; position: static !important; }
 ${view} :is(.romm-native-play, .romm-native-install) > div { text-align: left !important; white-space: nowrap; }
-${playFocus} { ${primaryFocusCss(core.crimson, f)}; }
 ${view} .romm-core-playbar .romm-stats { flex: 0 1 auto; min-width: 0; margin: 0 ${px(ps.statsGapPx)} 0 28px; display: flex; align-items: center; gap: ${px(ps.statsGapPx)}; overflow: hidden; white-space: nowrap; }
 ${view} .romm-core-playbar .romm-stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 ${view} .romm-core-playbar .romm-stat-label { font-size: ${px(ps.statLabelPx)}; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${ps.statLabelColor}; }

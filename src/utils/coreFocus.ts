@@ -9,8 +9,9 @@
  * - `row`: list-like things (panels, cards, rows): the grey fill and a crimson bar
  *   inside the left edge.
  * - `under`: what cannot take a left bar (buttons in a row, icon buttons, tabs):
- *   the grey fill and a crimson line along the bottom, inside the corners. A
- *   crimson button keeps its fill and takes a white line (`primary`).
+ *   the grey fill and a crimson line along the bottom, inside the corners.
+ * - primary (Play, Install; `primaryButtonCss`): the plain button's gunmetal at
+ *   rest; focused, crimson with a short white line drawn by `::after`.
  * - `tile`: art (badges, covers): a black gap, then a crimson ring that follows
  *   the element's own corner.
  *
@@ -164,10 +165,53 @@ export function focusCss(
   return decls.map((d) => `${d} !important`).join("; ");
 }
 
+/** The primary button's line: 28 x 3 px, centred, 4 px up from the bottom edge, inside the button. */
+export const PRIMARY_LINE = { widthPx: SHORT_LINE_PX, heightPx: 3, bottomPx: 4 } as const;
+
+/** A focused primary button's fill: Core's crimson (the focus bar's `#E0314A`, not the plugin's `core.crimson`). */
+export const PRIMARY_FILL = DEFAULT_FOCUS.bar;
+
 /**
- * A crimson button's focus: its own fill kept, a short white line underneath
- * (Core 3.4.15 queue, items 4 and 9: the full-width line looked heavy).
+ * Two id-weight no-ops. Core UI paints Steam's `PlayButton` class (which Play and Install carry) crimson at rest and
+ * hides its `::after` (Eternal Core `coreUiStyles.ts`, rule "game-actions", selectors under `html[data-core-ui]`); the
+ * primary rules must out-weigh those without depending on stylesheet order.
  */
-export function primaryFocusCss(fill: string, style: CoreFocusStyle = DEFAULT_FOCUS): string {
-  return focusCss("short", style, { fill, bar: "#FFFFFF", text: "#FFFFFF" });
+export const PRIMARY_BOOST = ":not(#romm-primary-a):not(#romm-primary-b)";
+
+/**
+ * A primary button (Play, Install): at rest the page's plain-button look (raised gunmetal, platinum, no crimson);
+ * focused, flat crimson with the white `PRIMARY_LINE` as a solid `::after`. No gradient layers and no ring.
+ * `rest` lists the buttons, `focused` the same buttons in their focused states; both are boosted here.
+ */
+export function primaryButtonCss(
+  rest: string[],
+  focused: string[],
+  colours: { restFill: string; restText: string; fill?: string },
+): string {
+  const at = (list: string[], tail = "") => list.map((s) => `${s}${PRIMARY_BOOST}${tail}`).join(", ");
+  const decls = (pairs: string[]) => pairs.map((d) => `${d} !important`).join("; ");
+  const { widthPx, heightPx, bottomPx } = PRIMARY_LINE;
+  const line = [
+    'content: ""',
+    "display: block",
+    "position: absolute",
+    "left: 50%",
+    `bottom: ${bottomPx}px`,
+    "top: auto",
+    `width: ${widthPx}px`,
+    `height: ${heightPx}px`,
+    `margin-left: ${-widthPx / 2}px`,
+    `border-radius: ${heightPx}px`,
+    "background: #FFFFFF",
+    "opacity: 1",
+    "pointer-events: none",
+    "z-index: 2",
+  ];
+  return [
+    `${at(rest)} { ${decls([`background-color: ${colours.restFill}`, "background-image: none", `color: ${colours.restText}`, "position: relative", "outline: none", "box-shadow: none"])}; }`,
+    `${at(rest, " *")} { ${decls(["color: inherit"])}; }`,
+    `${at(rest, "::after")} { ${decls(["content: none"])}; }`,
+    `${at(focused)} { ${decls([`background-color: ${colours.fill ?? PRIMARY_FILL}`, "background-image: none", "color: #FFFFFF", "opacity: 1", ...CLEARED])}; }`,
+    `${at(focused, "::after")} { ${decls(line)}; }`,
+  ].join("\n");
 }

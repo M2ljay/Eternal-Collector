@@ -8,12 +8,11 @@ import { SaveSyncIcon } from "./icons";
 import { consoleFamily, core } from "../theme/coreTokens";
 import {
   corePageCss,
-  starfieldSvg,
   CORE_PAGE_CLASS,
+  CORE_STARS_CLASS,
   GAME_VIEW,
   GAME_VIEW_CLASS,
   HERO_TINT,
-  STAR_TILE,
 } from "../utils/corePageStyles";
 import type { SaveStatus } from "../types";
 
@@ -164,35 +163,25 @@ describe("RomMediaTab", () => {
 });
 
 describe("corePageCss", () => {
-  it("keeps every star at or under Core UI's 24% ceiling", () => {
-    const opacities = [...starfieldSvg().matchAll(/fill-opacity='([\d.]+)'/g)].map((m) => Number(m[1]));
-    expect(opacities.length).toBeGreaterThan(0);
-    expect(Math.max(...opacities)).toBeLessThanOrEqual(0.24);
-  });
-
-  it("paints the still starfield only while Core UI is on, and steps aside for Core's own", () => {
+  it("draws Core's starfield on screen two unless Core's own canvas is already there", () => {
     const css = corePageCss();
-    expect(css).toContain(`.${CORE_PAGE_CLASS} > .romm-core-stars { display: none;`);
-    expect(css).toContain(`html[data-core-ui] .${CORE_PAGE_CLASS}:not([data-core-ui-host="1"]) > .romm-core-stars`);
+    expect(CORE_STARS_CLASS).toBe("romm-core-stars");
+    expect(css).toContain(
+      `.${CORE_PAGE_CLASS} > .romm-core-stars { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }`,
+    );
+    expect(css).toContain(`.${CORE_PAGE_CLASS}[data-core-ui-host="1"] > .romm-core-stars { display: none; }`);
   });
 
   it("keeps screen two, the Core UI host, painted black and holding no art", () => {
     const css = corePageCss();
     expect(css).toMatch(new RegExp(`\\.${CORE_PAGE_CLASS} \\{[^}]*background-color: #000000`));
-    expect(css).toMatch(/\.romm-core-stars \{[^}]*left: -640px; right: 0; top: -400px; bottom: 0;/);
   });
 
-  // Core 3.4.15 queue, item 11: the stars behind the tabs were frozen whenever this still copy showed.
-  it("drifts its own starfield one tile per period, seamlessly, and stops under reduced motion", () => {
+  it("no longer paints a tiled or drifting star image", () => {
     const css = corePageCss();
-    expect(STAR_TILE).toEqual({ width: 640, height: 400 });
-    expect(css).toMatch(/\.romm-core-stars \{[^}]*animation: romm-stars-drift 240s linear infinite;/);
-    expect(css).toContain(
-      "@keyframes romm-stars-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(640px, 400px, 0); } }",
-    );
-    expect(css).toContain(
-      `@media (prefers-reduced-motion: reduce) { .${CORE_PAGE_CLASS} > .romm-core-stars { animation: none; } }`,
-    );
+    expect(css).not.toContain("romm-stars-drift");
+    expect(css).not.toContain("data:image/svg+xml");
+    expect(css).not.toMatch(/\.romm-core-stars \{[^}]*background-image/);
   });
 
   it("scopes every rule to the ROM page", () => {
@@ -214,13 +203,29 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-core-playbar \{[^}]*background: transparent !important/);
   });
 
-  it("draws Core's play bar: compact crimson Play, plain icons at the far end, no chip", () => {
+  it("draws Core's play bar: compact Play, plain icons at the far end, no chip", () => {
     const css = corePageCss();
     expect(css).toMatch(/\.romm-native-play,[^{]*\{[^}]*min-width: 140px !important; max-width: 170px !important;/);
-    // Core's primary focus: the crimson fill kept, a white line underneath, no lift.
-    expect(css).toMatch(
-      /\.romm-native-play\.gpfocus[^{]*\{ background-color: #D7263D !important; background-image: [^;]*#FFFFFF[^}]*transform: none !important/,
-    );
+    // Play and Install are primary buttons: gunmetal at rest, Core's crimson and a white short line only on focus.
+    const B = ":not\\(#romm-primary-a\\):not\\(#romm-primary-b\\)";
+    for (const cls of ["romm-native-play", "romm-native-install"]) {
+      expect(css).toMatch(
+        new RegExp(
+          `\\.${cls}${B}[^{]*\\{ background-color: #2A2F36 !important; background-image: none !important; color: ${core.steel} !important;`,
+        ),
+      );
+      expect(css).toMatch(
+        new RegExp(
+          `\\.${cls}\\.gpfocus${B}[^{]*\\{ background-color: #E0314A !important; background-image: none !important; color: #FFFFFF !important;`,
+        ),
+      );
+      expect(css).toMatch(
+        new RegExp(
+          `\\.${cls}\\.gpfocus${B}::after[^{]*\\{ content: "" !important; display: block !important; position: absolute !important; left: 50% !important; bottom: 4px !important; top: auto !important; width: 28px !important; height: 3px !important; margin-left: -14px !important; border-radius: 3px !important; background: #FFFFFF !important;`,
+        ),
+      );
+    }
+    expect(css).not.toMatch(/\.romm-native-play[^{]*\{[^}]*background: #D7263D/);
     expect(css).toMatch(/\.core-favorite-btn\.gpfocus \{ background-color: #4B545D !important;[^}]*calc\(100% - 4px\)/);
     expect(css).not.toContain("0 0 0 3px");
     expect(css).toMatch(/\.romm-native-menu-btn, [^{]*\.core-favorite-btn \{[^}]*background: transparent !important/);

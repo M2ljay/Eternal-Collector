@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.4
+
+- ROM page: Play and Install are dark grey at rest, like the other buttons, and turn crimson only when selected, with a
+  short white line under the name. No glow and no ring.
+- Screen two: when Core is not drawing its stars behind the tabs, The Collector now draws Core's own starfield itself,
+  at the screen's full resolution, instead of a repeating star picture. The stars now show without Core UI too.
+
 ## 0.34.3
 
 - ROM page, screen one: the darkening behind the play bar and footer now covers the whole width of the screen, and

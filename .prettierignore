@@ -11,3 +11,7 @@
 
 # Within src/, generated and non-source paths stay out.
 /src/**/*.snap
+
+# A verbatim copy of Core's starfield generator: kept byte-equal to Core's file (its test compares the two), so
+# Prettier's line breaks must not reach it.
+/src/utils/coreStarfield.ts

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FOCUS, focusCss, focusRing, focusStyle, primaryFocusCss } from "./coreFocus";
+import { DEFAULT_FOCUS, focusCss, focusRing, focusStyle, PRIMARY_LINE, primaryButtonCss } from "./coreFocus";
 
 describe("focusStyle", () => {
   it("is Core 3.4.10's standard when Core publishes nothing", () => {
@@ -64,11 +64,27 @@ describe("focusCss", () => {
     expect(css).not.toContain("calc(100% - 23px)");
   });
 
-  it("primary: a crimson button keeps its fill and takes a short white line", () => {
-    const css = primaryFocusCss("#D7263D");
-    expect(css).toContain("background-color: #D7263D !important");
-    expect(css).toContain("linear-gradient(#FFFFFF, #FFFFFF)");
-    expect(css).toContain("background-size: 100% 100%, 100% 100%, 25px 3px !important");
-    expect(css).not.toContain("#E0314A");
+  it("primary: the plain button's gunmetal at rest; crimson and a solid white 28 x 3px line, 4px up, on focus", () => {
+    expect(PRIMARY_LINE).toEqual({ widthPx: 28, heightPx: 3, bottomPx: 4 });
+    const css = primaryButtonCss([".v .p"], [".v .p.gpfocus"], { restFill: "#2A2F36", restText: "#D6DCE4" });
+    const rules = css.split(/\r?\n/);
+    const B = ":not(#romm-primary-a):not(#romm-primary-b)";
+    expect(rules[0]).toBe(
+      `.v .p${B} { background-color: #2A2F36 !important; background-image: none !important; color: #D6DCE4 !important; position: relative !important; outline: none !important; box-shadow: none !important; }`,
+    );
+    expect(rules[2]).toBe(`.v .p${B}::after { content: none !important; }`);
+    expect(rules[3]).toContain(
+      `.v .p.gpfocus${B} { background-color: #E0314A !important; background-image: none !important;`,
+    );
+    expect(rules[3]).toContain("box-shadow: none !important");
+    expect(rules[3]).toContain("outline: none !important");
+    expect(rules[4]).toContain(
+      `.v .p.gpfocus${B}::after { content: "" !important; display: block !important; position: absolute !important; left: 50% !important; bottom: 4px !important;`,
+    );
+    expect(rules[4]).toContain("width: 28px !important; height: 3px !important; margin-left: -14px !important");
+    expect(rules[4]).toContain("background: #FFFFFF !important");
+    expect(css).not.toContain("gradient");
+    expect(css).not.toMatch(/0 0 0 \dpx/);
+    for (const rule of rules.slice(0, 3)) expect(rule).not.toContain("#E0314A");
   });
 });

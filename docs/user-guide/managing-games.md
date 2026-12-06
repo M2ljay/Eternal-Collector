@@ -58,8 +58,9 @@ On Windows a ROM's page is laid out like a Steam game page under Core (after the
 (or the game's name, when there is no logo). The bottom of the art is darkened behind the play bar, edge to edge. Along
 the bottom, above Steam's button hints, a see-through play bar holds:
 
-- **Play**, a compact crimson button with its icon and name centred together (a short white line appears under them
-  when selected), or Install / Download and its progress; then the disc, executable and version pickers when the game
+- **Play**, a compact button with its icon and name centred together: dark grey like the other buttons, turning crimson
+  with a short white line under its name when selected. **Install** looks and behaves the same way. While a game
+  downloads, the button shows the progress instead; then the disc, executable and version pickers when the game
   has them, drawn like the icons at the right;
 - the facts as Steam shows them, a small label over each value: last played, play time, achievements (when RomM knows
   the game) and the emulator or core the game starts with;
@@ -69,8 +70,9 @@ the bottom, above Steam's button hints, a see-through play bar holds:
   it opens Your stuff), **controller layout** (Steam's controller configurator for the game) and **options** (the cog,
   which also holds Uninstall). The **≡** (Start) button opens the options from anywhere on the play bar.
 
-**Screen two** is one press of the D-pad down from the play bar, which lands on the open tab. It is black (with drifting
-stars when Core UI is on) and holds
+**Screen two** is one press of the D-pad down from the play bar, which lands on the open tab. It is black with Core's drifting
+stars (Core draws them when Core UI is on; otherwise The Collector draws the same stars itself, sharp at the screen's
+resolution) and holds
 the tabs, lettered and placed as on a Steam game page, and the open tab's sections. As on a Steam game page, the tabs
 stay at the top while the tab's sections scroll under them, and the D-pad keeps the selected section in view, clear of
 the footer. The page moves a whole screen at a time and never rests in between: down from the play bar slides the hero

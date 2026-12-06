@@ -55,6 +55,7 @@ import { ActivityFeed } from "./ActivityFeed";
 import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
 import { holdScreens, returnToPlayBar, scrollToScreenOne } from "../utils/scrollHelpers";
+import { CoreStars } from "./CoreStars";
 
 function pageLocale(): string {
   return globalThis.navigator.language || "en";
@@ -378,7 +379,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   return (
     <div data-romm="true" className="romm-core-page romm-core-below" ref={belowRef}>
       <div className="romm-core-scrim" aria-hidden="true" />
-      <div className="romm-core-stars" aria-hidden="true" />
+      <CoreStars />
       <Focusable
         className="romm-core-holder"
         flow-children="column"

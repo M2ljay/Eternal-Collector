@@ -102,11 +102,12 @@ Core 3.3.13's play bar for Steam games, drawn the same way. Steam's own play-sec
 `ActionRow`, `ActionButtonAndStatusPanel`, `AppButtons`, `appActionButtonClasses.PlayButtonContainer`) are kept, so a
 Core rule for Steam's play bar reaches both pages. Left to right:
 
-- Play, compact and crimson: sized to its icon and label between `playMinWidth` and `playMaxWidth` (140px and 170px by
-  default), square, no ring or shadow; its icon and label (Install's too) are centred as one group, 12px apart, with
-  28px side padding, not spread to the two ends; focused it keeps its crimson fill and takes a short white line
-  underneath (Core's primary form, [Focus](#focus)), never a lift. Only the button is
-  crimson, never its container (`PlayButtonContainer` stays clear, as Core's rule has it). Or the Download / progress /
+- Play, compact: sized to its icon and label between `playMinWidth` and `playMaxWidth` (140px and 170px by default), no
+  ring or shadow; its icon and label (Install's too) are centred as one group, 12px apart, with 28px side padding, not
+  spread to the two ends. Play and Install are primary buttons ([Focus](#focus)): at rest the plain button's raised
+  gunmetal with steel text, no crimson; focused, Core's crimson with a short white line underneath, never a lift. Only
+  the button changes, never its container (`PlayButtonContainer` stays clear, as Core's rule has it). Or the Download /
+  progress /
   conflict states, then the disc, exe and version pickers when the game has them, drawn as Core's play bar icon buttons
   (48px tall, transparent, steel, 9px corners, the short line on focus; `.romm-disc-btn` keeps its older gunmetal box
   on the Deck look only). There is no "More" chevron beside
@@ -298,8 +299,16 @@ read from `core.gameView.style.focus` when Core publishes it and from the same v
 | `row`   | grey `#4B545D` fill, a 3px crimson `#E0314A` bar 6px inside the left edge, 8px clear of the ends | panels (`.romm-panel-section`), cards (`.romm-core-card`), anything else focused |
 | `short` | the same fill, a 28 x 3px crimson line, centred, 4px above the bottom, inside the box            | plain buttons (Game Info's row), the slot setup's buttons, play bar icons and    |
 |         |                                                                                                  | pickers, tabs                                                                    |
-| primary | `short` on a crimson button: its fill kept, the line white                                       | Play, Install                                                                    |
+| primary | at rest the plain button (`#2A2F36`, steel); focused `#E0314A` and a white 28 x 3px line, 4px up | Play, Install (`.romm-native-play`, `.romm-native-install`, and the Deck-look    |
+|         |                                                                                                  | `.romm-btn-play`, `.romm-btn-download-idle`)                                     |
 | `tile`  | a 2px black gap, then a 3px crimson ring following the corner                                    | achievement badges (`.romm-cheevo-icon`)                                         |
+
+The primary form (owner decision for Core's plugins, 0.34.4) is `primaryButtonCss` in `utils/coreFocus.ts`. Its
+white line is a solid `::after` (`PRIMARY_LINE`), not background layers: no gradient, no ring. Core UI paints Steam's
+`PlayButton` class, which Play and Install carry, crimson at rest and hides its `::after` (Core's `coreUiStyles.ts`,
+rule "game-actions", selectors under `html[data-core-ui]`), so the primary rules carry two id-weight no-ops
+(`PRIMARY_BOOST`) to win without depending on stylesheet order. The focused fill is Core's crimson `#E0314A`, not the
+plugin's own `core.crimson` (`#D7263D`).
 
 Core 3.4.15 (queue items 10, 12, 23): a left bar only for wide, text-led rows; everything compact takes the short line
 underneath, inside its box. Core's long `under` line (10px clear of the corners) is kept in `utils/coreFocus.ts` for
@@ -318,12 +327,16 @@ as a host from another plugin ("collector-rom-page", CORE-UI.md "Hosts from othe
 sets `data-core-ui-host="1"` on the element and puts its animated canvas first inside it, covering the part on screen.
 Two things on this side keep that contract: the Core page is screen two only, so it holds no art and the stars never
 reach the hero; and it keeps a painted, non-transparent `background-color`, which is how Core tells the plugin still
-draws the page (a transparent page is treated as left behind). While Core UI is on but has not attached (an older Core),
-a seeded field of the plugin's own (`.romm-core-stars`, `starfieldSvg`, no star above 24% opacity) shows instead; without
-Core UI the page is plain black. That field drifts like Core's (Core 3.4.15 queue, item 11: it was a still copy, frozen
-behind the tabs whenever Core had not put its canvas in this host, for example when Core marks the page `nested`): the
-layer starts one tile (`STAR_TILE`, 640 x 400px) up and left and moves one tile every `STAR_DRIFT_S` (240s) with a
-composited transform, so the repeat is seamless; it stops under `prefers-reduced-motion`, as Core's Starfield does.
+draws the page (a transparent page is treated as left behind). Everywhere else (Core UI on but not attached, for example
+an older Core or a page Core marks `nested`, or no Core UI at all) the page draws Core's own starfield itself:
+`src/utils/coreStarfield.ts` is a verbatim copy of Core's generator (only its first lines differ;
+`src/utils/coreStarfield.test.ts` compares the body with Core's when Core's repository is beside this one), and
+`components/CoreStars.tsx` draws it on a canvas (`.romm-core-stars`) at `devicePixelRatio`: the backing store is in
+device pixels and the field draws in CSS pixels through the scale, so the stars keep Core's count and size and stay
+sharp on a TV. Core's own `CoreStars.tsx` sizes its canvas in CSS pixels. The canvas is hidden on a host Core has
+attached to (`data-core-ui-host="1"`), draws nothing while hidden, at most `STARFIELD_FPS` frames a second, and holds
+still while a game runs, while the page is hidden and under `prefers-reduced-motion`, as Core's does. It replaced a
+tiled SVG star image that drifted by CSS animation.
 
 ## Rules kept
 
