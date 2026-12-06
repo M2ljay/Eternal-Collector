@@ -41,8 +41,8 @@ lets the game launch without its files; it leaves the warning where it was.
 It does not leave it there indefinitely, though. Whenever the game detail page is shown a BIOS state it could not work
 out — when the page opens, after switching the emulator core, after switching to another version of the game — it asks
 again in the background and fills the answer in a moment later. So a game opened while its requirement is still unread
-gets its BIOS pane (Game Info) a beat after the rest of the page, and a core or version switch settles on the new core's
-or new version's readiness rather than the one before it.
+gets its BIOS pane (Game Info → Properties) a beat after the rest of the page, and a core or version switch settles on
+the new core's or new version's readiness rather than the one before it.
 
 An unreachable RomM server usually does **not** put the plugin in that position: it falls back to its built-in registry
 of known BIOS files and still tells you what the platform needs. Only a platform that registry does not cover depends
@@ -108,8 +108,8 @@ your RomM library.
 The plugin recognises BIOS files through a built-in registry, which covers the common systems above but not every
 platform. When a platform has firmware on your RomM server but none of those files match a registry entry, the plugin
 has no way to tell which files are required — so it makes no readiness claim. Instead of a green all-clear, that
-platform shows a neutral status and the text **"Not managed by the plugin"**, along with a note listing how many
-files are on the server that the plugin doesn't recognise.
+platform shows a neutral status and the text **"Not managed by the plugin"**, along with a note listing how many files
+are on the server that the plugin doesn't recognise.
 
 This is informational, not an error: your files may be perfectly fine, the plugin simply can't verify them. You can
 still download them manually through RomM if your emulator needs them. Genuinely BIOS-free systems (such as the NES) are
@@ -315,8 +315,8 @@ The CPU button changes color to indicate the active core status:
 - **Steel** — the default core is active (no overrides)
 - **Crimson** — a non-default core is active (per-game or per-platform override)
 
-The game detail info panel shows the active core in a dedicated "Emulator" column alongside the BIOS status, using a
-two-column layout.
+The game's **Properties** (Game Info → **Properties**) show the active core in a dedicated "Emulator" column alongside
+the BIOS status, using a two-column layout.
 
 ---
 

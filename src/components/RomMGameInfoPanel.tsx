@@ -24,13 +24,12 @@ import { useState, useEffect, useRef, useMemo, useCallback, FC } from "react";
 import { Focusable, GamepadButton, NavEntryPositionPreferences, type GamepadEvent } from "@decky/ui";
 import { refreshMigrationState, logError } from "../api/backend";
 import { AchievementsTab } from "./AchievementsTab";
-import { BiosTab } from "./BiosTab";
 import { PanelTabBar, TAB_SWITCH_ACTIONS, panelTabs, tabSwitchHandler, type TabNavNodes } from "./PanelTabBar";
 import { SaveSortWarning } from "./SaveSortWarning";
 import { bindRomInState, loadData, type PanelReadSeqs, type PanelState } from "./panelState";
 import { wirePanelEvents } from "./panelEvents";
 import { useSaveSlotsLoad } from "./panelSlotsLoad";
-import { gameInfoPane, mediaPane, savesPane } from "./panelTabContent";
+import { gameInfoPane, mediaPane, propertiesPane, savesPane } from "./panelTabContent";
 import { setMigrationStatus, useMigrationStatus } from "../utils/migrationStore";
 import { useSettingsResetState } from "../utils/settingsResetStore";
 import { setSaveSortMigrationStatus, useSaveSortMigrationState } from "../utils/saveSortMigrationStore";
@@ -41,14 +40,13 @@ import { detach } from "../utils/detach";
 import {
   extensionLabel,
   extensionTabKey,
+  FORGE_MODS_EXTENSION_ID,
   useGamePageExtensions,
   visibleExtensions,
   DEFAULT_EXTENSION_ORDER,
   type RomPageContext,
 } from "../utils/gamePageExtensions";
 import { ExtensionOverviewCards, ExtensionTabPane } from "./GamePageExtensions";
-import { GameContentSection } from "./GameContentSection";
-import { romOverviewCards } from "./RomOverviewCards";
 import { CoreHltbGameInfo } from "./CoreGameViewParts";
 import { CommunityPane } from "./CommunityPane";
 import { ActivityFeed } from "./ActivityFeed";
@@ -57,6 +55,7 @@ import { nativeLook } from "../utils/nativeLook";
 import { holdScreens, openScreenTwoTab, returnToPlayBar, scrollToScreenOne } from "../utils/scrollHelpers";
 import { onRomTabRequest, takeRomTabRequest } from "../utils/romTabRequest";
 import { CoreStars } from "./CoreStars";
+import { showModsModal } from "./ModsModal";
 
 function pageLocale(): string {
   return globalThis.navigator.language || "en";
@@ -182,11 +181,13 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   useEffect(() => {
     if (state.revealTab && belowRef.current) openScreenTwoTab(belowRef.current, state.revealTab.tab);
   }, [state.revealTab]);
-  // A tab opens at its top, as Steam's do.
+  // A tab opens at its top, as Steam's do; so do Game Info's Properties view and the way back.
   useEffect(() => {
     const content = belowRef.current?.querySelector<HTMLElement>(".romm-tab-content");
     if (content) content.scrollTop = 0;
-  }, [state.activeTab]);
+  }, [state.activeTab, state.propertiesOpen]);
+  // Whether the Properties view was just left, so Game Info's Properties button takes the focus as it shows.
+  const [leftProperties, setLeftProperties] = useState(false);
 
   // Each tab's navigation node, so LB / RB move Steam's focus with the open tab.
   const [tabNavNodes] = useState<TabNavNodes>(() => new Map());
@@ -266,8 +267,27 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   const tabState = activeTab === state.activeTab ? state : { ...state, activeTab };
   const openTab = (tabId: string) => {
     const tab = romTabFor(tabId);
-    if (tab) setState((prev) => (prev.activeTab === tab ? prev : { ...prev, activeTab: tab }));
+    if (tab)
+      setState((prev) =>
+        prev.activeTab === tab && !prev.propertiesOpen ? prev : { ...prev, activeTab: tab, propertiesOpen: false },
+      );
   };
+  const openProperties = () => {
+    setLeftProperties(false);
+    setState((prev) => ({ ...prev, activeTab: "gameinfo", propertiesOpen: true }));
+  };
+  const closeProperties = () => {
+    setLeftProperties(true);
+    setState((prev) => ({ ...prev, propertiesOpen: false }));
+  };
+  const propertiesOpen = activeTab === "gameinfo" && !!state.propertiesOpen;
+  // Enhancements (Community) opens Forge's Mods tab when Forge is on the page, else The Collector's own Mods panel.
+  const forgeTab = extensionTabs.some((e) => e.extension.id === FORGE_MODS_EXTENSION_ID);
+  const openEnhancements = forgeTab
+    ? () => openExtensionTab(FORGE_MODS_EXTENSION_ID)
+    : corePage && state.installed
+      ? () => showModsModal(romId, state.romName)
+      : null;
   const paneCtx = { appId, binding: bindRomInState(romId, setState), state: tabState };
   const extensionTabItems = extensionTabs.map((e) => ({
     id: extensionTabKey(e.extension.id),
@@ -311,19 +331,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
         flow-children="column"
         style={{ paddingBottom: "48px" }}
       >
-        {activeTab === "activity" ? (
-          <ExtensionOverviewCards
-            key="ext-cards"
-            entries={extensions}
-            ctx={ctx}
-            builtins={romOverviewCards({
-              saveSyncEnabled: state.saveSyncEnabled,
-              saveStatus: state.saveStatus,
-              conflictCount: state.conflicts.length,
-              onOpenTab: openTab,
-            })}
-          />
-        ) : null}
+        {activeTab === "activity" ? <ExtensionOverviewCards key="ext-cards" entries={extensions} ctx={ctx} /> : null}
         {activeExtension ? <ExtensionTabPane key="ext-tab" entry={activeExtension} ctx={ctx} /> : null}
         {/* Mounted for every ROM and rendering nothing unless Activity (where it
             draws the activity feed with its digest) or Your stuff (the achievements
@@ -331,8 +339,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
             the list is fetched by the pane itself, and unmounting it on a tab
             switch would re-fetch (and re-spinner) on every visit. Its key is the
             ROM, so a version switch remounts it — which is how its per-rom state
-            and load-once gate re-key. BiosTab needs no key: it renders from props
-            and holds nothing of its own. */}
+            and load-once gate re-key. */}
         <AchievementsTab
           key={`achievements-${romId}`}
           romId={romId}
@@ -349,7 +356,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
             />
           )}
         />
-        {activeTab === "stuff" ? savesPane(paneCtx) : null}
+        {activeTab === "stuff" ? savesPane(paneCtx, openProperties) : null}
         {activeTab === "stuff" ? mediaPane(paneCtx) : null}
         {activeTab === "community" ? (
           <CommunityPane
@@ -358,19 +365,14 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
             raId={state.raId}
             name={state.romName}
             platformName={state.platformName}
+            onOpenEnhancements={openEnhancements}
           />
         ) : null}
-        {activeTab === "gameinfo" ? gameInfoPane({ appId, state: tabState }, openTab) : null}
-        {activeTab === "gameinfo" && state.installed ? (
-          <GameContentSection key={`content-${romId}`} romId={romId} romName={state.romName} />
-        ) : null}
-        <BiosTab
-          biosStatus={state.biosStatus}
-          biosLevel={state.biosLevel}
-          coreInfo={state.coreInfo}
-          isActive={activeTab === "gameinfo"}
-        />
-        {activeTab === "gameinfo" ? (
+        {propertiesOpen ? propertiesPane(paneCtx, closeProperties) : null}
+        {activeTab === "gameinfo" && !propertiesOpen
+          ? gameInfoPane({ appId, state: tabState }, openTab, openProperties, leftProperties)
+          : null}
+        {activeTab === "gameinfo" && !propertiesOpen ? (
           <CoreHltbGameInfo key="core-hltb-info" appId={appId} romId={romId} name={state.romName} />
         ) : null}
       </Focusable>

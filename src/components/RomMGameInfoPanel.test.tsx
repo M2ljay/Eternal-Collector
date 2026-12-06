@@ -202,16 +202,30 @@ function activeTabLabel(): string | null | undefined {
   return document.querySelector(".romm-tab-active")?.textContent;
 }
 
-/** Whether the BIOS pane is on the page: it lives in Game Info, so open that tab first. */
-async function biosShown(): Promise<boolean> {
+/** Open Game Info's Properties view (the ROM file, the emulator and BIOS, the save details) with its button. */
+async function openProperties(): Promise<void> {
+  if (document.querySelector(".romm-properties")) return;
   if (activeTabLabel() !== "Game Info") await pressTab("Game Info");
+  const button = Array.from(document.querySelectorAll<HTMLElement>("button")).find(
+    (b) => b.textContent === "Properties",
+  );
+  if (!button) throw new Error("No Properties button");
+  await act(async () => {
+    button.click();
+    await Promise.resolve();
+  });
+}
+
+/** Whether the BIOS pane is on the page: it lives in Game Info's Properties, so open that view first. */
+async function biosShown(): Promise<boolean> {
+  await openProperties();
   return document.body.textContent.includes("Active Core");
 }
 
-/** Whether save sync reads as on: Activity's Save sync card says what it opens only then. */
+/** Whether save sync reads as on: Game Info lists Cloud Saves among the features only then. */
 async function saveSyncShown(): Promise<boolean> {
-  if (activeTabLabel() !== "Activity") await pressTab("Activity");
-  return document.body.textContent.includes("Slots, versions and conflicts");
+  if (activeTabLabel() !== "Game Info" || document.querySelector(".romm-properties")) await pressTab("Game Info");
+  return document.body.textContent.includes("Cloud Saves");
 }
 
 /** A read the test answers by hand, so it can still be open while the next event
@@ -679,7 +693,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container, queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Game Info");
+      await openProperties();
       // Initially installed → ROM File section visible
       expect(queryByText("ROM File")).not.toBeNull();
       // Dispatch uninstall — installed flips to false → ROM File hidden
@@ -714,7 +728,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Game Info");
+      await openProperties();
       expect(queryByText("ROM File")).not.toBeNull();
       await act(async () => {
         globalThis.dispatchEvent(
@@ -759,7 +773,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Game Info");
+      await openProperties();
       // Not installed at mount → ROM File section hidden.
       expect(queryByText("ROM File")).toBeNull();
       // Download finishes for this rom → installed flips true + installedRom
@@ -806,7 +820,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container, queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Game Info");
+      await openProperties();
 
       expect(queryByText("ROM File")).not.toBeNull();
       expect(queryByText("Puppeteer.pkg")).not.toBeNull();
@@ -834,7 +848,7 @@ describe("RomMGameInfoPanel", () => {
       });
       const { container, queryByText } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
-      await pressTab("Game Info");
+      await openProperties();
 
       expect(queryByText("test.sfc")).not.toBeNull();
       expect(container.textContent).not.toContain("The files are on disk");
@@ -894,7 +908,7 @@ describe("RomMGameInfoPanel", () => {
       // Initially info tab → no saves-tab rendered
       expect(queryByTestId("saves-tab")).toBeNull();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
       expect(queryByTestId("saves-tab")).not.toBeNull();
@@ -926,9 +940,9 @@ describe("RomMGameInfoPanel", () => {
         vi.mocked(holdScreens).mockReturnValue(vi.fn());
         try {
           requestRomTab(testAppId, "achievements");
-          const { container, queryByTestId } = render(corePage(testAppId));
+          const { container } = render(corePage(testAppId));
           await flushAsync();
-          expect(queryByTestId("saves-tab")).not.toBeNull();
+          expect(activeTabLabel()).toBe("Your stuff");
           expect(vi.mocked(openScreenTwoTab)).toHaveBeenCalledWith(container.querySelector(".romm-core-page"), "stuff");
           expect(takeRomTabRequest(testAppId)).toBeNull();
         } finally {
@@ -937,33 +951,33 @@ describe("RomMGameInfoPanel", () => {
       });
 
       it("a page already loaded for the appId switches tab at once", async () => {
-        const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+        render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        expect(queryByTestId("saves-tab")).toBeNull();
+        expect(activeTabLabel()).not.toBe("Your stuff");
         await act(async () => {
           requestRomTab(testAppId, "achievements");
           await Promise.resolve();
         });
-        expect(queryByTestId("saves-tab")).not.toBeNull();
+        expect(activeTabLabel()).toBe("Your stuff");
         expect(takeRomTabRequest(testAppId)).toBeNull();
       });
 
       it("a request for another appId leaves the page alone and stays pending", async () => {
-        const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+        render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
         await act(async () => {
           requestRomTab(testAppId + 1000, "achievements");
           await Promise.resolve();
         });
-        expect(queryByTestId("saves-tab")).toBeNull();
+        expect(activeTabLabel()).not.toBe("Your stuff");
         expect(vi.mocked(openScreenTwoTab)).not.toHaveBeenCalled();
         expect(takeRomTabRequest(testAppId + 1000)?.tab).toBe("stuff");
       });
 
       it("a page opened without a request starts on Activity and reveals nothing", async () => {
-        const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+        render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        expect(queryByTestId("saves-tab")).toBeNull();
+        expect(activeTabLabel()).not.toBe("Your stuff");
         expect(vi.mocked(openScreenTwoTab)).not.toHaveBeenCalled();
       });
     });
@@ -995,7 +1009,7 @@ describe("RomMGameInfoPanel", () => {
         const content = container.querySelector<HTMLElement>(".romm-tab-content")!;
         content.scrollTop = 400;
         await act(async () => {
-          globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+          globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
           await Promise.resolve();
         });
         expect(container.querySelector<HTMLElement>(".romm-tab-content")!.scrollTop).toBe(0);
@@ -1124,7 +1138,7 @@ describe("RomMGameInfoPanel", () => {
     // #1748 — the tab strip asks whether save sync is still on, the pane below
     // it only asks which tab is active. Switching the setting off under an open
     // SAVES tab is where the two disagree.
-    it("save_sync_settings enabled=false while the saves pane is open → the pane goes, Your stuff stays open (#1748)", async () => {
+    it("save_sync_settings enabled=false while the save details are open → the pane goes, Properties stays open (#1748)", async () => {
       // configured=true so the open tab is SavesTab itself, not the setup wizard.
       vi.mocked(backend.isSaveTrackingConfigured).mockResolvedValue({
         configured: true,
@@ -1141,7 +1155,7 @@ describe("RomMGameInfoPanel", () => {
       const { container, queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
       });
       await flushAsync();
       expect(queryByTestId("saves-tab")).not.toBeNull();
@@ -1155,11 +1169,11 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
 
-      // The pane goes with the setting; its tab holds the media for every ROM,
-      // so the user stays where they are.
+      // The pane goes with the setting; the Properties view holds the ROM's
+      // other details for every ROM, so the user stays where they are.
       expect(queryByTestId("saves-tab")).toBeNull();
-      expect(activeTabLabel()).toBe("Your stuff");
-      expect(container.textContent).toContain("Choose artwork");
+      expect(activeTabLabel()).toBe("Game Info");
+      expect(container.textContent).toContain("Back to Game Info");
       expect(await saveSyncShown()).toBe(false);
     });
 
@@ -1217,7 +1231,7 @@ describe("RomMGameInfoPanel", () => {
       // saves tab to capture SavesTab props.
       expect(await saveSyncShown()).toBe(true);
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
       const latest = capturedSavesTab[capturedSavesTab.length - 1];
@@ -1286,7 +1300,7 @@ describe("RomMGameInfoPanel", () => {
       // `setState((prev) => ({ ..., saveStatus: updatedStatus, ... }))` is
       // dropped, this assertion fails.
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
       const latest = capturedSavesTab[capturedSavesTab.length - 1];
@@ -1344,7 +1358,7 @@ describe("RomMGameInfoPanel", () => {
         globalThis.dispatchEvent(new CustomEvent("romm_data_changed", { detail: { type: "save_sync", rom_id: 33 } }));
         await Promise.resolve();
         await Promise.resolve();
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
 
@@ -2010,7 +2024,7 @@ describe("RomMGameInfoPanel", () => {
   // ------------------------------------------------------------------
 
   describe("tab switching + visibility", () => {
-    it("opens on Activity — its cards render, the Game Info rows do not", async () => {
+    it("opens on Activity — its feed renders, the Game Info rows do not, and no Save sync card or badge", async () => {
       vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
         found: true,
         rom_id: 1,
@@ -2021,7 +2035,9 @@ describe("RomMGameInfoPanel", () => {
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       expect(activeTabLabel()).toBe("Activity");
-      expect(container.textContent).toContain("Save sync");
+      expect(container.querySelector(".romm-activity-feed")).not.toBeNull();
+      expect(container.textContent).not.toContain("Save sync");
+      expect(container.textContent).not.toContain("Synced with RomM");
       expect(container.textContent).not.toContain("Super Nintendo");
     });
 
@@ -2479,7 +2495,7 @@ describe("RomMGameInfoPanel", () => {
       // First activation → lazy-load fires getSaveSlots (in addition to
       // the mount-time refreshSlotState call already absorbed above).
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2493,7 +2509,7 @@ describe("RomMGameInfoPanel", () => {
       });
       // … and back. Guard should prevent a second fetch.
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2522,7 +2538,7 @@ describe("RomMGameInfoPanel", () => {
       // server slot fetch (no "Loading slots…" hang through the retry ladder) and
       // the SavesTab still renders its degraded view.
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2558,7 +2574,7 @@ describe("RomMGameInfoPanel", () => {
       await flushAsync();
       capturedSavesTab.length = 0;
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2590,7 +2606,7 @@ describe("RomMGameInfoPanel", () => {
       await flushAsync();
       capturedSavesTab.length = 0;
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2652,7 +2668,7 @@ describe("RomMGameInfoPanel", () => {
       vi.mocked(backend.getSaveSlots).mockReturnValueOnce(inflight);
 
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2729,7 +2745,7 @@ describe("RomMGameInfoPanel", () => {
       vi.mocked(backend.getSaveSlots).mockClear();
       vi.mocked(backend.getSaveSlots).mockReturnValueOnce(slotsInflight);
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2779,7 +2795,7 @@ describe("RomMGameInfoPanel", () => {
       render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
         await Promise.resolve();
       });
@@ -2821,7 +2837,7 @@ describe("RomMGameInfoPanel", () => {
       const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
       expect(queryByTestId("slot-setup-wizard")).not.toBeNull();
@@ -2843,7 +2859,7 @@ describe("RomMGameInfoPanel", () => {
       const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
       expect(queryByTestId("saves-tab")).not.toBeNull();
@@ -2866,7 +2882,7 @@ describe("RomMGameInfoPanel", () => {
       render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
       const props = capturedSavesTab[capturedSavesTab.length - 1];
@@ -2920,7 +2936,7 @@ describe("RomMGameInfoPanel", () => {
       const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         await Promise.resolve();
       });
       expect(queryByTestId("slot-setup-wizard")).not.toBeNull();
@@ -3921,7 +3937,9 @@ describe("RomMGameInfoPanel", () => {
       const rows = Array.from(container.querySelectorAll(".romm-gi-features li"));
       const features = rows.map((li) => li.textContent);
       expect(features).toContain("1-2 players");
-      expect(features).toContain("RetroAchievements");
+      expect(features).toContain("Achievements");
+      expect(features).toContain("Full Controller Support");
+      expect(features.join(" ")).not.toMatch(/RomM|Steam Input/);
       // Every row carries one line icon, as Steam's list does under Core.
       expect(rows.map((li) => li.querySelectorAll("svg.romm-gi-feature-icon").length)).toEqual(rows.map(() => 1));
       expect(rows.map((li) => li.querySelector("svg")?.getAttribute("data-icon"))).toEqual(
@@ -3930,7 +3948,7 @@ describe("RomMGameInfoPanel", () => {
       expect(rows.every((li) => li.querySelector("svg")?.getAttribute("aria-hidden") === "true")).toBe(true);
       const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent);
       // Community owns the guides: Game Info links there and offers no guide search of its own.
-      expect(buttons).toEqual(expect.arrayContaining(["Guides", "Controller layout"]));
+      expect(buttons).toEqual(expect.arrayContaining(["Guides", "Controller layout", "Properties"]));
       expect(buttons).not.toContain("GameFAQs");
       expect(buttons).not.toContain("Walkthroughs");
     });
@@ -3962,7 +3980,91 @@ describe("RomMGameInfoPanel", () => {
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await pressTab("Community");
-      expect(container.querySelector(".romm-core-heading")?.textContent).toBe("Guides");
+      expect(container.querySelector(".romm-core-heading")?.textContent).toBe("Guides & Enhancements");
+    });
+  });
+
+  describe("Properties (the technical details, W19)", () => {
+    const installedDetail = () => {
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 100,
+        installed: true,
+        platform_name: "PlayStation 2",
+        save_sync_enabled: true,
+        bios_status: { platform_slug: "ps2", server_count: 2, local_count: 1, all_downloaded: false },
+        bios_level: "partial",
+        metadata: makeMetadata({ summary: "A fighting game." }),
+        stale_fields: [],
+      });
+      vi.mocked(backend.isSaveTrackingConfigured).mockResolvedValue({ configured: true, active_slot: "main" });
+      vi.mocked(backend.getInstalledRom).mockResolvedValue({
+        rom_id: 100,
+        file_name: "Soulcalibur III.chd",
+        file_path: "/p",
+        system: "ps2",
+        platform_slug: "ps2",
+        installed_at: "2024-01-01",
+        launchable: true,
+      });
+    };
+
+    it("keeps the ROM file, the emulator and BIOS and the save slots off Game Info and puts them in Properties", async () => {
+      installedDetail();
+      const { container, queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      await pressTab("Game Info");
+      expect(container.textContent).toContain("A fighting game.");
+      expect(container.textContent).toContain("Cloud Saves");
+      expect(container.textContent).not.toMatch(/ROM File|Soulcalibur III\.chd|Active Core|RomM/);
+
+      await openProperties();
+      const properties = container.querySelector(".romm-properties");
+      expect(properties?.textContent).toContain("Soulcalibur III.chd");
+      expect(properties?.textContent).toContain("Active Core");
+      expect(properties?.textContent).toContain("Save sync with RomM");
+      expect(queryByTestId("saves-tab")).not.toBeNull();
+      expect(activeTabLabel()).toBe("Game Info");
+      expect(container.textContent).not.toContain("A fighting game.");
+
+      const back = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Back to Game Info");
+      await act(async () => {
+        back?.click();
+        await Promise.resolve();
+      });
+      expect(container.querySelector(".romm-properties")).toBeNull();
+      expect(container.textContent).toContain("A fighting game.");
+    });
+
+    it("opens from the play bar's BIOS stat and closes when another tab opens", async () => {
+      installedDetail();
+      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      await act(async () => {
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "bios" } }));
+      });
+      await flushAsync();
+      expect(container.querySelector(".romm-properties")).not.toBeNull();
+      await pressTab("Your stuff");
+      await pressTab("Game Info");
+      expect(container.querySelector(".romm-properties")).toBeNull();
+    });
+
+    it("shows Your stuff's saves as one console-style row that opens the details", async () => {
+      installedDetail();
+      const { container, queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      await pressTab("Your stuff");
+      await flushAsync();
+      expect(queryByTestId("saves-tab")).toBeNull();
+      const row = container.querySelector(".romm-cloud-row") as HTMLElement;
+      expect(row.textContent).toContain("Automatic cloud sync");
+      await act(async () => {
+        row.click();
+        await Promise.resolve();
+      });
+      expect(activeTabLabel()).toBe("Game Info");
+      expect(queryByTestId("saves-tab")).not.toBeNull();
     });
   });
 
@@ -4264,7 +4366,7 @@ describe("RomMGameInfoPanel", () => {
       await flushAsync();
       // Sit on the saves tab — renders SavesTab with the OLD rom's universe.
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
       });
       await flushAsync();
       expect(capturedSavesTab[capturedSavesTab.length - 1]?.saveStatus?.files[0]?.filename).toBe("OLD_VERSION.srm");
@@ -4319,7 +4421,7 @@ describe("RomMGameInfoPanel", () => {
       render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
       });
       await flushAsync();
       // A completed slot switch is an answer about rom 1's active slot.
@@ -4383,7 +4485,7 @@ describe("RomMGameInfoPanel", () => {
       render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
       });
       await flushAsync();
       // Back to info so the switch happens off the saves tab.
@@ -4411,7 +4513,7 @@ describe("RomMGameInfoPanel", () => {
       // rom 2. Clear first so the assertion sees only the re-activation load.
       vi.mocked(backend.getSaveSlots).mockClear();
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
       });
       await flushAsync();
       expect(vi.mocked(backend.getSaveSlots)).toHaveBeenCalledWith(2);
@@ -4502,7 +4604,7 @@ describe("RomMGameInfoPanel", () => {
         vi.mocked(backend.getInstalledRom).mockResolvedValue(installedRomFor(2, "Game (Japan).sfc"));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        await pressTab("Game Info");
+        await openProperties();
         expect(container.textContent).not.toContain("ROM File");
 
         await switchToRom2(true);
@@ -4524,7 +4626,7 @@ describe("RomMGameInfoPanel", () => {
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailFor(1, true));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        await pressTab("Game Info");
+        await openProperties();
         expect(container.textContent).not.toContain("nothing here is a format");
 
         await switchToRom2(true);
@@ -4558,7 +4660,7 @@ describe("RomMGameInfoPanel", () => {
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailFor(1, true));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
-        await pressTab("Game Info");
+        await openProperties();
         expect(container.textContent).toContain("Game (USA).sfc");
 
         await switchToRom2(true);
@@ -4601,7 +4703,7 @@ describe("RomMGameInfoPanel", () => {
         const view = render(<RomMGameInfoPanel appId={testAppId} />);
         await flushAsync();
         await act(async () => {
-          globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+          globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
         });
         await flushAsync();
         expect(view.queryByTestId("saves-tab")).not.toBeNull();
@@ -4620,19 +4722,20 @@ describe("RomMGameInfoPanel", () => {
         await flushAsync();
       };
 
-      it("drops the saves pane and keeps Your stuff open when the switched-to detail says save sync is off", async () => {
+      it("drops the saves pane and keeps Properties open when the switched-to detail says save sync is off", async () => {
         const { queryByTestId } = await mountOnSavesTab();
 
         await switchToRom2();
 
         expect(queryByTestId("saves-tab")).toBeNull();
-        expect(activeTabLabel()).toBe("Your stuff");
+        expect(activeTabLabel()).toBe("Game Info");
+        expect(document.querySelector(".romm-properties")).not.toBeNull();
         expect(await saveSyncShown()).toBe(false);
       });
 
-      it("keeps Your stuff open when the switch clears the BIOS answer as well", async () => {
-        // Both per-rom panes go at once; neither may move the user off the tab
-        // they are on, which holds the media for every version.
+      it("keeps Properties open when the switch clears the BIOS answer as well", async () => {
+        // Both per-rom panes go at once; neither may move the user off the view
+        // they are on, which holds the ROM file for every version.
         const { queryByTestId } = await mountOnSavesTab({
           bios_status: { platform_slug: "snes", server_count: 2, local_count: 1, all_downloaded: false },
           bios_level: "partial",
@@ -4641,7 +4744,8 @@ describe("RomMGameInfoPanel", () => {
         await switchToRom2();
 
         expect(queryByTestId("saves-tab")).toBeNull();
-        expect(activeTabLabel()).toBe("Your stuff");
+        expect(activeTabLabel()).toBe("Game Info");
+        expect(document.querySelector(".romm-properties")).not.toBeNull();
         expect(await biosShown()).toBe(false);
       });
     });
@@ -4738,7 +4842,7 @@ describe("RomMGameInfoPanel", () => {
         expect(container.textContent).toContain("1/3 files ready");
       });
 
-      it("drops the BIOS pane and keeps Game Info open when the requirement is cleared under it", async () => {
+      it("drops the BIOS pane and keeps Properties open when the requirement is cleared under it", async () => {
         vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(detailNeedingBios(1, 1));
         vi.mocked(backend.getPlatformCoreInfo).mockResolvedValue(coreInfoFor("Snes9x", "snes9x_libretro.so"));
         const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
@@ -4755,10 +4859,10 @@ describe("RomMGameInfoPanel", () => {
         });
         await switchVersion();
 
-        // The BIOS pane goes with the requirement; Game Info stays, and its own
-        // Emulator row names the core the pane named before.
-        expect(container.textContent).not.toContain("Active Core");
-        expect(container.textContent).toContain("Emulator");
+        // The BIOS pane goes with the requirement; Properties stays, and its own
+        // Emulator section names the core the pane named before.
+        expect(container.textContent).not.toContain("files ready");
+        expect(container.querySelector(".romm-properties")?.textContent).toContain("EmulatorActive CoreSnes9x");
         expect(activeTabLabel()).toBe("Game Info");
       });
 
@@ -4864,7 +4968,7 @@ describe("RomMGameInfoPanel", () => {
         await flushAsync();
       };
       const openBiosTab = () => openTab("bios");
-      const openSavesTab = () => openTab("saves");
+      const openSavesTab = () => openTab("properties");
 
       /** A BIOS requirement on both versions, so the BIOS tab (and with it the
        *  "Active Core" row the core-info reads land in) stays visible across the
@@ -5343,7 +5447,7 @@ describe("RomMGameInfoPanel", () => {
 
     const openSavesTab = async () => {
       await act(async () => {
-        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "saves" } }));
+        globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
       });
       await flushAsync();
     };

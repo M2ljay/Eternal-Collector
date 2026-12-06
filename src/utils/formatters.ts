@@ -107,6 +107,18 @@ export function formatTimeAgo(iso: string): string | null {
   return `${Math.floor(diffMin / 1440)}d ago`;
 }
 
+/** The same span written out, as Steam's cloud status reads ("just now", "1 hour ago", "3 days ago"); null for a bad date. */
+export function formatTimeAgoLong(iso: string): string | null {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return null;
+  const diffMin = Math.floor((Date.now() - ms) / 60000);
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"} ago`;
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return unit(diffMin, "minute");
+  if (diffMin < 1440) return unit(Math.floor(diffMin / 60), "hour");
+  return unit(Math.floor(diffMin / 1440), "day");
+}
+
 /**
  * What each entry kind is called on screen (#260). One map for every dialog that
  * names one, so a fourth kind cannot be spelled out in one place and left to

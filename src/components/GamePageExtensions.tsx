@@ -13,7 +13,6 @@
 import { Component, type FC, type ReactNode } from "react";
 import { Focusable } from "@decky/ui";
 import { logError } from "../api/backend";
-import type { BuiltinCard } from "./RomOverviewCards";
 import {
   DEFAULT_EXTENSION_ORDER,
   extensionLabel,
@@ -55,51 +54,50 @@ function boundaryKey(entry: RegisteredExtension, ctx: RomPageContext): string {
 /**
  * Cards drawn first whatever their `order`: Core's How long to beat, which
  * Core's game view contract puts first in Activity (CORE-UI.md, "How long to
- * beat"), while Core registers it at order 50 after The Collector's cards.
+ * beat"), while Core registers it at order 50.
  */
 const FIRST_CARDS = new Set(["core.hltb"]);
 
 /**
- * The Overview card grid: The Collector's own cards and the registered ones in
- * one row, by `order` (a built-in card wins a tie). A card whose extension draws
- * nothing is hidden by the Core page's CSS, so it leaves no empty tile.
+ * Cards not drawn on Activity: Forge's Mods card repeats its own Mods tab, and
+ * Steam's Activity has no such card (Core 3.4.19 queue, item W19: the owner's
+ * decision to take it off).
+ */
+export const HIDDEN_CARDS: ReadonlySet<string> = new Set(["forge.mods.card"]);
+
+/**
+ * The Overview card grid on Activity: the registered cards in one row, by
+ * `order`. A card whose extension draws nothing is hidden by the Core page's
+ * CSS, so it leaves no empty tile.
  */
 export const ExtensionOverviewCards: FC<{
   entries: readonly RegisteredExtension[];
   ctx: RomPageContext;
-  builtins?: readonly BuiltinCard[];
-}> = ({ entries, ctx, builtins = [] }) => {
-  const registered = visibleExtensions(entries, "overviewCard", ctx).map((entry) => ({
-    order: FIRST_CARDS.has(entry.extension.id)
-      ? Number.NEGATIVE_INFINITY
-      : (entry.extension.order ?? DEFAULT_EXTENSION_ORDER),
-    builtin: null as BuiltinCard | null,
-    entry,
-  }));
-  const all = [...builtins.map((b) => ({ order: b.order, builtin: b, entry: null })), ...registered].sort(
-    (a, b) => a.order - b.order,
-  );
-  if (all.length === 0) return null;
+}> = ({ entries, ctx }) => {
+  const cards = visibleExtensions(entries, "overviewCard", ctx)
+    .filter((entry) => !HIDDEN_CARDS.has(entry.extension.id))
+    .map((entry) => ({
+      order: FIRST_CARDS.has(entry.extension.id)
+        ? Number.NEGATIVE_INFINITY
+        : (entry.extension.order ?? DEFAULT_EXTENSION_ORDER),
+      entry,
+    }))
+    .sort((a, b) => a.order - b.order);
+  if (cards.length === 0) return null;
   return (
     <Focusable className="romm-ext-cards romm-core-cards" flow-children="row" data-romm="true">
-      {all.map(({ builtin, entry }) =>
-        builtin ? (
-          <div key={`builtin-${builtin.key}`} className="romm-core-card-slot">
-            {builtin.node}
-          </div>
-        ) : entry ? (
-          <div
-            key={boundaryKey(entry, ctx)}
-            className="romm-ext-card"
-            data-extension-id={entry.extension.id}
-            aria-label={extensionLabel(entry.extension, ctx.locale)}
-          >
-            <ExtensionBoundary extensionId={entry.extension.id}>
-              <ExtensionBody entry={entry} ctx={ctx} />
-            </ExtensionBoundary>
-          </div>
-        ) : null,
-      )}
+      {cards.map(({ entry }) => (
+        <div
+          key={boundaryKey(entry, ctx)}
+          className="romm-ext-card"
+          data-extension-id={entry.extension.id}
+          aria-label={extensionLabel(entry.extension, ctx.locale)}
+        >
+          <ExtensionBoundary extensionId={entry.extension.id}>
+            <ExtensionBody entry={entry} ctx={ctx} />
+          </ExtensionBoundary>
+        </div>
+      ))}
     </Focusable>
   );
 };

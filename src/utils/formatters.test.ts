@@ -5,6 +5,7 @@ import {
   formatPlaytime,
   formatTimestamp,
   formatTimeAgo,
+  formatTimeAgoLong,
   formatUninstallStatus,
 } from "./formatters";
 
@@ -52,6 +53,27 @@ describe("formatTimestamp", () => {
     // fallback. This documents that branch; if behavior changes we want to know.
     const out = formatTimestamp("not-a-date");
     expect(out).toBe("Invalid Date");
+  });
+});
+
+describe("formatTimeAgoLong", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("writes the span out, singular and plural", () => {
+    expect(formatTimeAgoLong("nope")).toBeNull();
+    expect(formatTimeAgoLong("2025-06-15T11:59:30Z")).toBe("just now");
+    expect(formatTimeAgoLong("2025-06-15T11:59:00Z")).toBe("1 minute ago");
+    expect(formatTimeAgoLong("2025-06-15T11:15:00Z")).toBe("45 minutes ago");
+    expect(formatTimeAgoLong("2025-06-15T11:00:00Z")).toBe("1 hour ago");
+    expect(formatTimeAgoLong("2025-06-15T07:00:00Z")).toBe("5 hours ago");
+    expect(formatTimeAgoLong("2025-06-13T12:00:00Z")).toBe("2 days ago");
   });
 });
 

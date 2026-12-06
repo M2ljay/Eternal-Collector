@@ -36,7 +36,7 @@ so on — each version has its **own** saves, on RomM and on disk. Automatic syn
 
 That means an inactive version's local saves simply wait: if you switch away from a downloaded version whose saves were
 never uploaded, those saves stay on disk untouched and resume syncing the moment you switch back to that version. The
-plugin warns you before you leave such a version and shows a reminder banner on the saves pane (**Your stuff**) so the
+plugin warns you before you leave such a version and shows a reminder banner on the save details (**Properties**) so the
 saves aren't forgotten (see [Managing Games → Versions](managing-games.md#versions)). Nothing is lost — the saves just
 don't sync while their version is inactive.
 
@@ -75,9 +75,8 @@ Open **Save Sync** from the main QAM page to configure sync behavior.
 - **Sync after exit** (default: on) — runs sync after closing a game. A toast confirms what moved and which way — "Saves
   uploaded to RomM", "Saves downloaded from RomM", or "Saves synced with RomM (1 up, 2 down)" when a run went both ways;
   a sync that transferred nothing shows no toast. If the sync fails, the toast names the actual cause (see
-  [Offline Behavior](#offline-behavior)) instead of a generic message. When the
-  [savestate backup](#savestate-backup) uploaded savestates too, the same toast says so: "Saves uploaded to RomM · 2
-  savestates backed up".
+  [Offline Behavior](#offline-behavior)) instead of a generic message. When the [savestate backup](#savestate-backup)
+  uploaded savestates too, the same toast says so: "Saves uploaded to RomM · 2 savestates backed up".
 
 ### When saves conflict
 
@@ -139,7 +138,7 @@ is backed up that time; the savestates go up after the next session that changes
     In RomM's web player, a game that has any savestate on the server opens its pre-play screen on the **States** tab
     with no save selected. Choosing **Save & Quit** from there creates a save in no slot, which this plugin (and the
     other slot-based clients) do not see. Backing up a game's savestates makes this happen for that game. If you play
-    in the web player, select your save in the saves pane (**Your stuff**) before you start.
+    in the web player, select your save in the save details (**Properties**) before you start.
 
 ## Resolving Conflicts
 
@@ -166,7 +165,13 @@ conflicts" list on the settings page.
 
 ## Reading a Save's Details
 
-Each save in **Your stuff** shows when it was last synced and by which device, when RomM last saw it change, and which
+**Your stuff** shows a game's saves as one line, as a console does: **Automatic cloud sync**, when they last synced
+("Synced 1 hour ago") and where they stand ("Up to date", "Waiting to upload", "Newer save in the cloud", "Conflict",
+"Cloud unreachable"). The same line is in Activity's feed. Pressing it opens the save details in the game's
+**Properties** (also **Game Info** → **Properties**, or **Properties…** in the cog's menu): the slots, the files in
+each, previous versions and conflicts.
+
+Each save in the save details shows when it was last synced and by which device, when RomM last saw it change, and which
 emulator made it:
 
 - **This PC** is the computer you are on. Another computer or a Steam Deck keeps the name it is registered under in
@@ -181,7 +186,7 @@ and is the one **Copy to slot…** names when a save is already in a slot.
 
 ## Copying a Save to Another Slot
 
-In the saves pane (Your stuff), most save rows carry a **Copy to slot…** button — the active slot's current save, its
+In the save details (Properties), most save rows carry a **Copy to slot…** button — the active slot's current save, its
 Previous Versions, and the saves listed under any other slot (including the read-only legacy web-player bucket). Tap it
 to copy that save into another slot:
 
@@ -277,9 +282,9 @@ it says so — "Another save sync was still running — saves will sync next tim
 picked up by the next launch or by a manual **Sync All Saves Now**; nothing about your server is wrong.
 
 After a failed sync the game-detail save panel reflects the honest state right away: a file whose upload failed shows a
-amber **Local changes** badge (not a green "synced"), and its "Last synced" line keeps the time of the last
-_successful_ sync — a green checkmark appears only once a sync actually succeeds. A separate "Checked" line shows when
-the plugin last attempted a sync, so a recent failed attempt and the last good sync are both visible.
+amber **Local changes** badge (not a green "synced"), and its "Last synced" line keeps the time of the last _successful_
+sync — a green checkmark appears only once a sync actually succeeds. A separate "Checked" line shows when the plugin
+last attempted a sync, so a recent failed attempt and the last good sync are both visible.
 
 ## Sync Disabled for This Device on the Server
 

@@ -8,6 +8,21 @@
 - Saves (Your stuff): this computer is shown as **This PC** instead of its device name; other devices keep their names.
   The emulator is shown by name (**PCSX2**, **RetroArch (mGBA)**) without RomM's save number, and the save's full local
   path is no longer shown. Previous Versions keep their numbers and also show the emulator by name.
+- ROM page, like a Steam game page (Core 3.4.19, W19):
+  - **Properties**: the ROM file, the emulator and BIOS, the save slots and files (versions, conflicts, copy to slot,
+    new slot) and Updates & DLC move off the tabs into Game Info's **Properties** view. Open it with **Properties** in
+    Game Info, the saves line in Your stuff, or **Properties…** in the cog's menu; **Back to Game Info** returns.
+  - Play bar: the stats are Last played, Play time and Achievements (no Emulator); the icons are Favorite, Controller
+    and Properties (the cog). The save sync cloud and the emulator chip are gone: the emulator picker is **Emulator…**
+    in the cog's menu.
+  - Activity: Title Case headings on the stars; the Save sync card (and its green badge) and Forge's Mods card are gone.
+    The feed's cloud saves line reads like a console's ("Synced 1 hour ago · Up to date").
+  - Your stuff: the achievement progress bar shows (crimson on a grey track), the latest unlock sits with the next
+    unlocks beside it, and the saves are one line: **Automatic cloud sync · Synced 1 hour ago · Up to date**.
+  - Community: four cards with dark gradient art — Walkthrough & Guides, Video Walkthrough, Achievements Hub and
+    Enhancements (opens the Mods tab, or the Mods panel without Forge).
+  - Game Info: the features read Achievements, Cloud Saves and Full Controller Support; the Emulator fact moved to
+    Properties.
 
 ## 0.34.5
 

@@ -25,7 +25,7 @@ import {
 import type { BiosStatus, CoreInfo, RomMetadata, SaveStatus, SyncConflict, DownloadCompleteEvent } from "../types";
 import type { RommDataChangedDetail } from "../types/events";
 import { detach } from "../utils/detach";
-import { romTabFor } from "../utils/coreGameView";
+import { opensProperties, romTabFor } from "../utils/coreGameView";
 import {
   bindRom,
   achievementsFromCache,
@@ -393,8 +393,9 @@ export function wirePanelEvents(ctx: PanelEventContext): () => void {
   globalThis.addEventListener("romm_data_changed", onDataChanged);
 
   const onTabSwitch = (e: Event) => {
-    const tab = romTabFor((e as CustomEvent).detail?.tab);
-    if (tab) ctx.setState((prev) => ({ ...prev, activeTab: tab }));
+    const pane: unknown = (e as CustomEvent).detail?.tab;
+    const tab = romTabFor(pane);
+    if (tab) ctx.setState((prev) => ({ ...prev, activeTab: tab, propertiesOpen: opensProperties(pane) }));
   };
   globalThis.addEventListener("romm_tab_switch", onTabSwitch);
 

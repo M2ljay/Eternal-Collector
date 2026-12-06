@@ -32,6 +32,7 @@ import * as sectionRefresh from "../utils/sectionRefresh";
 import * as playSectionUtils from "../utils/playSection";
 import * as saveStatusUtils from "../utils/saveStatus";
 import * as formatters from "../utils/formatters";
+import * as scrollHelpers from "../utils/scrollHelpers";
 import { getGameDetail } from "../utils/gameDetailStore";
 import { useVersionError } from "./VersionErrorCard";
 import { useMigrationStatus } from "../utils/migrationStore";
@@ -70,7 +71,7 @@ vi.mock("./CustomPlayButton", () => ({
 vi.mock("../utils/saveStatus", () => ({
   hasAnySaveConflict: vi.fn(() => false),
 }));
-vi.mock("../utils/scrollHelpers", () => ({ scrollToTop: vi.fn() }));
+vi.mock("../utils/scrollHelpers", () => ({ scrollToTop: vi.fn(), openScreenTwoTab: vi.fn() }));
 vi.mock("../utils/events", () => ({
   getEventTarget: vi.fn((e: { target?: unknown } | null) => e?.target ?? null),
 }));
@@ -499,6 +500,67 @@ describe("RomMPlaySection", () => {
       const icons = container.querySelector(".romm-core-icons");
       expect(icons?.firstElementChild?.textContent).toBe(`star ${testAppId}`);
       expect(icons?.firstElementChild?.querySelector(".core-favorite-btn")).not.toBeNull();
+    });
+
+    it("shows Steam's three stats and icons: no Emulator stat, no save sync cloud, the cog is Properties", async () => {
+      stubAppStore({ [testAppId]: { rt_last_time_played: 1234567890, minutes_playtime_forever: 90 } });
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 42,
+        platform_slug: "snes",
+        rom_file: "mario.sfc",
+        save_sync_enabled: true,
+      });
+      vi.mocked(playSectionUtils.extractCoreInfo).mockReturnValue({
+        activeCoreLabel: "BlastEm",
+        activeCoreIsDefault: false,
+        emulatorDataAvailable: true,
+        emulators: [
+          { label: "Snes9x", kind: "libretro", core_so: "snes9x.so", is_default: true, bakeable: true, reason: null },
+          {
+            label: "BlastEm",
+            kind: "libretro",
+            core_so: "blastem.so",
+            is_default: false,
+            bakeable: true,
+            reason: null,
+          },
+        ],
+        platformCoreLabel: null,
+        hasGameOverride: true,
+      });
+      const { container, queryByTitle } = render(<RomMPlaySection appId={testAppId} />);
+      await flushAsync();
+      const labels = Array.from(container.querySelectorAll(".romm-stats .romm-stat-label")).map((el) => el.textContent);
+      expect(labels).not.toContain("Emulator");
+      expect(container.querySelector(".romm-stats")?.textContent).not.toContain("BlastEm");
+      expect(queryByTitle("Save sync")).toBeNull();
+      expect(queryByTitle("Emulator Core")).toBeNull();
+      expect(queryByTitle("Controller layout")).not.toBeNull();
+      expect(queryByTitle("Properties")).not.toBeNull();
+
+      // The cog's menu opens the Properties view and keeps the emulator picker one step away.
+      const items = await openWholeRomMMenu();
+      expect(items.slice(0, 2).map((i) => i.key)).toEqual(["rom-properties", "emulator"]);
+      const switches: unknown[] = [];
+      const onSwitch = (e: Event) => switches.push((e as CustomEvent).detail);
+      globalThis.addEventListener("romm_tab_switch", onSwitch);
+      try {
+        act(() => {
+          items[0]!.props.onClick?.();
+        });
+      } finally {
+        globalThis.removeEventListener("romm_tab_switch", onSwitch);
+      }
+      expect(switches).toEqual([{ tab: "properties" }]);
+      expect(vi.mocked(scrollHelpers.openScreenTwoTab)).toHaveBeenCalledWith(expect.anything(), "gameinfo");
+      vi.mocked(showContextMenu).mockClear();
+      act(() => {
+        items[1]!.props.onClick?.();
+      });
+      const core = vi.mocked(showContextMenu).mock.calls[0]?.[0] as ReactElement | undefined;
+      const coreLabels = getMenuItemsFromElement(core!).map((i) => i.props.children);
+      expect(coreLabels).toContain("BlastEm ✓");
     });
 
     it("has no star without Core", async () => {
@@ -3960,7 +4022,7 @@ describe("RomMPlaySection", () => {
       expect(document.querySelector('button[title="Steam Properties"]')).toBeNull();
       const items = await openRomMMenuAndGetItems(testAppId);
       const last = items.find((i) => i.key === "properties")!;
-      expect(last.props.children).toBe("Steam properties…");
+      expect(last.props.children).toBe("Steam shortcut properties…");
       act(() => {
         last.props.onClick?.();
       });
@@ -4601,6 +4663,26 @@ async function openRomMMenuAndGetItems(_appId: number): Promise<MenuItemElement[
   // Find the Options button via title attribute.
   const btn = document.querySelector('button[title="Options"]') as HTMLButtonElement | null;
   if (!btn) throw new Error("Options button not found");
+  vi.mocked(showContextMenu).mockClear();
+  act(() => {
+    btn.click();
+  });
+  const calls = vi.mocked(showContextMenu).mock.calls;
+  const el = calls[calls.length - 1]?.[0] as ReactElement | undefined;
+  if (!el) throw new Error("No context menu shown");
+  // The two items that open other surfaces (the Properties view, the emulator
+  // picker) lead the menu; the actions the tests below index follow them.
+  return getMenuItemsFromElement(el)
+    .filter(isMenuItem)
+    .filter((item) => !SURFACE_ITEMS.has(String(item.key)));
+}
+
+const SURFACE_ITEMS = new Set(["rom-properties", "emulator"]);
+
+/** Every item of the menu, the surface openers included. */
+async function openWholeRomMMenu(): Promise<MenuItemElement[]> {
+  const btn = document.querySelector<HTMLElement>('[title="Options"], [title="Properties"]');
+  if (!btn) throw new Error("Properties button not found");
   vi.mocked(showContextMenu).mockClear();
   act(() => {
     btn.click();

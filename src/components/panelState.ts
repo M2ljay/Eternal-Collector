@@ -63,6 +63,8 @@ export interface PanelState {
   conflicts: SyncConflict[];
   error: boolean;
   activeTab: string;
+  /** Whether Game Info shows its Properties view (the technical details) instead of its main view. */
+  propertiesOpen?: boolean;
   /** The last outside request (`utils/romTabRequest.ts`) that chose `activeTab`; the panel brings that tab into view. */
   revealTab?: RomTabReveal | null;
   raId: number | null;

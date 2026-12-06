@@ -108,7 +108,7 @@ function releaseUnsettledRun(
   setState((prev) => (prev.slotsLoading ? { ...prev, slotsLoading: false } : prev));
 }
 
-/** Load the ROM's save slots once the Your stuff tab (which holds the saves) is first shown. */
+/** Load the ROM's save slots once the saves are first shown: Your stuff, or Game Info's Properties (the slot details). */
 export function useSaveSlotsLoad(
   state: PanelState,
   slotsLoadedRef: MutableRefObject<boolean>,
@@ -119,9 +119,10 @@ export function useSaveSlotsLoad(
   // below and re-load automatically on reconnect (#1345).
   const isOffline = useRommConnectionState() === "offline";
   const { activeTab, saveSyncEnabled, romId } = state;
+  const savesShown = activeTab === "stuff" || (activeTab === "gameinfo" && !!state.propertiesOpen);
 
   useEffect(() => {
-    if (activeTab !== "stuff" || !saveSyncEnabled || !romId) return;
+    if (!savesShown || !saveSyncEnabled || !romId) return;
     if (slotsLoadedRef.current) return;
 
     // Known-offline fast path (#1345): the server slot fetch runs through the
@@ -148,5 +149,5 @@ export function useSaveSlotsLoad(
     // lifetime (two useRef objects and a useState setter) and never re-run this
     // effect; they are listed only because arriving as parameters puts them out
     // of reach of exhaustive-deps' stability inference.
-  }, [activeTab, saveSyncEnabled, romId, isOffline, slotsLoadedRef, readSeqs, setState]);
+  }, [savesShown, saveSyncEnabled, romId, isOffline, slotsLoadedRef, readSeqs, setState]);
 }

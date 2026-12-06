@@ -32,23 +32,44 @@ move along the tabs with the stick or D-pad: as on a Steam game page, the tab yo
 the open tab are always the same one. The page opens with Play selected, so one **Down** reaches the open tab. The open
 tab is underlined. Each tab holds what Steam's holds for a Steam game:
 
-| Tab        | What it shows                                                                                                                                                                                                                                                                      |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Activity   | Cards (Core's How long to beat first, Forge's Mods, Save sync), **Post-Game Summary** (when you last played and for how long), then **Activity**: your RetroAchievements progress with **View all achievements**, your latest unlocks and save sync                                |
-| Your stuff | **Achievements** (how many you've unlocked, your latest unlock, the unlocked and locked badges, **View all** for the full list, goals and notes), **Saves** (slots, versions, conflicts, when save sync is on), **Artwork** (cover, **Choose artwork…**)                           |
-| Community  | **Guides**: GameFAQs and YouTube walkthroughs for the game and its console, and for a RetroAchievements game its guide and its page. This is the one place the page offers guides                                                                                                  |
-| Game Info  | The cover, name and description, the facts (developer, release date, genres, modes, rating, region, languages, emulator), features (each with its icon), **Guides** (opens Community) and **Controller layout**, the ROM file, **Updates & DLC** (Windows), BIOS, How long to beat |
-| Mods       | Forge's tab, when Forge is installed                                                                                                                                                                                                                                               |
+| Tab        | What it shows                                                                                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity   | **Post-Game Summary** (when you last played and for how long), then **Activity**: your achievement progress with **View all achievements**, your latest unlocks and your cloud saves (Core's How long to beat card goes first when it has times)                 |
+| Your stuff | **Achievements** (how many you've unlocked with a crimson progress bar, your latest unlock with your other unlocks beside it, the locked badges, **View all** for the full list, goals and notes), **Saves**, **Artwork** (cover, **Choose artwork…**)           |
+| Community  | Four cards: **Walkthrough & Guides** (GameFAQs), **Video Walkthrough** (YouTube, for the game and its console), **Achievements Hub** (the game's RetroAchievements page) and **Enhancements** (the game's mods). The one place the page offers guides            |
+| Game Info  | The cover, name and description, the facts (developer, release date, genres, modes, rating, region, languages), features (platform, players, achievements, cloud saves, controller support), **Guides**, **Controller layout**, **Properties**, How long to beat |
+| Mods       | Forge's tab, when Forge is installed                                                                                                                                                                                                                             |
 
 What a Steam game has there and a ROM cannot (friends' posts and news, trading cards, reviews, discussions, the
-Workshop, the store page) is left out. A plugin such as Forge can add its own tab and Activity cards. Pressing a card
-opens what it sums up.
+Workshop, the store page) is left out. A plugin such as Forge can add its own tab and Activity cards (Forge's own Mods
+card is not shown: the Mods tab holds the same). Pressing a card opens what it sums up.
+
+**Saves** in Your stuff is one line, as a console shows it: **Automatic cloud sync**, when the saves last synced
+("Synced 1 hour ago") and where they stand ("Up to date", "Waiting to upload", "Newer save in the cloud", "Conflict").
+Pressing it opens the save details in Properties. Before you have chosen how a game's saves sync, the setup is shown
+there instead.
+
+### Properties
+
+The technical details of a game are in **Properties**, as a Steam game's are: open it with **Properties** at the end of
+Game Info's buttons, from the cloud saves line in Your stuff, or with **Properties…** in the cog's menu. It replaces
+Game Info's main view (the tab stays Game Info) and holds:
+
+- **ROM File**: the downloaded file, and a note when nothing in it can be launched;
+- **Emulator**: the emulator or core the game starts with, or the **BIOS** pane (the files, their state and the core
+  they are shown against) when the system needs BIOS files;
+- **Save sync with RomM** (when save sync is on): the slots, the files in each, previous versions and conflicts, and **+
+  New Slot**;
+- **Updates & DLC** (Windows, installed games).
+
+**Back to Game Info** returns to the main view; so does opening another tab.
 
 ### The options button
 
-The cog in the play bar opens **Options**: Refresh Artwork, Refresh Metadata, Sync Save Files, Download BIOS, Choose
-artwork…, Steam properties…, Delete Local Saves and Uninstall. The chip button (only when the system has more than one
-emulator) picks the emulator or core.
+The cog in the play bar opens **Properties**: **Properties…** (the view above), **Emulator…** (on Windows, when the
+system has more than one emulator: picks the emulator or core), Refresh Artwork, Refresh Metadata, Sync Save Files,
+Download BIOS, Choose artwork…, Steam shortcut properties…, Delete Local Saves and Uninstall. On the Steam Deck layout
+the chip button next to the cog picks the emulator or core.
 
 ### The Core design (Windows)
 
@@ -60,31 +81,30 @@ the bottom, above Steam's button hints, a see-through play bar holds:
 
 - **Play**, a compact button with its icon and name centred together: dark grey like the other buttons, turning crimson
   with a short white line under its name when selected. **Install** looks and behaves the same way. While a game
-  downloads, the button shows the progress instead; then the disc, executable and version pickers when the game
-  has them, drawn like the icons at the right;
-- the facts as Steam shows them, a small label over each value: last played, play time, achievements (when RomM knows
-  the game) and the emulator or core the game starts with;
-- plain icons at the far right: with Core, Core's **Favorite** star first (adds the game to Steam's Favorites), then
-  the emulator picker (when the system has more than one), Mods (unless Forge's Mods tab is there), **save sync** (a
-  cloud: a tick when synced, an arrow when waiting, crimson when there is a conflict, crossed out when save sync is off;
-  it opens Your stuff), **controller layout** (Steam's controller configurator for the game) and **options** (the cog,
-  which also holds Uninstall). The **≡** (Start) button opens the options from anywhere on the play bar.
+  downloads, the button shows the progress instead; then the disc, executable and version pickers when the game has
+  them, drawn like the icons at the right;
+- the facts as Steam shows them, a small label over each value: last played, play time and achievements (when RomM knows
+  the game); a warning joins them only when something needs you (RomM offline, a legacy save slot, missing BIOS);
+- plain icons at the far right, as on a Steam game page: with Core, Core's **Favorite** star first (adds the game to
+  Steam's Favorites), Mods (only without Forge's Mods tab), **controller layout** (Steam's controller configurator for
+  the game) and **Properties** (the cog, which also holds the emulator picker and Uninstall). The **≡** (Start) button
+  opens the same menu from anywhere on the play bar. Save sync is in Your stuff and Properties, not on the play bar.
 
-**Screen two** is one press of the D-pad down from the play bar, which lands on the open tab. It is black with Core's drifting
-stars (Core draws them when Core UI is on; otherwise The Collector draws the same stars itself, sharp at the screen's
-resolution) and holds
-the tabs, lettered and placed as on a Steam game page, and the open tab's sections. As on a Steam game page, the tabs
-stay at the top while the tab's sections scroll under them, and the D-pad keeps the selected section in view, clear of
-the footer. The page moves a whole screen at a time and never rests in between: down from the play bar slides the hero
-art away to screen two, as a Steam game page does, and up from the tabs (back to the play bar button you came down
-from) or **Y** ("Scroll to top", anywhere on screen two, back to Play) slides back to screen one; with Windows' animations turned off it jumps instead. Each tab opens at its top.
-**LB** and **RB** switch tabs from anywhere on screen two, and the selection moves with the open tab, as on a Steam game
-page. Sections have no boxes: their items sit on the stars under small grey headings. Warnings about save sync appear
-at the top of screen two.
+**Screen two** is one press of the D-pad down from the play bar, which lands on the open tab. It is black with Core's
+drifting stars (Core draws them when Core UI is on; otherwise The Collector draws the same stars itself, sharp at the
+screen's resolution) and holds the tabs, lettered and placed as on a Steam game page, and the open tab's sections. As on
+a Steam game page, the tabs stay at the top while the tab's sections scroll under them, and the D-pad keeps the selected
+section in view, clear of the footer. The page moves a whole screen at a time and never rests in between: down from the
+play bar slides the hero art away to screen two, as a Steam game page does, and up from the tabs (back to the play bar
+button you came down from) or **Y** ("Scroll to top", anywhere on screen two, back to Play) slides back to screen one;
+with Windows' animations turned off it jumps instead. Each tab opens at its top. **LB** and **RB** switch tabs from
+anywhere on screen two, and the selection moves with the open tab, as on a Steam game page. Sections have no boxes:
+their items sit on the stars under small grey headings. Warnings about save sync appear at the top of screen two.
 
-Whatever is selected is marked the way Core marks it everywhere: a section, card or row turns grey with a crimson bar
-on its left; a button, tab or play bar icon turns grey with a short crimson line underneath, inside it (the open tab
-shows that same line, so a tab never has two); an achievement badge gets a crimson ring. In the saves, the slot in use carries a light **ACTIVE** tag, so it never looks selected.
+Whatever is selected is marked the way Core marks it everywhere: a section, card or row turns grey with a crimson bar on
+its left; a button, tab or play bar icon turns grey with a short crimson line underneath, inside it (the open tab shows
+that same line, so a tab never has two); an achievement badge gets a crimson ring. In the saves, the slot in use carries
+a light **ACTIVE** tag, so it never looks selected.
 
 With Core UI off, or without Core, screen two is plain black and everything works the same, without the Favorite star
 and the How long to beat card.
@@ -147,8 +167,8 @@ applies after **Sync now & switch** and **Switch anyway**; the latter bypasses o
 cannot provide a definitive answer because of a timeout, connection/sign-in/server error, or malformed response, the
 local switch is allowed to continue. In particular, the offline **Switch anyway** path does not wait through the normal
 retry sequence. A target-specific refusal does not by itself change the plugin's global online/offline status. When the
-refusal follows a **Sync now & switch** whose upload already succeeded, the saves in **Your stuff** are refreshed as
-well, so it shows the saves that were just uploaded rather than the state from before the sync.
+refusal follows a **Sync now & switch** whose upload already succeeded, the save details (**Properties**) are refreshed
+as well, so they show the saves that were just uploaded rather than the state from before the sync.
 
 Switching **never deletes anything.** ROM files already on disk stay put, and save files are never moved or deleted by a
 switch. What happens depends on whether the version you're leaving is downloaded and whether its saves are synced:
@@ -161,7 +181,7 @@ switch. What happens depends on whether the version you're leaving is downloaded
   switch back to that version), and **Cancel**. When RomM is unreachable the saves can't be uploaded, so the dialog
   drops the sync option and offers only **Switch anyway** and **Cancel**, explaining why.
 
-When you leave a downloaded version with unsynced saves behind, the saves in **Your stuff** show a reminder banner
+When you leave a downloaded version with unsynced saves behind, the save details (**Properties**) show a reminder banner
 ("switch back to sync them") so those saves aren't forgotten. It does not recommend switching back to a version
 positively confirmed as no longer available on RomM; it skips that retained row and continues checking any later live
 versions.
@@ -654,15 +674,15 @@ the RomM cover back. The hero banner, logo, wide grid and icon are never replace
 
 ### Choosing a game's cover
 
-**Choose artwork…** (in the Options menu, or in **Your stuff**) lists every portrait picture SteamGridDB has for the
-game, best case cover first, each shown in the 2:3 frame it will have in your library. Authors known for case templates
-are marked "case template", and the picture in use is marked "in use". Move with the D-pad and press **A** to use one;
-it is fitted to Steam's cover shape with black bars, never stretched. Your choice is kept: syncs and the automatic case
-cover leave it alone, and **Refresh Artwork** downloads the same picture again. If the list says no SteamGridDB game is
-known yet, tap **Refresh Artwork** first so the plugin can find the game.
+**Choose artwork…** (in the cog's menu, or in **Your stuff**) lists every portrait picture SteamGridDB has for the game,
+best case cover first, each shown in the 2:3 frame it will have in your library. Authors known for case templates are
+marked "case template", and the picture in use is marked "in use". Move with the D-pad and press **A** to use one; it is
+fitted to Steam's cover shape with black bars, never stretched. Your choice is kept: syncs and the automatic case cover
+leave it alone, and **Refresh Artwork** downloads the same picture again. If the list says no SteamGridDB game is known
+yet, tap **Refresh Artwork** first so the plugin can find the game.
 
 The full set of per-game actions — refresh artwork, choose artwork, refresh metadata, sync save files, download BIOS,
-and uninstall — is available from the Options menu (the cog in the play bar).
+and uninstall — is available from the cog's menu in the play bar.
 
 ![Options context menu with Refresh Artwork, Sync Save Files, Download BIOS, and Uninstall entries](../assets/screenshot-actions.jpg)
 

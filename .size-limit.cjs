@@ -20,11 +20,17 @@
 // canvas at devicePixelRatio (CoreStars), and Play / Install take the primary-button rules (gunmetal at rest, crimson
 // and a white line on focus). Together about 9.4 KB, from 869.88 KB to 879.25 KB. The margin is kept small so the next
 // growth is a decision again.
+//
+// 885 KB -> 890 KB (0.34.6): ROM game page parity with Steam's (Core 3.4.19 queue, item W19). Game Info's
+// Properties view (the ROM file, emulator and BIOS, save slots and updates moved off the main tabs, reachable from
+// the cog and a Properties button), the console-style cloud saves row, Steam's four-card Community grid and the
+// achievement row beside the latest unlock; the Save sync card and the save sync cloud icon went. About 5 KB,
+// from 883.58 KB to 888.55 KB. The margin is kept small so the next growth is a decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "885 KB",
+    limit: "890 KB",
   },
 ];

@@ -15,7 +15,7 @@ import { showToast } from "../utils/toast";
 import { ConfirmModal, Focusable, Menu, MenuItem, MenuSeparator, showContextMenu, showModal } from "@decky/ui";
 import { basicAppDetailsSectionStylerClasses } from "../utils/deckyUiInternals";
 import { ensureNativeLookStyles, joinCls, nativeLook, NativeMenuButton, rc } from "../utils/nativeLook";
-import { CogIcon, ChipIcon, GamepadIcon, SaveSyncIcon, WarningIcon } from "./icons";
+import { CogIcon, ChipIcon, GamepadIcon, WarningIcon } from "./icons";
 import { CustomPlayButton } from "./CustomPlayButton";
 import { DiscSelector } from "./DiscSelector";
 import { ExeSelector } from "./ExeSelector";
@@ -803,7 +803,8 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
     }
   };
 
-  const showCoreMenu = (e: Event) => {
+  const showCoreMenu = (e: Event) => showCoreMenuAt(getEventTarget(e));
+  const showCoreMenuAt = (anchor: HTMLElement | undefined) => {
     // Both pickers share the builder in utils/emulatorMenu. The game-detail menu
     // carries the "Use System Override" reset item (the only clear path, #211);
     // every bakeable emulator entry PINS the per-game override.
@@ -823,24 +824,31 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
           detach(handleChangeGameCore(label));
         },
       }),
-      getEventTarget(e),
+      anchor,
     );
   };
 
 
-  // The save sync button shows the saves in Your stuff on screen two, or
-  // Activity's Save sync card when save sync is off (no saves pane then). The
-  // focus moves to that tab: screen two is held only while it has the focus.
-  const openSaveSync = (e: Event) => {
-    const tab = detail.saveSyncEnabled ? "stuff" : "activity";
-    globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab } }));
-    const target = getEventTarget(e);
-    if (target) openScreenTwoTab(target, tab);
+  // Properties is Game Info's Properties view on screen two (the ROM file, the
+  // emulator and BIOS, the save slots). The focus moves there: screen two is
+  // held only while it has the focus.
+  const openProperties = (anchor: HTMLElement | undefined) => {
+    globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
+    if (anchor) openScreenTwoTab(anchor, "gameinfo");
   };
 
   const showRomMMenu = (e: Event) => {
+    const anchor = getEventTarget(e);
     showContextMenu(
-      <Menu label="Options">
+      <Menu label="Properties">
+        <MenuItem key="rom-properties" onClick={() => openProperties(anchor)}>
+          Properties…
+        </MenuItem>
+        {nativeLook() && detail.emulators.length > 1 ? (
+          <MenuItem key="emulator" onClick={() => showCoreMenuAt(anchor)}>
+            Emulator…
+          </MenuItem>
+        ) : null}
         <MenuItem
           key="refresh-artwork"
           onClick={() => {
@@ -891,7 +899,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
             SteamClient.Apps.OpenAppSettingsDialog(appId, "general");
           }}
         >
-          Steam properties…
+          Steam shortcut properties…
         </MenuItem>
         <MenuSeparator key="sep" />
         <MenuItem key="delete-saves" tone="destructive" onClick={handleDeleteSaves}>
@@ -907,7 +915,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
           Uninstall
         </MenuItem>
       </Menu>,
-      getEventTarget(e),
+      anchor,
     );
   };
 
@@ -980,12 +988,6 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
       detail.achievementTotal > 0 ? `${detail.achievementEarned}/${detail.achievementTotal}` : `${detail.achievementEarned}`;
     if (native) statParts.push(stat("achievements", "Achievements", countLabel));
     else infoItems.push(infoItem("achievements", "ACHIEVEMENTS", countLabel));
-  }
-
-  // The emulator the game launches with: a ROM's counterpart of nothing on
-  // Steam's bar, so it goes last.
-  if (native && detail.activeCoreLabel) {
-    statParts.push(stat("emulator", "Emulator", detail.activeCoreLabel));
   }
 
   // Save Sync moved to dedicated tab — show legacy slot warning only
@@ -1074,20 +1076,12 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
           flow-children="row"
         >
           <CoreFavoriteStar appId={appId} romId={detail.romId ?? 0} />
-          {detail.emulators.length > 1 ? (
-            <NativeMenuButton key="core-btn" onClick={showCoreMenu} onFocus={scrollToTop} title="Emulator Core">
-              <ChipIcon size={22} />
-            </NativeMenuButton>
-          ) : null}
           <ModsButton
             romId={detail.romId}
             romName={detail.romName}
             installed={detail.installed}
             onFocus={scrollToTop}
           />
-          <NativeMenuButton onClick={openSaveSync} onFocus={scrollToTop} title="Save sync">
-            <SaveSyncIcon enabled={detail.saveSyncEnabled} status={detail.saveSyncStatus} />
-          </NativeMenuButton>
           <NativeMenuButton
             onClick={() => SteamClient.Apps.ShowControllerConfigurator(appId)}
             onFocus={scrollToTop}
@@ -1095,7 +1089,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
           >
             <GamepadIcon size={22} />
           </NativeMenuButton>
-          <NativeMenuButton onClick={showRomMMenu} onFocus={scrollToTop} title="Options">
+          <NativeMenuButton onClick={showRomMMenu} onFocus={scrollToTop} title="Properties">
             <CogIcon size={22} />
           </NativeMenuButton>
         </Focusable>

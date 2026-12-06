@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { showModal } from "@decky/ui";
-import { BUILTIN_CARD_ORDER, romOverviewCards, saveSyncChip, type RomOverviewCardsProps } from "./RomOverviewCards";
-import { ExtensionOverviewCards } from "./GamePageExtensions";
+import { ExtensionOverviewCards, HIDDEN_CARDS } from "./GamePageExtensions";
 import { RomMediaTab } from "./RomMediaTab";
-import { SaveSyncIcon } from "./icons";
 import { consoleFamily, core } from "../theme/coreTokens";
 import {
   corePageCss,
@@ -14,18 +12,6 @@ import {
   GAME_VIEW_CLASS,
   HERO_TINT,
 } from "../utils/corePageStyles";
-import type { SaveStatus } from "../types";
-
-function status(display?: "synced" | "pending" | "conflict" | "none"): SaveStatus {
-  return {
-    rom_id: 1,
-    files: [],
-    playtime: { total_seconds: 0, session_count: 0, last_session_start: null, last_session_duration_sec: null },
-    device_id: "d",
-    last_sync_check_at: null,
-    ...(display ? { save_sync_display: { status: display, label: "", last_sync_at: null } } : {}),
-  } as unknown as SaveStatus;
-}
 
 describe("consoleFamily", () => {
   it.each([
@@ -42,38 +28,6 @@ describe("consoleFamily", () => {
   });
 });
 
-describe("saveSyncChip", () => {
-  it("says Off when save sync is off, whatever the status", () => {
-    expect(saveSyncChip(false, status("synced"), 0).label).toBe("Off");
-  });
-
-  it("puts a conflict first, crimson with white text", () => {
-    expect(saveSyncChip(true, status("synced"), 1)).toEqual({
-      label: "Conflict",
-      background: core.crimson,
-      color: core.white,
-    });
-  });
-
-  it("draws done in Core's success green, waiting quiet, crimson only for a conflict", () => {
-    expect(saveSyncChip(true, status("synced"), 0)).toEqual({
-      label: "Synced with RomM",
-      background: core.success,
-      color: core.black,
-    });
-    expect(saveSyncChip(true, status("pending"), 0)).toEqual({
-      label: "Waiting to sync",
-      background: core.gunmetalRaised,
-      color: core.steel,
-    });
-  });
-
-  it("does not claim anything before a status has been read", () => {
-    expect(saveSyncChip(true, null, 0).label).toBe("Not checked yet");
-    expect(saveSyncChip(true, status("none"), 0).label).toBe("No saves yet");
-  });
-});
-
 describe("Overview cards", () => {
   const ctx = {
     appId: 5,
@@ -84,62 +38,44 @@ describe("Overview cards", () => {
     installed: true,
     locale: "en",
   };
-  const props = (over: Partial<RomOverviewCardsProps> = {}): RomOverviewCardsProps => ({
-    saveSyncEnabled: true,
-    saveStatus: status("synced"),
-    conflictCount: 0,
-    onOpenTab: vi.fn(),
-    ...over,
+  const card = (id: string, order: number | undefined) => ({
+    seq: order ?? 0,
+    revision: 0,
+    extension: {
+      id,
+      kind: "overviewCard" as const,
+      label: id,
+      ...(order === undefined ? {} : { order }),
+      render: () => id.toUpperCase(),
+    },
   });
 
-  it("draws only the Save sync card of its own (the achievements have their own section), and it opens Your stuff", () => {
-    const onOpenTab = vi.fn();
-    expect(romOverviewCards(props({ onOpenTab })).map((c) => c.key)).toEqual(["saves"]);
-    const { getByText } = render(
-      <ExtensionOverviewCards entries={[]} ctx={ctx} builtins={romOverviewCards(props({ onOpenTab }))} />,
-    );
-    fireEvent.click(getByText("Save sync"));
-    expect(onOpenTab).toHaveBeenLastCalledWith("stuff");
+  it("draws nothing of its own: no Save sync card, and no grid without registered cards", () => {
+    const { container } = render(<ExtensionOverviewCards entries={[]} ctx={ctx} />);
+    expect(container.textContent).toBe("");
+    expect(container.querySelector(".romm-core-cards")).toBeNull();
   });
 
-  it("does not open a Saves tab that save sync being off has removed", () => {
-    const onOpenTab = vi.fn();
-    const { getByText } = render(
-      <ExtensionOverviewCards
-        entries={[]}
-        ctx={ctx}
-        builtins={romOverviewCards(props({ saveSyncEnabled: false, saveStatus: null, onOpenTab }))}
-      />,
-    );
-    fireEvent.click(getByText("Save sync"));
-    expect(onOpenTab).not.toHaveBeenCalled();
-  });
-
-  it("places registered cards among its own by order: Core's How long to beat first, Mods at 20, Club at 40", () => {
-    const card = (id: string, order: number | undefined) => ({
-      seq: order ?? 0,
-      revision: 0,
-      extension: {
-        id,
-        kind: "overviewCard" as const,
-        label: id,
-        ...(order === undefined ? {} : { order }),
-        render: () => id.toUpperCase(),
-      },
-    });
+  it("places registered cards by order, Core's How long to beat first", () => {
     const { container } = render(
       <ExtensionOverviewCards
-        entries={[card("club", 40), card("core.hltb", 50), card("forge.mods.card", 20), card("late", undefined)]}
+        entries={[card("club", 40), card("core.hltb", 50), card("late", undefined), card("early", 20)]}
         ctx={ctx}
-        builtins={romOverviewCards(props())}
       />,
     );
-    const order = Array.from(container.querySelectorAll(".romm-core-card-slot, .romm-ext-card")).map(
-      (el) => el.getAttribute("data-extension-id") ?? el.textContent.slice(0, 10),
+    const order = Array.from(container.querySelectorAll(".romm-ext-card")).map((el) =>
+      el.getAttribute("data-extension-id"),
     );
-    // Core's How long to beat comes first whatever its order (Core's game view contract).
-    expect(order).toEqual(["core.hltb", "forge.mods.card", "Save syncS", "club", "late"]);
-    expect(BUILTIN_CARD_ORDER).toEqual({ achievements: 10, saves: 30 });
+    expect(order).toEqual(["core.hltb", "early", "club", "late"]);
+  });
+
+  it("leaves Forge's Mods card off Activity: the Mods tab carries it", () => {
+    expect(HIDDEN_CARDS.has("forge.mods.card")).toBe(true);
+    const { container } = render(
+      <ExtensionOverviewCards entries={[card("forge.mods.card", 20), card("club", 40)]} ctx={ctx} />,
+    );
+    expect(container.querySelector('[data-extension-id="forge.mods.card"]')).toBeNull();
+    expect(container.querySelector('[data-extension-id="club"]')).not.toBeNull();
   });
 });
 
@@ -363,10 +299,29 @@ describe("corePageCss", () => {
     ]) {
       expect(css).toMatch(new RegExp(`\\.${cls} \\{[^}]*background: transparent;`));
     }
+    // Steam's section headings: Title Case, 18px / 500, on the starfield; the grey caps stay for kickers.
     expect(css).toMatch(
-      /\.romm-core-heading \{[^}]*font-size: 12px; font-weight: 700;[^}]*color: #9AA4AE; text-transform: uppercase;/,
+      /\.romm-core-heading \{[^}]*font-size: 18px; font-weight: 500;[^}]*color: #D6DCE4; text-transform: none;/,
     );
+    expect(css).toMatch(/\.romm-cheevo-section-title \{[^}]*text-transform: uppercase; color: #9AA4AE;/);
     expect(css).not.toMatch(/\.romm-(core-card|panel-section|core-panel|ext-card) \{[^}]*background: #1A1D21/i);
+  });
+
+  it("draws the achievement progress as Steam's: a visible track with Core's crimson fill", () => {
+    const css = corePageCss();
+    expect(css).toMatch(/\.romm-cheevo-progress-bar \{[^}]*flex: 1 1 auto;[^}]*background: #2A2F36;/);
+    expect(css).toMatch(/\.romm-cheevo-progress-fill \{ height: 100%; background: #E0314A; \}/);
+  });
+
+  it("lays the Community cards out as Steam's: four columns 14px apart, 6px corners, the short line on focus", () => {
+    const css = corePageCss();
+    expect(css).toMatch(
+      /\.romm-community-cards \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); gap: 14px; \}/,
+    );
+    expect(css).toMatch(/\.romm-community-card \{[^}]*border-radius: 6px !important;/);
+    expect(css).toMatch(/\.romm-community-art \{[^}]*aspect-ratio: 16 \/ 9; border-radius: 6px;/);
+    expect(css).toMatch(/\.romm-community-card\.gpfocus \{ background-color: #4B545D !important;/);
+    expect(css).toMatch(/\.romm-cloud-row\.gpfocus \{ background-color: #4B545D !important;/);
   });
 
   it("makes screen two one view tall, the tab row at its top and the tab content in a scroller of its own", () => {
@@ -468,20 +423,5 @@ describe("corePageCss", () => {
     } finally {
       delete host[Symbol.for("core.gameView")];
     }
-  });
-});
-
-describe("SaveSyncIcon", () => {
-  it.each([
-    [false, "synced", "off"],
-    [true, "synced", "synced"],
-    [true, "pending", "pending"],
-    [true, "conflict", "conflict"],
-    [true, null, "unknown"],
-  ] as const)("enabled=%s status=%s is drawn as %s", (enabled, value, shown) => {
-    const { container } = render(<SaveSyncIcon enabled={enabled} status={value} />);
-    const svg = container.querySelector("svg")!;
-    expect(svg.dataset.saveSync).toBe(shown);
-    expect(svg.getAttribute("stroke")).toBe(shown === "conflict" ? "#EA5A68" : "currentColor");
   });
 });

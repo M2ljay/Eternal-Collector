@@ -115,11 +115,24 @@ describe("game page extensions on the ROM page", () => {
     expect(tabButton(container, "Early")).toBeDefined();
   });
 
+  it("leaves Forge's Mods card off Activity, where its Mods tab carries it", async () => {
+    registerGamePageExtension({ id: "forge.mods", kind: "tab", label: "Mods", render: () => "TAB BODY" });
+    registerGamePageExtension({
+      id: "forge.mods.card",
+      kind: "overviewCard",
+      label: "Mods",
+      render: () => "MODS CARD",
+    });
+    const { container } = await mountPanel();
+    expect(container.textContent).not.toContain("MODS CARD");
+    expect(container.querySelector(".romm-ext-card")).toBeNull();
+  });
+
   it("renders Overview cards on Activity only, and a card can open its extension's tab", async () => {
     let seen: RomPageContext | null = null;
     registerGamePageExtension({ id: "forge.mods", kind: "tab", label: "Mods", render: () => "TAB BODY" });
     registerGamePageExtension({
-      id: "forge.mods.card",
+      id: "club.card",
       kind: "overviewCard",
       label: "Mods",
       render: (ctx) => {
@@ -156,7 +169,7 @@ describe("game page extensions on the ROM page", () => {
     const { container } = await mountPanel();
     spy.mockRestore();
     expect(container.textContent).toContain("FINE CARD");
-    expect(container.textContent).toContain("Save sync");
+    expect(container.querySelector(".romm-activity-feed")).not.toBeNull();
     expect(backend.logError).toHaveBeenCalledWith(
       expect.stringContaining("Game page extension broken failed to render and is hidden"),
     );
@@ -183,7 +196,7 @@ describe("game page extensions on the ROM page", () => {
     act(() => unregister());
     await flushAsync();
     expect(container.textContent).not.toContain("X BODY");
-    expect(container.textContent).toContain("Save sync");
+    expect(container.querySelector(".romm-tab-active")?.textContent).toBe("Activity");
   });
 
   it("re-renders an extension when its own subscribe fires", async () => {

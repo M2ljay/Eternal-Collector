@@ -6,13 +6,19 @@
  * for a tab nobody opened would fire those requests on every game page.
  *
  * What each tab holds is listed in `docs/architecture/rom-game-page.md`. The
- * Overview cards, the activity feed, the Community pane, the installed content,
- * the achievements, the BIOS pane and Core's How long to beat card are not built here: the panel places them,
+ * Overview cards, the activity feed, the Community pane, the achievements and
+ * Core's How long to beat card are not built here: the panel places them,
  * because they need the extension registry or are mounted for every ROM.
  */
 
 import type { ReactElement } from "react";
-import { GameInfoTab } from "./GameInfoTab";
+import { Focusable } from "@decky/ui";
+import { BiosTab } from "./BiosTab";
+import { CloudSavesRow } from "./CloudSavesRow";
+import { FocusOnMountButton } from "./FocusOnMountButton";
+import { GameContentSection } from "./GameContentSection";
+import { GameInfoTab, romFileSection } from "./GameInfoTab";
+import { infoRow, section } from "./panelSection";
 import { RomMediaTab } from "./RomMediaTab";
 import { SavesTab } from "./SavesTab";
 import { SlotSetupWizard } from "./SlotSetupWizard";
@@ -33,10 +39,12 @@ function announceSaveSyncChange(romId: number): void {
   );
 }
 
-/** The Game Info tab's panel (cover, description, facts, features), its buttons and the ROM file; the emulator fact stands in for the BIOS pane's when the core needs no BIOS. */
+/** The Game Info tab's panel (cover, description, facts, features) and its buttons. */
 export function gameInfoPane(
   { appId, state }: Pick<TabContentContext, "appId" | "state">,
   onOpenTab: (tab: string) => void,
+  onOpenProperties: () => void,
+  focusProperties = false,
 ): ReactElement {
   return (
     <GameInfoTab
@@ -47,14 +55,48 @@ export function gameInfoPane(
       languages={state.languages}
       metadata={state.metadata}
       platformName={state.platformName}
-      installed={state.installed}
-      installedRom={state.installedRom}
-      emulatorLabel={state.biosStatus ? null : (state.coreInfo?.active_core_label ?? null)}
       coverBase64={state.coverBase64}
       raId={state.raId}
       saveSyncEnabled={state.saveSyncEnabled}
       onOpenTab={onOpenTab}
+      onOpenProperties={onOpenProperties}
+      focusProperties={focusProperties}
     />
+  );
+}
+
+/**
+ * Game Info's Properties view: the technical details a Steam game keeps in its
+ * Properties — the ROM file, the emulator and its BIOS, the save-sync slots and
+ * files (with versions and conflicts), and the updates and DLC — under a way
+ * back to Game Info.
+ */
+export function propertiesPane(ctx: TabContentContext, onClose: () => void): ReactElement {
+  const { binding, state } = ctx;
+  const emulator = state.biosStatus ? null : (state.coreInfo?.active_core_label ?? null);
+  return (
+    <div key="tab-properties" className="romm-properties" data-romm="true">
+      <div className="romm-core-section">
+        <div className="romm-core-heading">Properties</div>
+        <Focusable className="romm-gi-buttons" flow-children="row">
+          <FocusOnMountButton takeFocus={true} onClick={onClose}>
+            Back to Game Info
+          </FocusOnMountButton>
+        </Focusable>
+      </div>
+      {romFileSection(state.installed, state.installedRom)}
+      {emulator ? section("emulator", "Emulator", infoRow("active-core", "Active Core", emulator)) : null}
+      <BiosTab biosStatus={state.biosStatus} biosLevel={state.biosLevel} coreInfo={state.coreInfo} isActive={true} />
+      {state.saveSyncEnabled ? (
+        <div key="properties-saves" className="romm-core-section">
+          <div className="romm-core-heading">Save sync with RomM</div>
+          <div className="romm-core-panel romm-saves-panel">{savesBody(ctx)}</div>
+        </div>
+      ) : null}
+      {state.installed ? (
+        <GameContentSection key={`content-${binding.romId}`} romId={binding.romId} romName={state.romName} />
+      ) : null}
+    </div>
   );
 }
 
@@ -68,14 +110,28 @@ export function mediaPane({ appId, binding, state }: TabContentContext): ReactEl
   );
 }
 
-/** The Your stuff tab's saves pane: the slot setup, then the saves; null while save sync is off. */
-export function savesPane({ appId, binding, state }: TabContentContext): ReactElement | null {
+/**
+ * The Your stuff tab's saves: the slot setup until it is done, then the one
+ * console-style row (its details are in Properties); null while save sync is off.
+ */
+export function savesPane(ctx: TabContentContext, onOpenDetails: () => void): ReactElement | null {
+  const { state } = ctx;
   if (!state.saveSyncEnabled) return null;
 
   return (
     <div key="tab-saves-section" className="romm-core-section" data-romm="true">
       <div className="romm-core-heading">Saves</div>
-      <div className="romm-core-panel romm-saves-panel">{savesBody({ appId, binding, state })}</div>
+      {state.slotConfirmed ? (
+        <Focusable flow-children="column">
+          <CloudSavesRow
+            saveStatus={state.saveStatus}
+            conflictCount={state.conflicts.length}
+            onOpenDetails={onOpenDetails}
+          />
+        </Focusable>
+      ) : (
+        <div className="romm-core-panel romm-saves-panel">{savesBody(ctx)}</div>
+      )}
     </div>
   );
 }

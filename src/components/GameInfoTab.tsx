@@ -2,17 +2,17 @@
  * GameInfoTab — the Game Info tab's own panes on a ROM game page, laid out as
  * Steam's Game Info: one panel with the cover, the description and the facts
  * ("Developer: …", "Release Date: …") beside it and a feature list on the right
- * (platform, players, RetroAchievements, save sync, controller), each row with
- * its line icon as Steam's list has under Core; a row of
- * buttons under it (Steam: Store Page, DLC, Guides…; here Guides, which opens
- * the Community tab where the guides live, and the controller layout); then the
- * ROM File section.
- * Updates & DLC, the BIOS and emulator pane and Core's How long to beat card
- * follow it, placed by the panel.
+ * (platform, players, achievements, cloud saves, controller), each row with
+ * its line icon as Steam's list has under Core; then a row of buttons under it
+ * (Steam: Store Page, DLC, Guides…; here Guides, which opens the Community tab
+ * where the guides live, the controller layout, and Properties). Core's How long
+ * to beat card follows it, placed by the panel. The technical details (the ROM
+ * file, the emulator and BIOS, the save slots, updates and DLC) are not here:
+ * they are in the Properties view (`romFileSection` is drawn there).
  *
  * Render only, from props — nothing here fetches. The panel streams state in as
- * its background reads land, so this pane is routinely open before the cover,
- * the installed-rom record and a stale metadata refresh arrive.
+ * its background reads land, so this pane is routinely open before the cover
+ * and a stale metadata refresh arrive.
  *
  * CSS classes prefixed with `romm-panel-` / `romm-gi-` are injected separately by
  * styleInjector and, on the Core page, `utils/corePageStyles.ts`.
@@ -24,6 +24,7 @@ import type { InstalledRom, RomMetadata } from "../types";
 import { infoRow, section } from "./panelSection";
 import { MONTHS } from "../utils/formatters";
 import { playerCountLabel } from "../utils/pluralize";
+import { FocusOnMountButton } from "./FocusOnMountButton";
 import { GameFeatureIconSvg, type GameFeatureIcon } from "./gameInfoIcons";
 
 interface GameInfoTabProps {
@@ -35,15 +36,15 @@ interface GameInfoTabProps {
   languages: string[];
   metadata: RomMetadata | null;
   platformName: string;
-  installed: boolean;
-  installedRom: InstalledRom | null;
-  /** The emulator or core the game launches with; null hides the row (the BIOS pane names it then). */
-  emulatorLabel?: string | null;
   coverBase64?: string | null;
   raId?: number | null;
   saveSyncEnabled?: boolean;
   /** Opens another tab of the page (the guides live in Community). */
   onOpenTab?: (tab: string) => void;
+  /** Opens the Properties view (the technical details). */
+  onOpenProperties?: () => void;
+  /** Whether the Properties button takes the focus as it shows (on the way back from that view). */
+  focusProperties?: boolean;
 }
 
 /** Format a Unix timestamp (seconds) as a release date string (e.g. "15 Mar 2003") */
@@ -76,7 +77,6 @@ export function gameFacts(props: GameInfoTabProps): ReactElement[] {
     rows.push(fact("rating", "Rating", `${Math.round(meta.average_rating)}%`));
   if (props.regions.length > 0) rows.push(fact("regions", "Region", props.regions.join("/")));
   if (props.languages.length > 0) rows.push(fact("languages", "Languages", props.languages.join(", ")));
-  if (props.emulatorLabel) rows.push(fact("emulator", "Emulator", props.emulatorLabel));
   return rows;
 }
 
@@ -86,21 +86,21 @@ export interface GameFeature {
   label: string;
 }
 
-/** The feature list on the right, as Steam lists Single-Player, Achievements, Cloud Saves… */
+/** The feature list on the right, in Steam's words (Single-Player, Achievements, Cloud Saves, Full Controller Support). */
 export function gameFeatures(props: GameInfoTabProps): GameFeature[] {
   const features: GameFeature[] = [];
   if (props.platformName) features.push({ key: "platform", icon: "platform", label: props.platformName });
   const players = playerCountLabel(props.metadata?.player_count);
   const single = props.metadata?.player_count.trim() === "1";
   if (players) features.push({ key: "players", icon: single ? "player" : "players", label: players });
-  if (props.raId) features.push({ key: "achievements", icon: "achievements", label: "RetroAchievements" });
-  if (props.saveSyncEnabled) features.push({ key: "save-sync", icon: "saveSync", label: "Save sync with RomM" });
-  features.push({ key: "controller", icon: "controller", label: "Steam Input controller support" });
+  if (props.raId) features.push({ key: "achievements", icon: "achievements", label: "Achievements" });
+  if (props.saveSyncEnabled) features.push({ key: "save-sync", icon: "saveSync", label: "Cloud Saves" });
+  features.push({ key: "controller", icon: "controller", label: "Full Controller Support" });
   return features;
 }
 
-/** The ROM File section — present only once the ROM is on disk. */
-function romFileSection(installed: boolean, installedRom: InstalledRom | null): ReactElement | null {
+/** The ROM File section of the Properties view — present only once the ROM is on disk. */
+export function romFileSection(installed: boolean, installedRom: InstalledRom | null): ReactElement | null {
   if (!installed || !installedRom) return null;
 
   // A downloaded ROM the system cannot launch keeps its files and its row; only
@@ -150,8 +150,12 @@ export const GameInfoTab: FC<GameInfoTabProps> = (props) => {
         <DialogButton onClick={() => SteamClient.Apps.ShowControllerConfigurator(props.appId)}>
           Controller layout
         </DialogButton>
+        {props.onOpenProperties ? (
+          <FocusOnMountButton takeFocus={!!props.focusProperties} onClick={props.onOpenProperties}>
+            Properties
+          </FocusOnMountButton>
+        ) : null}
       </Focusable>
-      {romFileSection(props.installed, props.installedRom)}
     </div>
   );
 };

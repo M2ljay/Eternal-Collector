@@ -10,8 +10,7 @@ Loader for Windows (Playhub), launching games through EmuDeck for Windows instea
   brings Big Picture back to the front when the emulator exits. Each launch is logged to `bin\rom-launcher.log`.
 - **Game page.** A ROM's page is laid out like a Steam game page under Core: the first screen is the art, the logo and a
   see-through play bar; the tabs (Steam's: Activity, Your stuff, Community, Game Info, then Mods) and the cards are one
-  scroll down. See
-  [The Core design](managing-games.md#the-core-design-windows).
+  scroll down. See [The Core design](managing-games.md#the-core-design-windows).
 - **Quitting a game.** Quit with Steam's **Exit Game**. The launcher is the process Steam starts and watches, and it
   stays up exactly as long as the emulator does — including anything the emulator starts on its own — so Steam shows the
   game as running for its whole life. When Exit Game reaches it as a close request, the launcher asks the emulator to
@@ -219,9 +218,10 @@ Cheats_ setting, which the panel offers to turn on.
 
 ### Updates and DLC
 
-An installed game's **Game Info** tab has an **Updates & DLC** section listing each update and DLC entry with what is
-installed; **Manage** (or **Details**, for an entry that is only listed) opens the Mods panel on just the update and DLC
-entries. The base game is never changed, and anything an install replaces goes to the backup folder first.
+An installed game's **Properties** (Game Info → **Properties**) have an **Updates & DLC** section listing each update
+and DLC entry with what is installed; **Manage** (or **Details**, for an entry that is only listed) opens the Mods panel
+on just the update and DLC entries. The base game is never changed, and anything an install replaces goes to the backup
+folder first.
 
 - **3DS (Azahar).** Put the update or DLC `.cia` in Downloads and install it: Azahar's own installer adds it (close
   Azahar first). The CIA has to be your own dump, decrypted, or encrypted with your own AES keys set up in Azahar; an
@@ -256,11 +256,11 @@ is not offered — change the setting in the emulator instead.
 
 ### With Forge
 
-When the Forge plugin is installed, a ROM's game page gets a **Mods** tab after Activity, Your stuff, Community and
-Game Info, and a Mods card among Activity's cards (how many mods are active, any updates waiting, and a way
-into the tab). Forge finds and downloads mods; The Collector still does every install, into the folders in the table
-above, with the same preview, backups and **Turn On** setting, and every switch of a code, cheat or patch. The
-puzzle-piece Mods button is hidden while Forge's tab is there; remove or disable Forge and the button comes back.
+When the Forge plugin is installed, a ROM's game page gets a **Mods** tab after Activity, Your stuff, Community and Game
+Info, and **Enhancements** in Community opens it (Forge's Mods card is not shown on Activity: the tab holds the same).
+Forge finds and downloads mods; The Collector still does every install, into the folders in the table above, with the
+same preview, backups and **Turn On** setting, and every switch of a code, cheat or patch. The puzzle-piece Mods button
+is hidden while Forge's tab is there; remove or disable Forge and the button comes back.
 
 Forge saves what it downloads into `%USERPROFILE%\Downloads`, the same folder **Install from Downloads** lists, so a mod
 Forge fetched can also be installed from the panel and the other way round. If Forge's tab or card ever fails to draw,
@@ -268,16 +268,15 @@ it is left out and the rest of the page works as usual.
 
 ## Updates
 
-**With Core.** Where Eternal Core is installed (it registers itself for your Windows user with the publisher
-_Eternal_), Core installs and updates The Collector from the GitHub releases of `M2ljay/Eternal-Collector`
+**With Core.** Where Eternal Core is installed (it registers itself for your Windows user with the publisher _Eternal_),
+Core installs and updates The Collector from the GitHub releases of `M2ljay/Eternal-Collector`
 (`Eternal-Collector-<version>.zip` with its `.sha256`). The plugin then never looks for, offers or installs an update
 itself: there is no toast and no **Plugin Updates** section. The install check below still repairs a half-copied folder
 from a copy it already has; anything else is reinstalled from Core.
 
-**Without Core**, this build updates itself from the fork's own `release` branch; it is not on the Decky store. When
-a newer build is published
-you get a toast when Steam starts, or within 6 hours while it runs: _Version 0.33.0-win.19 is available. Tap to
-install._ The plugin looks for a new build at most once every 6 hours.
+**Without Core**, this build updates itself from the fork's own `release` branch; it is not on the Decky store. When a
+newer build is published you get a toast when Steam starts, or within 6 hours while it runs: _Version 0.33.0-win.19 is
+available. Tap to install._ The plugin looks for a new build at most once every 6 hours.
 
 **Settings → Plugin Updates** shows the installed version, an **Install &lt;version&gt;** button with the release notes
 when a newer build is out, and **Check for Updates** to look right now.
@@ -343,14 +342,14 @@ folders, before anything else runs:
 - It only copies. The `romm-dock` folders are left exactly as they are, nothing already in the new folders is
   overwritten, and it happens once (the marker `settings/eternal-collector/.eternal-collector-migration.json` says
   `done`, `none` or `partial`; `partial` is retried on the next start).
-- The library database is copied with SQLite's own backup, so the copy is consistent even if the old plugin still has
-  it open. In the copy, paths that pointed into the old folders (each game's cached cover) point into the new ones.
-- Not copied: the old self-update downloads (`data/romm-dock/plugin-update`) and the plugin's private copy of its
-  native library, which it makes again.
+- The library database is copied with SQLite's own backup, so the copy is consistent even if the old plugin still has it
+  open. In the copy, paths that pointed into the old folders (each game's cached cover) point into the new ones.
+- Not copied: the old self-update downloads (`data/romm-dock/plugin-update`) and the plugin's private copy of its native
+  library, which it makes again.
 
 Your Steam shortcuts were made to run `plugins\romm-dock\bin\rom-launcher.exe`. Once the plugin has started, it points
-every shortcut it manages at `plugins\eternal-collector\bin\rom-launcher.exe` instead (in place: the same shortcut,
-so playtime, collections and artwork stay). Launch options are not changed.
+every shortcut it manages at `plugins\eternal-collector\bin\rom-launcher.exe` instead (in place: the same shortcut, so
+playtime, collections and artwork stay). Launch options are not changed.
 
 Then remove the old **RomM-Dock** plugin from Decky: two copies would both sync the same library to Steam, and the old
 one would point the shortcuts back at its own folder. The `romm-dock` settings and data folders can be deleted once

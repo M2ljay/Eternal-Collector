@@ -341,10 +341,13 @@ function renderCheevoIcon(a: Achievement, earned: boolean, goals: RowGoalActions
   );
 }
 
+/** How many other unlocks sit beside the latest unlock's card, as Steam's row has them. */
+export const ACHIEVEMENT_ICONS_BESIDE_LATEST = 6;
+
 /**
- * Your stuff's achievements, laid out as Steam's: the latest unlock as a card,
- * the other unlocks and the locked ones as rows of badges, then "View all"
- * for the whole list of rows.
+ * Your stuff's achievements, laid out as Steam's: the latest unlock as a card
+ * with the next unlocks as badges beside it, then the locked ones as a row of
+ * badges, then "View all" for the whole list of rows.
  */
 function renderSteamAchievements(
   achievements: Achievement[],
@@ -362,20 +365,15 @@ function renderSteamAchievements(
   const children: ReactElement[] = [];
   if (latest)
     children.push(
-      <div key="latest" className="romm-cheevo-latest">
-        {renderCheevoRow(latest, earnedMap, goals)}
+      <div key="latest-row" className="romm-cheevo-latest-row">
+        <div className="romm-cheevo-latest">{renderCheevoRow(latest, earnedMap, goals)}</div>
+        {otherEarned.length > 0 ? (
+          <div className="romm-cheevo-icons">
+            {otherEarned.slice(0, ACHIEVEMENT_ICONS_BESIDE_LATEST).map((a) => renderCheevoIcon(a, true, goals))}
+          </div>
+        ) : null}
       </div>,
     );
-  if (otherEarned.length > 0) {
-    children.push(
-      <div key="unlocked-title" className="romm-cheevo-section-title">
-        Unlocked achievements
-      </div>,
-      <div key="unlocked-icons" className="romm-cheevo-icons">
-        {otherEarned.slice(0, ACHIEVEMENT_ICONS_FOLDED).map((a) => renderCheevoIcon(a, true, goals))}
-      </div>,
-    );
-  }
   if (locked.length > 0) {
     children.push(
       <div key="locked-title" className="romm-cheevo-section-title">

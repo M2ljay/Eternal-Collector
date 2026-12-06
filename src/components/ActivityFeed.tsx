@@ -3,7 +3,7 @@
  * Steam's: "Post-Game Summary" (the last session's day and the time played, from
  * Steam's own overview of the shortcut) and "Activity" (the RetroAchievements
  * progress with the way to the whole list, then a feed of the latest unlocks and
- * the save-sync state). Steam's friend post box and news have no ROM counterpart
+ * the cloud saves state). Steam's friend post box and news have no ROM counterpart
  * and are left out rather than imitated.
  *
  * Render only: nothing here fetches. The achievements digest comes from
@@ -15,7 +15,8 @@ import type { FC } from "react";
 import { DialogButton, Focusable } from "@decky/ui";
 import type { SaveStatus } from "../types";
 import type { AchievementDigest } from "./AchievementsTab";
-import { formatLastPlayed, formatPlaytime, formatTimeAgo } from "../utils/formatters";
+import { formatLastPlayed, formatPlaytime } from "../utils/formatters";
+import { cloudSavesLine, cloudSavesSummary } from "./CloudSavesRow";
 
 interface ActivityFeedProps {
   appId: number;
@@ -31,17 +32,13 @@ interface FeedRow {
   text: string;
 }
 
-/** The save-sync line: the backend's label, else the time since the last check; null while save sync is off or unread. */
+/** The cloud saves line, as Your stuff's row words it; null while save sync is off or unread. */
 export function saveSyncFeedText(enabled: boolean, status: SaveStatus | null): string | null {
   if (!enabled || !status) return null;
-  const display = status.save_sync_display;
-  if (display?.label) return display.label;
-  const at = display?.last_sync_check_at ?? status.last_sync_check_at;
-  const ago = at ? formatTimeAgo(at) : null;
-  return ago ? `Checked with RomM ${ago}` : null;
+  return cloudSavesLine(cloudSavesSummary(status, 0));
 }
 
-/** The feed: the latest unlocks (newest first), then the save-sync state. */
+/** The feed: the latest unlocks (newest first), then the cloud saves state. */
 export function feedRows(
   digest: AchievementDigest | null,
   saveSyncEnabled: boolean,
@@ -53,7 +50,7 @@ export function feedRows(
     text: `Unlocked ${u.title}${u.hardcore ? " (hardcore)" : ""}`,
   }));
   const sync = saveSyncFeedText(saveSyncEnabled, saveStatus);
-  if (sync) rows.push({ key: "save-sync", label: "Save sync", text: sync });
+  if (sync) rows.push({ key: "save-sync", label: "Cloud saves", text: sync });
   return rows;
 }
 

@@ -473,9 +473,8 @@ created before v2 have `emulator=retroarch` and will keep that tag. New saves cr
 `retroarch-{core}` tag.
 
 Standalone emulators use just the emulator name: `melonds`, `duckstation`, `vita3k`, `dolphin`, `ppsspp`, `pcsx2`
-(EmuDeck for Windows only; see
-[Standalone emulators](save-sync-coverage.md#standalone-emulators-emudeck-for-windows)). The RetroArch mapping never
-claims a save carrying one of these tags, and a standalone save set claims only its own tag.
+(EmuDeck for Windows only; see [Standalone emulators](save-sync-coverage.md#standalone-emulators-emudeck-for-windows)).
+The RetroArch mapping never claims a save carrying one of these tags, and a standalone save set claims only its own tag.
 
 ## Sync Decision Algorithm
 
@@ -788,7 +787,8 @@ Before save sync can operate for a game, the user must choose which slot to trac
 
 ### Where the check happens
 
-- **Game detail page (saves pane, Your stuff):** shows wizard instead of save list when `slot_confirmed=false`
+- **Game detail page (Your stuff and the save details in Game Info's Properties):** shows the wizard instead of the
+  cloud saves row (Your stuff) and the save list (Properties) when `slot_confirmed=false`
 - **Play button:** checks before launch. If not configured and server has saves, redirects to the saves pane (Your
   stuff). If no server saves, auto-configures with default.
 
@@ -1045,8 +1045,8 @@ All paths below are relative to `<saves_path>` from `retrodeck.json`.
 
 ## Slot Deletion
 
-Users can delete save slots from the game detail saves pane (Your stuff). Deletion removes the slot from local state and
-bulk-deletes all server saves in the slot.
+Users can delete save slots from the game detail save details (Game Info's Properties). Deletion removes the slot from
+local state and bulk-deletes all server saves in the slot.
 
 ### How it works
 
@@ -1183,8 +1183,8 @@ slot switch — writes content to a path of the form:
 `Example Quest - Second Journey (USA).gba`); `<server_save.file_extension>` is the `file_extension` field on the chosen
 RomM save (e.g. `srm`).
 
-For a ROM that launches with a supported standalone emulator the target is instead one of that emulator's exact
-save-set names, chosen by `_helpers.save_target` — see
+For a ROM that launches with a supported standalone emulator the target is instead one of that emulator's exact save-set
+names, chosen by `_helpers.save_target` — see
 [Standalone emulators](save-sync-coverage.md#standalone-emulators-emudeck-for-windows). Otherwise this is the **only**
 path used for local writes. The server's stored `file_name` (which may carry a timestamp tag like
 `[2026-03-24_15-18-50]` or come from a different client with an unrelated naming convention) and the server's
@@ -1856,8 +1856,8 @@ sync above but the post-exit moment: no gavel call, no save-matrix input, no `ro
 
 **When it runs.** `SessionLifecycleService.finalize` awaits the post-exit save sync first, then
 `SavestateService.backup_after_session(rom_id)`. It is skipped when the save sync reported `offline`, when a RetroDECK
-migration is pending, and when either `save_sync_enabled` or `savestate_backup_enabled` is off. A raised error is
-logged and reported as zero savestates; it never changes the save-sync verdict. The count rides back as
+migration is pending, and when either `save_sync_enabled` or `savestate_backup_enabled` is off. A raised error is logged
+and reported as zero savestates; it never changes the save-sync verdict. The count rides back as
 `SessionFinalizeResult.savestates_backed_up`, and the frontend's `withSavestateClause` (`src/utils/saveSyncToast.ts`)
 adds it to the one after-exit toast.
 
@@ -2115,8 +2115,8 @@ optional Settings cleanup action can be added later. A backfill of the historica
 
 Except for melonDS, DuckStation, Vita3K, Dolphin, PPSSPP and PCSX2 on the Windows (EmuDeck) build
 ([Standalone emulators](save-sync-coverage.md#standalone-emulators-emudeck-for-windows)), only RetroArch saves are
-covered. Standalone emulators store saves under
-`<saves_path>/<platform>/<emulator_name>/` with emulator-specific formats:
+covered. Standalone emulators store saves under `<saves_path>/<platform>/<emulator_name>/` with emulator-specific
+formats:
 
 | Platform | Emulator    | Save Path                   | Format                          |
 | -------- | ----------- | --------------------------- | ------------------------------- |
@@ -2157,9 +2157,9 @@ synthetic-session backfill is deferred to #868. See
 ### Savestates are backed up, not synced
 
 Save sync handles in-game saves only. RetroArch savestates can be **backed up** to RomM after a game exits (see
-[Savestate backup](#savestate-backup)), but nothing downloads or restores one automatically: a savestate is
-core- and core-version-specific, and loading an older one rolls the in-game save back with it. Standalone emulators'
-savestates are not backed up.
+[Savestate backup](#savestate-backup)), but nothing downloads or restores one automatically: a savestate is core- and
+core-version-specific, and loading an older one rolls the in-game save back with it. Standalone emulators' savestates
+are not backed up.
 
 ### Copying a save into another slot
 

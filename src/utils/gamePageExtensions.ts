@@ -26,8 +26,8 @@ export const FORGE_MODS_EXTENSION_ID = "forge.mods";
 
 /**
  * The `order` an extension without one gets. Extension tabs always follow the
- * page's own four tabs and are ordered among themselves; Overview cards are
- * ordered among The Collector's own cards.
+ * page's own four tabs and are ordered among themselves; so are Overview
+ * cards on Activity.
  */
 export const DEFAULT_EXTENSION_ORDER = 100;
 

@@ -259,7 +259,20 @@ const PANE_TAB: Record<string, RomTabId> = {
   guides: "community",
   details: "gameinfo",
   bios: "gameinfo",
+  properties: "gameinfo",
 };
+
+/**
+ * The pane names that open Game Info's Properties view rather than its main
+ * view: the technical details (ROM file, emulator, BIOS, save-sync slots and
+ * files, updates and DLC) live there, as a Steam game's do in its Properties.
+ */
+const PROPERTIES_PANES = new Set(["properties", "bios"]);
+
+/** Whether a request for *id* opens Game Info's Properties view. */
+export function opensProperties(id: unknown): boolean {
+  return typeof id === "string" && PROPERTIES_PANES.has(id);
+}
 
 /**
  * The tab LB (-1) or RB (+1) opens from *active* among *tabs*; null at either

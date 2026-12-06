@@ -54,7 +54,7 @@ download completes.
 ### The download has no launchable file
 
 **Symptom**: The download finished, but pressing Play shows a toast saying the download has no file the emulator can
-launch. The game's detail page repeats it under **ROM File**.
+launch. The game's **Properties** (Game Info) repeat it under **ROM File**.
 
 **What happened**: Some titles are distributed as an _installer_ rather than as playable content. The clearest case is a
 PS3 game shipped as a `.pkg` (plus a `.rap` licence file): the game is sealed inside the package until an emulator
@@ -69,7 +69,8 @@ download is not deleted** — the files are on disk exactly where the ROM would 
 `.pkg`, and install the `.rap` licence the same way. Launching from Steam once a package is installed is not supported
 yet; start it from RPCS3 in the meantime.
 
-To find the files, open the game's detail page — the **ROM File** section shows the filename the download produced.
+To find the files, open the game's detail page, then **Game Info** → **Properties** — the **ROM File** section shows the
+filename the download produced.
 
 ### Xbox game launches via ES-DE but not from the Steam shortcut (EmuDeck)
 
@@ -139,9 +140,9 @@ automatically when the server is reachable again.
 When the plugin can't reach RomM, it notices from the calls that fail (a connection probe, a save-status or slot load, a
 version switch, or the first-time save-slot setup) and marks itself offline. On a game's detail page you'll see a **RomM
 offline** badge in the play row, the **Download** button and slot switching are disabled (they need the server), and the
-saves pane (**Your stuff**) shows a "RomM is offline" banner and renders straight away instead of hanging. The
-achievements (**Activity** and **Your stuff**) do the same — it shows a short "RomM offline — achievements unavailable." line
-(keeping any list and counts it had already loaded) instead of spinning on "Loading achievements…" forever. The
+save details (**Properties**) show a "RomM is offline" banner and render straight away instead of hanging. The
+achievements (**Activity** and **Your stuff**) do the same — it shows a short "RomM offline — achievements unavailable."
+line (keeping any list and counts it had already loaded) instead of spinning on "Loading achievements…" forever. The
 first-time save-slot setup screen also shows its "RomM server is not reachable" message and a **Retry** button
 immediately rather than working through the connection attempts. Playtime keeps showing — it's tracked locally and
 doesn't depend on the connection.

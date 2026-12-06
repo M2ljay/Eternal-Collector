@@ -183,6 +183,11 @@ describe("AchievementsTab as Steam lays out achievements", () => {
     expect(await screen.findByText("Ring Master")).toBeInTheDocument();
     expect(container.textContent).toContain("You've unlocked 1/2 (50%)");
     expect(container.querySelector(".romm-cheevo-latest")?.textContent).toContain("Ring Master");
+    // The latest unlock leads Steam's row; the progress bar runs beside the count.
+    expect(container.querySelector(".romm-cheevo-latest-row > .romm-cheevo-latest")).not.toBeNull();
+    expect(
+      (container.querySelector(".romm-cheevo-summary .romm-cheevo-progress-fill") as HTMLElement).style.width,
+    ).toBe("50%");
     expect(screen.getByText("Locked achievements")).toBeInTheDocument();
     expect(screen.getByLabelText("Speed Demon").querySelector("img")?.getAttribute("src")).toBe(
       "http://example/b2-lock.png",

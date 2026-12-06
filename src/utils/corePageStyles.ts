@@ -25,7 +25,7 @@
  * scroller of its own (as Steam's: see rom-game-page.md), Steam's
  * tab lettering, Core's "middle ground" corners (`coreRadii`: panels and cards
  * 8px, buttons, rows and tabs 9px, covers 10px; the play bar stays square),
- * three text sizes (12px labels, 16px text, 18px headings) and one secondary grey.
+ * three text sizes (12px labels, 16px text, 18px Title Case section headings) and one secondary grey.
  */
 
 import { core, coreRadii, tint } from "../theme/coreTokens";
@@ -164,7 +164,7 @@ ${view} .romm-tab.romm-tab-active { color: ${core.white} !important; }
 ${view} .romm-tab.gpfocus { ${short}; background-image: none !important; }
 ${view} .romm-tab.gpfocus .romm-tab-label::after, ${view} .romm-tab.romm-tab-active .romm-tab-label::after { opacity: 1; background: ${f.bar}; border-radius: 2px; }
 ${view} .romm-core-section + .romm-core-section, ${view} .romm-core-section + .romm-core-cards, ${view} .romm-core-cards + .romm-core-section { margin-top: ${px(ps.sectionGapPx)}; }
-${view} .romm-core-heading { height: 32px; margin: 0; font-size: 12px; font-weight: 700; line-height: 32px; color: ${core.hint}; text-transform: uppercase; letter-spacing: 0.5px; }
+${view} .romm-core-heading { min-height: 32px; margin: 0 0 8px; font-size: ${px(ps.headingPx)}; font-weight: ${ps.headingWeight}; line-height: 32px; color: ${core.platinum}; text-transform: none; letter-spacing: 0; }
 ${view} .romm-core-panel { background: transparent; border-radius: ${r.panel}; padding: 8px 0; color: ${core.steel}; font-size: 16px; }
 ${view} .romm-core-panel-strip { background: transparent; border-radius: 0; margin: 0 0 12px; padding: 0; display: flex; align-items: center; gap: 20px; }
 ${view} .romm-core-label { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: ${core.hint}; }
@@ -176,7 +176,6 @@ ${view} .romm-core-card.gpfocus { ${row}; }
 ${view} .romm-core-card-title { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${core.hint}; }
 ${view} .romm-core-card-value { font-size: 18px; font-weight: 500; color: ${core.white}; margin-top: 12px; }
 ${view} .romm-core-card-note { font-size: 16px; color: ${core.hint}; margin-top: 8px; }
-${view} .romm-core-status-chip { align-self: flex-start; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; margin-top: 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; border-radius: ${r.small}; }
 ${view} .romm-ext-card { background: transparent; border-radius: ${r.panel}; padding: 4px; }
 ${view} .romm-core-hltb-info { width: min(440px, 100%); }
 ${view} .romm-core-media img { max-width: 240px; border-radius: ${r.tile}; display: block; margin-bottom: 16px; }
@@ -184,8 +183,6 @@ ${view} .romm-feed-row { display: flex; align-items: baseline; gap: 16px; paddin
 ${view} .romm-feed-row + .romm-feed-row { border-top: 1px solid ${core.gunmetalRaised}; }
 ${view} .romm-feed-row .romm-core-label { flex: 0 0 140px; }
 ${view} .romm-feed-text { font-size: 16px; color: ${core.steel}; min-width: 0; }
-${view} .romm-guide-row { display: flex; align-items: center; gap: 16px; padding: 8px 0; }
-${view} .romm-guide-row .romm-feed-text { flex: 1 1 auto; }
 ${view} .romm-panel-section { display: block !important; width: 100% !important; box-sizing: border-box; background: transparent !important; padding: 16px 20px !important; border: 0 !important; border-radius: ${r.panel} !important; box-shadow: none !important; outline: none !important; color: ${core.steel} !important; }
 ${view} .romm-panel-section.gpfocus { ${row}; }
 ${view} .romm-panel-section + .romm-panel-section, ${view} .romm-tab-content > * + .romm-panel-section, ${view} .romm-game-info + *, ${view} .romm-tab-content > * + .romm-core-section, ${view} .romm-tab-content > * + .romm-core-hltb-info { margin-top: ${px(ps.sectionGapPx)} !important; }
@@ -207,7 +204,21 @@ ${view} .romm-cheevo-title { font-size: 16px; font-weight: 500; color: ${core.wh
 ${view} .romm-cheevo-desc { font-size: 16px; color: ${core.hint}; }
 ${view} .romm-cheevo-rarity, ${view} .romm-cheevo-date, ${view} .romm-cheevo-points, ${view} .romm-cheevo-summary-sub { font-size: 12px; color: ${core.hint}; }
 ${view} .romm-cheevo-summary-text { font-size: 16px; font-weight: 500; color: ${core.steel}; }
-${view} .romm-cheevo-progress-bar { height: 8px; margin: 0; flex: 1 1 auto; background: ${core.black}; }
+${view} .romm-cheevo-progress-bar { height: 8px; margin: 0; flex: 1 1 auto; min-width: 120px; overflow: hidden; background: ${core.gunmetalRaised}; }
+${view} .romm-cheevo-progress-fill { height: 100%; background: ${f.bar}; }
+${view} .romm-cheevo-latest-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+${view} .romm-cheevo-latest-row > .romm-cheevo-latest { flex: 0 1 560px; min-width: 0; }
+${view} .romm-community-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+${view} .romm-community-card { display: flex !important; flex-direction: column; justify-content: flex-start !important; align-items: stretch !important; width: 100% !important; min-width: 0 !important; box-sizing: border-box; padding: 0 0 16px !important; background: transparent !important; border: 0 !important; border-radius: 6px !important; text-align: left !important; color: ${core.steel} !important; box-shadow: none !important; outline: none !important; }
+${view} .romm-community-card.gpfocus { ${short}; }
+${view} .romm-community-art { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; margin-bottom: 12px; }
+${view} .romm-community-kicker { padding: 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${core.hint}; }
+${view} .romm-community-title { padding: 0 12px; font-size: 18px; font-weight: 500; line-height: 24px; color: ${core.white}; }
+${view} .romm-community-note { padding: 0 12px; margin-top: 4px; font-size: 16px; line-height: 20px; color: ${core.hint}; }
+${view} .romm-cloud-row { display: flex !important; align-items: baseline; gap: 20px; width: 100% !important; min-width: 0 !important; box-sizing: border-box; padding: 12px 20px !important; background: transparent !important; border: 0 !important; border-radius: ${r.control} !important; text-align: left !important; font-size: 16px !important; color: ${core.steel} !important; box-shadow: none !important; outline: none !important; }
+${view} .romm-cloud-row.gpfocus { ${row}; }
+${view} .romm-cloud-label { color: ${core.white}; font-weight: 500; }
+${view} .romm-cloud-details { margin-left: auto; color: ${core.hint}; }
 ${view} .romm-gi-top { display: flex; gap: 20px; align-items: flex-start; text-align: left; }
 ${view} .romm-gi-cover { width: 180px; flex: 0 0 180px; display: block; border-radius: ${r.tile}; }
 ${view} .romm-gi-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px; }

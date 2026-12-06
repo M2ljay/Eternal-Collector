@@ -6,30 +6,30 @@ there, and installs, removes and switches on what the emulator needs. User-facin
 
 ## Layers
 
-| Layer   | Module                                              | Owns                                                                                                    |
-| ------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Domain  | `domain/game_mods.py`                               | Emulator identification, portable-layout rules, mod targets, ini switch read/edit, install planning     |
-| Domain  | `domain/mod_targets.py`                             | Cheat-file, built-in-toggle and graphic-pack targets; Cemu's home; what other emulators do not offer    |
-| Domain  | `domain/mod_toggles.py`                             | Reading and switching Dolphin codes, PCSX2 patches and cheats, Azahar cheats                            |
-| Domain  | `domain/disc_ids.py`                                | Game identifiers, the 3DS title ID, and the PS2 boot ELF path and PCSX2 CRC                             |
-| Domain  | `domain/console_ids.py`                             | PS3/PS4 `PARAM.SFO`, the Xbox 360 XDVDFS walk and XEX title ID, the Wii U title ID in `meta.xml`        |
-| Domain  | `domain/game_content.py`                            | Updates and DLC targets: Azahar CIA install, shadPS4 overlays, RPCS3 and Xenia installed content        |
-| Domain  | `domain/rpcs3_patches.py`, `xenia_patches.py`       | Reading and switching RPCS3 patches (YAML tree) and Xenia patches (`*.patch.toml`)                      |
-| Domain  | `domain/cemu_packs.py`                              | Which graphic packs name a Wii U title, and switching them in Cemu's `settings.xml`                     |
-| Domain  | `domain/mod_files.py`                               | The install data shapes (`SourceEntry`, `PlannedWrite`, `InstallOutcome`), re-exported by `game_mods`   |
-| Adapter | `adapters/game_mod_files.py` (`GameModStore`)       | Listing, Downloads, zip/folder reading, the install itself, moves to backup, the ini rewrite, Explorer  |
-| Adapter | `adapters/disc_code_reader.py` (`DiscCodeReader`)   | Reading the identifier and the PS2 boot ELF (`Ps2ElfCrcReader`) out of the game file                    |
-| Adapter | `adapters/game_process_windows.py`                  | `running_executable_names()` for the "emulator is running" refusal                                      |
-| Adapter | `adapters/yaml_codec.py` (`YamlCodec`)              | YAML text to plain maps and back, over the vendored pure-Python PyYAML (`_vendor/yaml`)                 |
-| Service | `services/game_mods/service.py` (`GameModsService`) | The nine callables; resolution on every call; the write lock; the installer run                         |
-| Service | `services/game_mods/targets.py`                     | Resolving the emulator, its folders and the game's identifier into targets                              |
-| Service | `services/game_mods/toggles.py`                     | Reading a toggle target's file(s) and producing the switched text, for all seven formats                |
-| UI      | `src/components/ModsButton.tsx`, `ModsModal.tsx`    | The button (native look + installed only) and the panel                                                 |
-| UI      | `src/components/ModBuiltinsSection.tsx`             | A built-in-toggle target's entries with On/Off switches, in the panel                                   |
-| UI      | `src/components/GameContentSection.tsx`             | Game Info's **Updates & DLC** row: installed content, and the panel opened on update and DLC targets    |
-| UI      | `src/utils/gamePageExtensions.ts`                   | The game page registry (Forge bridge, below)                                                            |
-| UI      | `src/utils/collectorModsBridge.ts`                  | The mods bridge (Forge bridge, below)                                                                   |
-| UI      | `src/components/GamePageExtensions.tsx`             | Rendering registered tabs and cards, each in its own error boundary                                     |
+| Layer   | Module                                              | Owns                                                                                                   |
+| ------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Domain  | `domain/game_mods.py`                               | Emulator identification, portable-layout rules, mod targets, ini switch read/edit, install planning    |
+| Domain  | `domain/mod_targets.py`                             | Cheat-file, built-in-toggle and graphic-pack targets; Cemu's home; what other emulators do not offer   |
+| Domain  | `domain/mod_toggles.py`                             | Reading and switching Dolphin codes, PCSX2 patches and cheats, Azahar cheats                           |
+| Domain  | `domain/disc_ids.py`                                | Game identifiers, the 3DS title ID, and the PS2 boot ELF path and PCSX2 CRC                            |
+| Domain  | `domain/console_ids.py`                             | PS3/PS4 `PARAM.SFO`, the Xbox 360 XDVDFS walk and XEX title ID, the Wii U title ID in `meta.xml`       |
+| Domain  | `domain/game_content.py`                            | Updates and DLC targets: Azahar CIA install, shadPS4 overlays, RPCS3 and Xenia installed content       |
+| Domain  | `domain/rpcs3_patches.py`, `xenia_patches.py`       | Reading and switching RPCS3 patches (YAML tree) and Xenia patches (`*.patch.toml`)                     |
+| Domain  | `domain/cemu_packs.py`                              | Which graphic packs name a Wii U title, and switching them in Cemu's `settings.xml`                    |
+| Domain  | `domain/mod_files.py`                               | The install data shapes (`SourceEntry`, `PlannedWrite`, `InstallOutcome`), re-exported by `game_mods`  |
+| Adapter | `adapters/game_mod_files.py` (`GameModStore`)       | Listing, Downloads, zip/folder reading, the install itself, moves to backup, the ini rewrite, Explorer |
+| Adapter | `adapters/disc_code_reader.py` (`DiscCodeReader`)   | Reading the identifier and the PS2 boot ELF (`Ps2ElfCrcReader`) out of the game file                   |
+| Adapter | `adapters/game_process_windows.py`                  | `running_executable_names()` for the "emulator is running" refusal                                     |
+| Adapter | `adapters/yaml_codec.py` (`YamlCodec`)              | YAML text to plain maps and back, over the vendored pure-Python PyYAML (`_vendor/yaml`)                |
+| Service | `services/game_mods/service.py` (`GameModsService`) | The nine callables; resolution on every call; the write lock; the installer run                        |
+| Service | `services/game_mods/targets.py`                     | Resolving the emulator, its folders and the game's identifier into targets                             |
+| Service | `services/game_mods/toggles.py`                     | Reading a toggle target's file(s) and producing the switched text, for all seven formats               |
+| UI      | `src/components/ModsButton.tsx`, `ModsModal.tsx`    | The button (native look + installed only) and the panel                                                |
+| UI      | `src/components/ModBuiltinsSection.tsx`             | A built-in-toggle target's entries with On/Off switches, in the panel                                  |
+| UI      | `src/components/GameContentSection.tsx`             | Properties' **Updates & DLC** row: installed content, and the panel opened on update and DLC targets   |
+| UI      | `src/utils/gamePageExtensions.ts`                   | The game page registry (Forge bridge, below)                                                           |
+| UI      | `src/utils/collectorModsBridge.ts`                  | The mods bridge (Forge bridge, below)                                                                  |
+| UI      | `src/components/GamePageExtensions.tsx`             | Rendering registered tabs and cards, each in its own error boundary                                    |
 
 `GameModStore` is wired only on Windows (`bootstrap/adapters.py`); with no store, or with a launcher backend other than
 EmuDeck, every callable answers `{success: false, reason: "unsupported"}`.
@@ -155,7 +155,7 @@ still holds what was read (`changed` otherwise), and copies the existing file to
 ## Updates and DLC
 
 Game content — a title update or DLC for a game the user already has — is offered per emulator as `update` and `dlc`
-targets (`domain/game_content.py`), on the Mods panel and from Game Info's **Updates & DLC** row
+targets (`domain/game_content.py`), on the Mods panel and from the **Updates & DLC** row in Game Info's Properties
 (`GameContentSection`, controller-only, installed games only), which opens the panel filtered to those kinds. A base
 game is never touched, and anything an install replaces is backed up first.
 
@@ -285,10 +285,11 @@ type RomPageContext = {
   whatever order it registers with (Forge's `order: 25` from win.32 still works; it no longer places Mods between
   built-in tabs). The tab key stays `ext:<id>` (`ext:forge.mods`). Labels are shown as the extension gives them (Title
   Case). An extension tab that unregisters or stops being available while open leaves the page on Activity.
-- **Overview cards** render on Activity only, in one grid with The Collector's own card, by `order`: Save sync is 30,
-  so a Mods card at 20 comes before it and a Club card at 40 after it (10 stays free; Core's How long to beat is always
-  first). Each sits in a square gunmetal tile, hidden when the extension draws nothing; a card's own control can call `ctx.openTab("forge.mods")` to open
-  its tab.
+- **Overview cards** render on Activity only, in one grid by `order` (Core's How long to beat is always first; The
+  Collector draws no card of its own since 0.34.6, when the Save sync card gave way to the cloud saves line). Forge's
+  Mods card (`forge.mods.card`, `HIDDEN_CARDS` in `GamePageExtensions.tsx`) is not drawn: Steam's Activity has no such
+  card and the Mods tab holds the same (Core 3.4.19 queue, item W19). Each card sits in a transparent tile, hidden when
+  the extension draws nothing; a card's own control can call `ctx.openTab("forge.mods")` to open its tab.
 - **Isolation.** Every extension renders inside its own error boundary, keyed by extension, registration and ROM: a
   throw from `render` (or from a component it returns) hides that extension and is written to the plugin log, and the
   page and every other extension carry on. A throwing `isAvailable` counts as unavailable; a throwing `label` shows the
@@ -301,7 +302,9 @@ type RomPageContext = {
   its hooks fail inside The Collector's tree. Focus and gamepad navigation are the extension's to provide with
   `@decky/ui` (`Focusable`, `DialogButton`); the tab body and the card stack sit inside the panel's `Focusable`.
 - **Mods button.** While an extension with id `forge.mods` is registered, The Collector's own Mods button and panel are
-  hidden on every ROM page (Forge's tab replaces them); without it the page is exactly as before.
+  hidden on every ROM page (Forge's tab replaces them); without it the page is exactly as before. Community's
+  **Enhancements** card opens Forge's tab when it is there, else The Collector's Mods panel (Windows look, installed
+  games), and is left out when neither can open.
 
 ### Mods bridge
 

@@ -6,6 +6,7 @@ import {
   DEFAULT_PAGE_STYLE,
   currentPlayBarLayout,
   playBarLayout,
+  opensProperties,
   romTabFor,
   CORE_GAME_VIEW_SYMBOL,
   DEFAULT_PLAY_BAR,
@@ -134,6 +135,16 @@ describe("romTabFor", () => {
     expect(romTabFor("media")).toBe("stuff");
     expect(romTabFor("details")).toBe("gameinfo");
     expect(romTabFor("bios")).toBe("gameinfo");
+    expect(romTabFor("properties")).toBe("gameinfo");
+  });
+
+  it("opens Game Info's Properties view only for the technical panes", () => {
+    expect(opensProperties("properties")).toBe(true);
+    expect(opensProperties("bios")).toBe(true);
+    expect(opensProperties("details")).toBe(false);
+    expect(opensProperties("gameinfo")).toBe(false);
+    expect(opensProperties("saves")).toBe(false);
+    expect(opensProperties(undefined)).toBe(false);
   });
 
   it("answers null for anything else", () => {

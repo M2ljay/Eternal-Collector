@@ -38,7 +38,9 @@ describe("ActivityFeed", () => {
     expect(container.textContent).toContain("You've played for 1h 30m");
     expect(container.textContent).toContain("You've unlocked 1/4 (25%)");
     expect(container.textContent).toContain("Unlocked Ring Master (hardcore)");
-    expect(container.textContent).toContain("Synced");
+    expect(container.textContent).toContain("Cloud saves");
+    expect(container.textContent).toContain("Up to date");
+    expect(container.textContent).not.toContain("RomM");
     fireEvent.click(screen.getByText("View all achievements"));
     expect(onViewAll).toHaveBeenCalled();
   });
@@ -52,10 +54,18 @@ describe("ActivityFeed", () => {
     expect(container.textContent).toContain("Nothing yet");
   });
 
-  it("words the save-sync line from the backend's label, else the time of the last check", () => {
+  it("words the cloud saves line as Your stuff's row does, naming no server", () => {
     expect(saveSyncFeedText(false, status())).toBeNull();
     expect(saveSyncFeedText(true, null)).toBeNull();
     const at = new Date(Date.now() - 5 * 60000).toISOString();
-    expect(saveSyncFeedText(true, status({ last_sync_check_at: at }))).toBe("Checked with RomM 5m ago");
+    expect(
+      saveSyncFeedText(true, status({ save_sync_display: { status: "synced", label: null, last_sync_check_at: at } })),
+    ).toBe("Synced 5 minutes ago · Up to date");
+    expect(
+      saveSyncFeedText(
+        true,
+        status({ save_sync_display: { status: "none", label: "Server unreachable", last_sync_check_at: null } }),
+      ),
+    ).toBe("Cloud unreachable");
   });
 });
