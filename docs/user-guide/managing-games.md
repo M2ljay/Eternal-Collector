@@ -32,13 +32,13 @@ move along the tabs with the stick or D-pad: as on a Steam game page, the tab yo
 the open tab are always the same one. The page opens with Play selected, so one **Down** reaches the open tab. The open
 tab is underlined. Each tab holds what Steam's holds for a Steam game:
 
-| Tab        | What it shows                                                                                                                                                                                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Activity   | Cards (Core's How long to beat first, Forge's Mods, Save sync), **Post-Game Summary** (when you last played and for how long), then **Activity**: your RetroAchievements progress with **View all achievements**, your latest unlocks and save sync                      |
-| Your stuff | **Achievements** (how many you've unlocked, your latest unlock, the unlocked and locked badges, **View all** for the full list, goals and notes), **Saves** (slots, versions, conflicts, when save sync is on), **Artwork** (cover, **Choose artwork…**)                 |
-| Community  | **Guides**: GameFAQs and YouTube walkthroughs for the game and its console, and for a RetroAchievements game its guide and its page                                                                                                                                      |
-| Game Info  | The cover, name and description, the facts (developer, release date, genres, modes, rating, region, languages, emulator), features (each with its icon), buttons for guides and the controller layout, the ROM file, **Updates & DLC** (Windows), BIOS, How long to beat |
-| Mods       | Forge's tab, when Forge is installed                                                                                                                                                                                                                                     |
+| Tab        | What it shows                                                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity   | Cards (Core's How long to beat first, Forge's Mods, Save sync), **Post-Game Summary** (when you last played and for how long), then **Activity**: your RetroAchievements progress with **View all achievements**, your latest unlocks and save sync                                |
+| Your stuff | **Achievements** (how many you've unlocked, your latest unlock, the unlocked and locked badges, **View all** for the full list, goals and notes), **Saves** (slots, versions, conflicts, when save sync is on), **Artwork** (cover, **Choose artwork…**)                           |
+| Community  | **Guides**: GameFAQs and YouTube walkthroughs for the game and its console, and for a RetroAchievements game its guide and its page. This is the one place the page offers guides                                                                                                  |
+| Game Info  | The cover, name and description, the facts (developer, release date, genres, modes, rating, region, languages, emulator), features (each with its icon), **Guides** (opens Community) and **Controller layout**, the ROM file, **Updates & DLC** (Windows), BIOS, How long to beat |
+| Mods       | Forge's tab, when Forge is installed                                                                                                                                                                                                                                               |
 
 What a Steam game has there and a ROM cannot (friends' posts and news, trading cards, reviews, discussions, the
 Workshop, the store page) is left out. A plugin such as Forge can add its own tab and Activity cards. Pressing a card
@@ -57,7 +57,7 @@ On Windows a ROM's page is laid out like a Steam game page under Core (after the
 **Screen one is for the art.** The game's hero art fills the screen, dimmed a little, with the logo at the bottom left
 (or the game's name, when there is no logo). Along the bottom, above Steam's button hints, a see-through play bar holds:
 
-- **Play**, a compact crimson button (it lifts a little when selected), or the Download button and its progress;
+- **Play**, a compact crimson button (a white line appears under it when selected), or the Download button and its progress;
 - the facts as Steam shows them, a small label over each value: last played, play time, achievements (when RomM knows
   the game) and the emulator or core the game starts with;
 - plain icons at the far right: with Core, Core's **Favorite** star first (adds the game to Steam's Favorites), then
@@ -73,6 +73,10 @@ the footer. The page moves a whole screen at a time and never rests in between: 
 art away to screen two, as a Steam game page does, and up from the tabs (back to the play bar button you came down
 from) or **Y** ("Scroll to top", anywhere on screen two, back to Play) slides back to screen one; with Windows' animations turned off it jumps instead. Each tab opens at its top.
 Warnings about save sync appear at the top of screen two.
+
+Whatever is selected is marked the way Core marks it everywhere: a section, card or row turns grey with a crimson bar
+on its left; a button, tab or play bar icon turns grey with a crimson line underneath; an achievement badge gets a
+crimson ring. In the saves, the slot in use carries a light **ACTIVE** tag, so it never looks selected.
 
 With Core UI off, or without Core, screen two is plain black and everything works the same, without the Favorite star
 and the How long to beat card.

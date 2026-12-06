@@ -37,6 +37,18 @@ describe("coreGameView", () => {
   });
 });
 
+describe("focus", () => {
+  it("reads Core's focus standard from its style, and the same values without it", async () => {
+    const { DEFAULT_FOCUS } = await import("./coreFocus");
+    const { currentFocusStyle } = await import("./coreGameView");
+    expect(currentFocusStyle()).toBe(DEFAULT_FOCUS);
+    host[CORE_GAME_VIEW_SYMBOL] = { version: 1 };
+    expect(coreGameView()!.focus).toBe(DEFAULT_FOCUS);
+    host[CORE_GAME_VIEW_SYMBOL] = { version: 2, style: { focus: { fill: "#505A64" } } };
+    expect(currentFocusStyle()).toEqual({ ...DEFAULT_FOCUS, fill: "#505A64" });
+  });
+});
+
 describe("playBarLayout", () => {
   it("is the compact default when Core publishes none", () => {
     expect(playBarLayout(undefined)).toEqual(DEFAULT_PLAY_BAR);

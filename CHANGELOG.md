@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.34.2
+
+- The ROM page marks what is selected the way Core does everywhere (Core's focus standard, taken from Core when it
+  publishes it): sections, cards and rows turn grey with a crimson bar on the left; buttons, tabs and play bar icons
+  turn grey with a crimson line underneath; Play keeps its crimson and takes a white line; achievement badges get a
+  crimson ring. Nothing lifts, and a selected section no longer has a red line along its bottom edge.
+- Saves: "Last synced:" and the other labels stay on one line. The slot in use carries a light **ACTIVE** tag instead
+  of a crimson underline, so it no longer looks selected.
+- Game Info: the guide searches (GameFAQs, Walkthroughs) are now only in Community; Game Info keeps **Guides**, which
+  opens Community, and **Controller layout**, with space between the buttons and the ROM file card.
+- Community: the note about what ROM pages lack is gone.
+- Activity: the Mods and Save sync card titles sit at the same height.
+- Quick Access: Force Full Sync's line now reads "Next sync checks every game again, not just what changed".
+
 ## 0.34.1
 
 - Game Info: the player count agrees with its number ("1 player", "2 players", "1-4 players"), and so does an

@@ -4,8 +4,9 @@
  * ("Developer: …", "Release Date: …") beside it and a feature list on the right
  * (platform, players, RetroAchievements, save sync, controller), each row with
  * its line icon as Steam's list has under Core; a row of
- * buttons under it (Steam: Store Page, DLC, Guides…; here the guides, the
- * walkthrough search and the controller layout); then the ROM File section.
+ * buttons under it (Steam: Store Page, DLC, Guides…; here Guides, which opens
+ * the Community tab where the guides live, and the controller layout); then the
+ * ROM File section.
  * Updates & DLC, the BIOS and emulator pane and Core's How long to beat card
  * follow it, placed by the panel.
  *
@@ -22,7 +23,6 @@ import { DialogButton, Focusable } from "@decky/ui";
 import type { InstalledRom, RomMetadata } from "../types";
 import { infoRow, section } from "./panelSection";
 import { MONTHS } from "../utils/formatters";
-import { gameFaqsUrl, openGuide, openWalkthrough } from "../utils/romGuides";
 import { playerCountLabel } from "../utils/pluralize";
 import { GameFeatureIconSvg, type GameFeatureIcon } from "./gameInfoIcons";
 
@@ -118,7 +118,6 @@ function romFileSection(installed: boolean, installedRom: InstalledRom | null): 
 
 export const GameInfoTab: FC<GameInfoTabProps> = (props) => {
   const facts = gameFacts(props);
-  const faqs = gameFaqsUrl(props.romName);
   const summary = props.metadata?.summary ?? "";
   const nothing = !summary && facts.length === 0 && !props.platformName;
   return (
@@ -148,10 +147,6 @@ export const GameInfoTab: FC<GameInfoTabProps> = (props) => {
       )}
       <Focusable className="romm-gi-buttons" flow-children="row">
         {props.onOpenTab ? <DialogButton onClick={() => props.onOpenTab?.("community")}>Guides</DialogButton> : null}
-        {faqs ? <DialogButton onClick={() => openGuide(faqs)}>GameFAQs</DialogButton> : null}
-        {props.romName ? (
-          <DialogButton onClick={() => openWalkthrough(props.romName, props.platformName)}>Walkthroughs</DialogButton>
-        ) : null}
         <DialogButton onClick={() => SteamClient.Apps.ShowControllerConfigurator(props.appId)}>
           Controller layout
         </DialogButton>

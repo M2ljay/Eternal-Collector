@@ -32,8 +32,9 @@ describe("CommunityPane", () => {
     expect(backend.getAchievementGameLinks).toHaveBeenCalledWith(5);
   });
 
-  it("names what Steam's Community has and a ROM cannot, rather than faking it", () => {
+  it("shows the guides alone, with no note about what ROM pages lack", () => {
     const { container } = render(<CommunityPane romId={5} raId={null} name="Sonic" platformName="Genesis" />);
-    expect(container.textContent).toContain("Discussions and the Workshop are Steam's alone");
+    expect(container.querySelectorAll(".romm-core-section")).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/Workshop|not on ROM pages|yet\./);
   });
 });

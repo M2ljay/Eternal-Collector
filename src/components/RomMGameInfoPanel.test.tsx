@@ -3859,8 +3859,10 @@ describe("RomMGameInfoPanel", () => {
       );
       expect(rows.every((li) => li.querySelector("svg")?.getAttribute("aria-hidden") === "true")).toBe(true);
       const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent);
-      // The guide searches need the ROM's name, which this cached record does not carry.
+      // Community owns the guides: Game Info links there and offers no guide search of its own.
       expect(buttons).toEqual(expect.arrayContaining(["Guides", "Controller layout"]));
+      expect(buttons).not.toContain("GameFAQs");
+      expect(buttons).not.toContain("Walkthroughs");
     });
 
     it("Game Info writes one player in the singular, with the one-person icon", async () => {

@@ -5,13 +5,15 @@
  * Core (3.3.12 and later) draws the Favorite star and the How long to beat card
  * on Steam game pages and publishes the same React components, so a ROM page can
  * show them in its own play bar and Game Info. Core 3.3.13 adds the play bar's
- * layout values (`playBar`); `pageStyle` (screen two's measures) and
- * `openWalkthrough` are read when Core publishes them. Everything here answers `null` / the defaults when
+ * layout values (`playBar`); `pageStyle` (screen two's measures),
+ * `openWalkthrough` and, from 3.4.10, the focus standard (`style.focus`) are read
+ * when Core publishes them. Everything here answers `null` / the defaults when
  * Core is absent, is a different shape, or throws: the ROM page then draws
  * without Core's parts. Contract: `docs/architecture/rom-game-page.md`.
  */
 
 import type { ComponentType } from "react";
+import { DEFAULT_FOCUS, focusStyle, type CoreFocusStyle } from "./coreFocus";
 
 export const CORE_GAME_VIEW_SYMBOL = Symbol.for("core.gameView");
 
@@ -150,6 +152,8 @@ export interface CoreGameView {
   readonly FavoriteButton: ComponentType<CoreFavoriteButtonProps> | null;
   readonly playBar: CorePlayBarLayout;
   readonly pageStyle: CorePageStyle;
+  /** Core's focus standard (`style.focus`, Core 3.4.10), checked; the same values by default. */
+  readonly focus: CoreFocusStyle;
   /** Core's YouTube walkthrough search in Steam's browser; null when Core does not publish it. */
   readonly openWalkthrough: ((title: string, platform?: string) => boolean) | null;
 }
@@ -180,6 +184,10 @@ export function playBarLayout(raw: unknown): CorePlayBarLayout {
   };
 }
 
+function styleField(style: unknown, key: string): unknown {
+  return typeof style === "object" && style !== null ? (style as Record<string, unknown>)[key] : undefined;
+}
+
 /** Core's published game view, or null when Core is not loaded (or publishes something else). */
 export function coreGameView(): CoreGameView | null {
   let raw: unknown;
@@ -197,6 +205,7 @@ export function coreGameView(): CoreGameView | null {
     FavoriteButton: componentOf<CoreFavoriteButtonProps>(view.FavoriteButton),
     playBar: playBarLayout(view.playBar),
     pageStyle: pageStyle(view.pageStyle ?? view.style),
+    focus: focusStyle(styleField(view.style, "focus")),
     openWalkthrough:
       typeof view.openWalkthrough === "function"
         ? (view.openWalkthrough as (title: string, platform?: string) => boolean)
@@ -207,6 +216,11 @@ export function coreGameView(): CoreGameView | null {
 /** Screen two's measures to draw now: Core's when it publishes them, else Steam's as measured. */
 export function currentPageStyle(): CorePageStyle {
   return coreGameView()?.pageStyle ?? DEFAULT_PAGE_STYLE;
+}
+
+/** The focus standard to draw now: Core's when it publishes it, else the same values as Core's defaults. */
+export function currentFocusStyle(): CoreFocusStyle {
+  return coreGameView()?.focus ?? DEFAULT_FOCUS;
 }
 
 /** The play bar layout to draw now: Core's when it publishes one, else the defaults. */

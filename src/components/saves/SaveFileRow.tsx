@@ -12,8 +12,8 @@ import { formatBytes, formatTimestamp } from "../../utils/formatters";
 import { formatAttributionSegment, formatRelativeTime, pickLastSyncer, statusLabel } from "./helpers";
 import { core } from "../../theme/coreTokens";
 
-// Label column width — keeps values aligned vertically across rows
-const LABEL_WIDTH = "88px";
+// In em, so the column grows with the text: the ROM page sets these rows in 16px, where 88px wrapped "Last synced:".
+export const LABEL_WIDTH = "8.5em";
 
 /** Render a labeled info row (label column + value column) inside the tracked save block */
 export function infoRow(
@@ -25,7 +25,9 @@ export function infoRow(
   if (value == null || value === "") return null;
   return (
     <div key={key} style={{ display: "flex", alignItems: "flex-start", fontSize: "11px", marginTop: "2px" }}>
-      <span style={{ color: core.hint, width: LABEL_WIDTH, flexShrink: 0 }}>{label}</span>
+      <span style={{ color: core.hint, width: LABEL_WIDTH, flexShrink: 0, whiteSpace: "nowrap", paddingRight: "8px" }}>
+        {label}
+      </span>
       <div style={{ color: valueColor, flex: 1, minWidth: 0 }}>{value}</div>
     </div>
   );

@@ -73,17 +73,17 @@ Screen two is placed and lettered as Steam's own page under Core, measured from 
 2026-11-29, Persona 3 Reload, app 2161700, a 1348 x 758 view) and kept in `DEFAULT_PAGE_STYLE`
 (`utils/coreGameView.ts`), which Core's published `pageStyle` overrides value by value:
 
-| Part          | Steam's page (measured)                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| Tab row       | 58px tall, its tabs 34px tall 12px below its top, 48px under the play bar at rest; scrolled, the tabs    |
-|               | rest 52px from the view's top, under the 40px top bar, the tab content scrolling under the row           |
-| Tab lettering | 12px / 700, uppercase, 0.5px letter-spacing, 24px line, steel; 16px side padding                         |
-| Open tab      | Colour and a 28 x 3px crimson marker 8px under the label only: no fill, no weight change                 |
-| Stats         | Each stat stacked: a 12px / 700 uppercase label (22px line) over a 16px / 500 value (20px line), both    |
-|               | hint grey, 24px apart, starting 28px after Play                                                          |
-| Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus gunmetal and the lift |
-| Play          | 140 x 48, a 24px glyph box (the glyph 17 x 19)                                                           |
-| Sections      | An 18px / 500 white heading in a 32px box over an 8px-cornered panel; 8px under the tab row, 24px apart  |
+| Part          | Steam's page (measured)                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| Tab row       | 58px tall, its tabs 34px tall 12px below its top, 48px under the play bar at rest; scrolled, the tabs   |
+|               | rest 52px from the view's top, under the 40px top bar, the tab content scrolling under the row          |
+| Tab lettering | 12px / 700, uppercase, 0.5px letter-spacing, 24px line, steel; 16px side padding                        |
+| Open tab      | Colour and a 28 x 3px crimson marker 8px under the label only: no fill, no weight change                |
+| Stats         | Each stat stacked: a 12px / 700 uppercase label (22px line) over a 16px / 500 value (20px line), both   |
+|               | hint grey, 24px apart, starting 28px after Play                                                         |
+| Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus Core's `under` form  |
+| Play          | 140 x 48, a 24px glyph box (the glyph 17 x 19)                                                          |
+| Sections      | An 18px / 500 white heading in a 32px box over an 8px-cornered panel; 8px under the tab row, 24px apart |
 
 `scrollToScreenTwo` lands screen two 8px past the play bar (the 48px gap less the 40px top bar), so the tab row rests
 where Steam's does when scrolled. Behind the page is a dark scrim (`.romm-core-scrim`, `pageStyle.scrim`, default
@@ -97,7 +97,8 @@ Core 3.3.13's play bar for Steam games, drawn the same way. Steam's own play-sec
 Core rule for Steam's play bar reaches both pages. Left to right:
 
 - Play, compact and crimson: sized to its icon and label between `playMinWidth` and `playMaxWidth` (140px and 170px by
-  default), square, no ring or shadow; focus is a lift (`translateY(-2px)`) and nothing else. Only the button is
+  default), square, no ring or shadow; focused it keeps its crimson fill and takes a white line underneath (Core's
+  primary `under` form, [Focus](#focus)), never a lift. Only the button is
   crimson, never its container (`PlayButtonContainer` stays clear, as Core's rule has it). Or the Download / progress /
   conflict states, then the disc, exe and version pickers when the game has them. There is no "More" chevron beside
   Play any more: Steam's bar has none, and its one item (Uninstall) is in the Options menu (cog, and the Start button
@@ -159,18 +160,19 @@ rules through the navigation props Steam's focus engine reads, not by moving the
 
 Each tab holds what Steam's holds, read from the TV photos of 2026-11-29 (Persona 3 Reload) and Steam's section titles:
 
-| Tab        | Steam's game page                                                                                                                                       | ROM game page                                                                                                                                                                                                                                                                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Activity   | Post-Game Summary (last session, recording); Activity (friend post box, news, feed)                                                                     | The cards (Core's How long to beat always first, Forge's Mods 20, Save sync 30, a Club card 40); Post-Game Summary (last played and play time, from Steam's overview of the shortcut); Activity (the RetroAchievements count and bar with View all, then the latest unlocks and the save-sync state as feed rows)                                                         |
-| Your stuff | Achievements ("You've unlocked X/Y (Z%)", the latest unlock as a card, locked badges); Trading Cards; DLC; Media; My Review; Notes                      | Achievements as Steam's (count and bar, latest unlock as a card with its "players have this achievement" line, unlocked and locked badge rows, View all for the full rows; goals and notes); Saves (setup wizard first, slots, versions, conflicts); Artwork (the cover and the picker)                                                                                   |
-| Community  | Community Content (screenshots, artwork), Community Guide cards, discussions                                                                            | Guides as cards: GameFAQs search for the game, a YouTube walkthrough search for the game and console (Core's `openWalkthrough` when published), and for a RetroAchievements game its guide and game page; one quiet line for what a ROM cannot have                                                                                                                       |
-| Game Info  | Cover and description, Developer / Publisher / Franchise / Release Date, the feature list on the right, buttons (Store Page, DLC, Guides…), collections | One panel: cover, name, description, the facts (Developer / Publisher, Release Date, Genres, Game Modes, Rating, Region, Languages, Emulator) and a feature list (platform, players, RetroAchievements, save sync, Steam Input); buttons (Guides, GameFAQs, Walkthroughs, Controller layout); the ROM file; Updates & DLC; the emulator and BIOS; Core's How long to beat |
-| Mods       | Forge's tab                                                                                                                                             | Forge's tab (`ext:forge.mods`), and any other extension tab after it, by `order`                                                                                                                                                                                                                                                                                          |
+| Tab        | Steam's game page                                                                                                                                       | ROM game page                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity   | Post-Game Summary (last session, recording); Activity (friend post box, news, feed)                                                                     | The cards (Core's How long to beat always first, Forge's Mods 20, Save sync 30, a Club card 40); Post-Game Summary (last played and play time, from Steam's overview of the shortcut); Activity (the RetroAchievements count and bar with View all, then the latest unlocks and the save-sync state as feed rows)                                                                       |
+| Your stuff | Achievements ("You've unlocked X/Y (Z%)", the latest unlock as a card, locked badges); Trading Cards; DLC; Media; My Review; Notes                      | Achievements as Steam's (count and bar, latest unlock as a card with its "players have this achievement" line, unlocked and locked badge rows, View all for the full rows; goals and notes); Saves (setup wizard first, slots, versions, conflicts); Artwork (the cover and the picker)                                                                                                 |
+| Community  | Community Content (screenshots, artwork), Community Guide cards, discussions                                                                            | Guides as cards: GameFAQs search for the game, a YouTube walkthrough search for the game and console (Core's `openWalkthrough` when published), and for a RetroAchievements game its guide and game page. The one place the page offers guides                                                                                                                                          |
+| Game Info  | Cover and description, Developer / Publisher / Franchise / Release Date, the feature list on the right, buttons (Store Page, DLC, Guides…), collections | One panel: cover, name, description, the facts (Developer / Publisher, Release Date, Genres, Game Modes, Rating, Region, Languages, Emulator) and a feature list (platform, players, RetroAchievements, save sync, Steam Input); buttons (Guides, which opens Community, and Controller layout), 12px above the ROM file; Updates & DLC; the emulator and BIOS; Core's How long to beat |
+| Mods       | Forge's tab                                                                                                                                             | Forge's tab (`ext:forge.mods`), and any other extension tab after it, by `order`                                                                                                                                                                                                                                                                                                        |
 
 What Steam shows and a ROM cannot have is left out rather than imitated: the friend post box and news (Activity),
 trading cards, reviews and recordings (Your stuff), community content and discussions, the Workshop (Community), the
-store page, points shop and support buttons (Game Info). RetroAchievements leaderboards and Play Retro Games Club picks
-are not on ROM pages yet; Community says so in one line.
+store page, points shop and support buttons (Game Info). Nothing on the page says what is missing: a footnote that names
+an absent feature reads as a developer's note. Community owns the guides; Game Info's Guides button opens it, as
+Steam's Guides button opens Steam's Community, rather than repeating the guide searches.
 
 Earlier pane names still open the right tab: `romm_tab_switch` and the cards pass names such as `saves`, `bios` or
 `achievements`, and `romTabFor` maps them (`saves`/`media`/`content`/`achievements` to Your stuff, `details`/`bios` to
@@ -197,7 +199,7 @@ on every render and answers `null` (no Core, another shape, a throw); `component
   registry; the card grid puts it first whatever its order, as Core's contract places it. The card draws nothing while
   it looks up and when HowLongToBeat has no data; an extension card that draws nothing is hidden, so it leaves no
   empty tile.
-- **Walkthroughs** (`openWalkthrough(title, platform)`) for Community's and Game Info's walkthrough search. Without
+- **Walkthroughs** (`openWalkthrough(title, platform)`) for Community's walkthrough search. Without
   Core, `utils/romGuides.ts` opens the same YouTube search itself. Only the game's title and platform name go into a
   guide URL, and only `https://gamefaqs.gamespot.com` and `https://www.youtube.com` are opened (RetroAchievements links
   go through `openRetroAchievementsPage`, which refuses any other host).
@@ -247,25 +249,45 @@ rule is scoped under `.romm-game-view`; the ones that reach Steam's header go th
 - The game view is transparent for its first 120px (the play bar) and black below; the Core page (screen two) has a
   black `background-color` of its own.
 - The tab row and its lettering are Steam's (above); the open tab's marker is a pseudo-element under its label, so it
-  never shifts the row; a focused tab is gunmetal with a steel marker.
+  never shifts the row; a focused tab is Core's `under` plate whose crimson line is that marker (one line, not two).
 - Corners follow Core's "middle ground" (`coreRadii` in `theme/coreTokens.ts`, mirroring Core's `CORE_RADII`): panels
   and cards 8px, buttons, rows and tabs 9px, covers 10px, chips and badges 4px, progress tracks 3px. Only the play bar,
-  anchored to the screen's edge, stays square. Cards are gunmetal; focus is gunmetal raised, the lift and an inset 3px
-  crimson bar at the bottom, no outline ring or glow. Panels (`.romm-panel-section`, `.romm-core-panel`) are gunmetal with the same focus. The saves sit in one panel
-  (`.romm-saves-panel`) with 16px text (labels 12px), and the slot setup's buttons (`.romm-wizard-btn`) are raised
-  Core buttons with the crimson bar and lift on focus, never a crimson ring. An extension card's text wraps rather than
-  being cut off.
+  anchored to the screen's edge, stays square. Cards and panels (`.romm-panel-section`, `.romm-core-panel`) are
+  gunmetal; their focus is described under [Focus](#focus). Cards lay their lines out from the top (20px padding, a
+  22px title line), so two cards side by side start their titles at the same height; an extension card in a slot keeps
+  the same 20px (Forge's Mods card does). The saves sit in one panel (`.romm-saves-panel`) with 16px text (labels
+  12px; the file rows' label column is 8.5em, so "Last synced:" stays on one line), and the slot setup's buttons
+  (`.romm-wizard-btn`) are raised Core buttons. The slot in use carries a platinum **ACTIVE** tag with black text: a
+  crimson underline there read as focus. An extension card's text wraps rather than being cut off.
 - Text comes in three sizes: 12px / 700 uppercase labels, 16px text, 18px / 500 headings, in white, steel and one
   secondary grey (hint). A done status (synced, BIOS complete, a good version, Connected) is Core's success green
   `#6FA37F`, as Forge's "Ready"; crimson stays for a problem. Plain `DialogButton`s on screen two (those without a
-  `romm-` class or a fill of their own) are gunmetal raised, 9px-cornered, steel, with the crimson bar and lift on
-  focus.
+  `romm-` class or a fill of their own) are gunmetal raised, 9px-cornered, steel, with Core's `under` focus.
 - Game Info's feature list (`.romm-gi-feature`) gives every row a line icon (`components/gameInfoIcons.tsx`: platform,
   one player or several, RetroAchievements, save sync, controller), as Steam's own list has under Core: monochrome
   strokes drawn for the plugin, 20px, platinum `#D6DCE4` at 70%, aligned in one column before the text. The player
   count agrees with its number ("1 player", "1-4 players"; `playerCountLabel`).
 
 A class map Steam renames leaves its rule out; the rest still applies.
+
+### Focus
+
+The page draws focus with Core's one focus standard (Core 3.4.10, `coreFocus.ts`; CORE-UI.md "One focus standard"),
+read from `core.gameView.style.focus` when Core publishes it and from the same values otherwise
+(`utils/coreFocus.ts`: `DEFAULT_FOCUS`, `focusStyle` checks each colour as `#rrggbb` and each measure within 0..64px):
+
+| Form    | Look                                                                                             | On the ROM page                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `row`   | grey `#4B545D` fill, a 3px crimson `#E0314A` bar 6px inside the left edge, 8px clear of the ends | panels (`.romm-panel-section`), cards (`.romm-core-card`), anything else focused |
+| `under` | the same fill, a 3px crimson line 4px above the bottom, 10px clear of the corners                | plain buttons (Game Info's row), the slot setup's buttons, play bar icons, tabs  |
+| primary | `under` on a crimson button: its fill kept, the line white                                       | Play                                                                             |
+| `tile`  | a 2px black gap, then a 3px crimson ring following the corner                                    | achievement badges (`.romm-cheevo-icon`)                                         |
+
+The bar and the line are background layers (round caps and a bar), never an inset box-shadow, which bent into a
+crescent at a rounded corner. No form lifts, glows or draws an outline ring. On a tab the line is the open-tab marker
+itself, so a focused open tab shows one line. Anything focused on screen two without a rule of its own takes `row`
+through a zero-specificity fallback (`:where(.romm-core-page) .gpfocus`), so the older outline ring of the Deck look
+never shows there.
 
 ### Stars
 

@@ -30,7 +30,8 @@
 
 import { core, coreRadii, tint } from "../theme/coreTokens";
 import { appDetailsClasses, appDetailsHeaderClasses, findSP } from "./deckyUiInternals";
-import { currentPageStyle, currentPlayBarLayout } from "./coreGameView";
+import { currentFocusStyle, currentPageStyle, currentPlayBarLayout } from "./coreGameView";
+import { focusCss, primaryFocusCss } from "./coreFocus";
 
 export const CORE_PAGE_STYLE_ID = "romm-core-page-styles";
 /** The wrapper in place of Steam's overview panel: screen one's play bar, then screen two. */
@@ -75,6 +76,9 @@ export function corePageCss(): string {
   const foot = `var(--romm-gv-footer, ${GAME_VIEW.footer}px)`;
   const pb = currentPlayBarLayout();
   const ps = currentPageStyle();
+  const f = currentFocusStyle();
+  const row = focusCss("row", f);
+  const under = focusCss("under", f);
   const px = (n: number) => `${n}px`;
   const r = {
     panel: px(coreRadii.panel),
@@ -117,14 +121,15 @@ export function corePageCss(): string {
   rules.push(`
 ${view} { position: relative; color: ${core.steel}; padding: 0; box-sizing: border-box; background: linear-gradient(180deg, transparent calc(${bar} + ${foot}), ${core.black} calc(${bar} + ${foot})); }
 ${page} { position: relative; isolation: isolate; background-color: ${core.black}; height: calc(100vh + ${px(lead)}); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+:where(${page}) .gpfocus { ${row}; }
 ${page} > .romm-core-holder { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 ${page} .romm-core-holder > * { flex: 0 0 auto; }
 ${page} > .romm-core-stars { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: -1; pointer-events: none; background-image: ${starfieldSvg()}; background-repeat: repeat; }
 html[data-core-ui] ${page}:not([data-core-ui-host="1"]) > .romm-core-stars { display: block; }
 ${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: 0 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: center; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
-${play} { background: ${core.crimson} !important; color: ${core.white} !important; border-radius: ${r.control} !important; width: auto !important; min-width: ${pb.playMinWidth} !important; max-width: ${pb.playMaxWidth} !important; height: ${pb.playHeight} !important; box-shadow: none !important; outline: none !important; transition: transform 120ms ease-out; }
+${play} { background: ${core.crimson} !important; color: ${core.white} !important; border-radius: ${r.control} !important; width: auto !important; min-width: ${pb.playMinWidth} !important; max-width: ${pb.playMaxWidth} !important; height: ${pb.playHeight} !important; box-shadow: none !important; outline: none !important; }
 ${view} .romm-native-play svg { width: ${px(ps.playGlyphPx)}; height: ${px(ps.playGlyphPx)}; }
-${playFocus} { box-shadow: none !important; outline: none !important; filter: none !important; transform: translateY(-2px); }
+${playFocus} { ${primaryFocusCss(core.crimson, f)}; }
 ${view} .romm-core-playbar .romm-stats { flex: 0 1 auto; min-width: 0; margin: 0 ${px(ps.statsGapPx)} 0 28px; display: flex; align-items: center; gap: ${px(ps.statsGapPx)}; overflow: hidden; white-space: nowrap; }
 ${view} .romm-core-playbar .romm-stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 ${view} .romm-core-playbar .romm-stat-label { font-size: ${px(ps.statLabelPx)}; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${ps.statLabelColor}; }
@@ -132,8 +137,8 @@ ${view} .romm-core-playbar .romm-stat-value { font-size: ${px(ps.statValuePx)}; 
 ${view} .romm-core-playbar .romm-core-icons { display: flex !important; align-items: center; gap: ${px(Math.max(0, ps.iconGapPx - 10))}; flex: 0 0 auto; ${pb.iconsAtEnd ? "margin-left: auto !important;" : ""} }
 ${view} .romm-core-playbar .romm-core-icons > * { margin-left: 10px; }
 ${view} .romm-core-playbar .romm-core-icons > :empty { display: none; }
-${icon} { width: 48px !important; height: 48px !important; min-width: 48px !important; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: transparent !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; outline: none !important; transition: transform 120ms ease-out; }
-${iconFocus} { background: ${core.gunmetal} !important; color: ${core.white} !important; outline: none !important; box-shadow: none !important; transform: translateY(-2px); }
+${icon} { width: 48px !important; height: 48px !important; min-width: 48px !important; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: transparent !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; outline: none !important; }
+${iconFocus} { ${under}; }
 ${view} .romm-core-below { padding: ${px(lead)} 2.8vw 0; }
 ${view} .romm-tab-bar { position: relative; display: flex; justify-content: center; align-items: center; gap: ${px(ps.tabGapPx)}; height: ${px(ps.tabRowHeightPx + ps.topInsetPx)}; box-sizing: border-box; margin: 0; padding: ${px(ps.topInsetPx)} 0 0 !important; background: transparent !important; border: 0 !important; }
 ${view} .romm-tab-content { padding: ${px(ps.contentTopPx)} 0 0 !important; background: transparent !important; }
@@ -142,9 +147,9 @@ ${page} .romm-tab-content::-webkit-scrollbar { display: none; }
 ${view} .romm-tab { position: relative; background: transparent !important; border: none !important; border-radius: ${r.control} !important; padding: 0 ${px(ps.tabPadXPx)} !important; height: ${px(ps.tabHeightPx)} !important; min-width: 0 !important; width: auto !important; box-shadow: none !important; outline: none !important; font-size: ${px(ps.tabFontPx)} !important; font-weight: ${ps.tabWeight} !important; letter-spacing: ${ps.tabLetterSpacingPx}px !important; text-transform: uppercase !important; line-height: 24px !important; white-space: nowrap; color: ${core.steel} !important; }
 ${view} .romm-tab-label { position: relative; display: inline-flex; align-items: center; line-height: 24px; }
 ${view} .romm-tab-label::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: ${px(ps.markerWidthPx)}; height: ${px(ps.markerHeightPx)}; margin-left: ${px(-ps.markerWidthPx / 2)}; background: ${core.steel}; opacity: 0; pointer-events: none; }
-${view} .romm-tab.gpfocus { background: ${core.gunmetal} !important; color: ${core.white} !important; }
-${view} .romm-tab.gpfocus .romm-tab-label::after { opacity: 1; }
-${view} .romm-tab.romm-tab-active .romm-tab-label::after { opacity: 1; background: ${core.crimson}; }
+${view} .romm-tab.romm-tab-active { color: ${core.white} !important; }
+${view} .romm-tab.gpfocus { ${under}; background-image: none !important; }
+${view} .romm-tab.gpfocus .romm-tab-label::after, ${view} .romm-tab.romm-tab-active .romm-tab-label::after { opacity: 1; background: ${f.bar}; border-radius: 2px; }
 ${view} .romm-core-section + .romm-core-section, ${view} .romm-core-section + .romm-core-cards, ${view} .romm-core-cards + .romm-core-section { margin-top: ${px(ps.sectionGapPx)}; }
 ${view} .romm-core-heading { height: 32px; margin: 0; font-size: ${px(ps.headingPx)}; font-weight: ${ps.headingWeight}; line-height: 22px; color: ${core.white}; text-transform: none; letter-spacing: 0; }
 ${view} .romm-core-panel { background: ${core.gunmetal}; border-radius: ${r.panel}; padding: 16px 20px; color: ${core.steel}; font-size: 16px; }
@@ -153,12 +158,12 @@ ${view} .romm-core-label { font-size: 12px; font-weight: 700; letter-spacing: 0.
 ${view} .romm-core-empty { color: ${core.hint}; font-size: 16px; font-style: normal; }
 ${view} .romm-core-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin-bottom: 0; }
 ${view} .romm-core-card-slot:empty, ${view} .romm-ext-card:empty, ${view} .romm-ext-card:not(:has(*)) { display: none; }
-${view} .romm-core-card { width: 100% !important; min-height: 150px; box-sizing: border-box; padding: 20px 22px !important; background: ${core.gunmetal} !important; border-radius: ${r.panel} !important; text-align: left !important; color: ${core.steel} !important; min-width: 0 !important; outline: none !important; box-shadow: none !important; transition: transform 120ms ease-out; }
-${view} .romm-core-card.gpfocus { background: ${core.gunmetalRaised} !important; outline: none !important; box-shadow: inset 0 -3px 0 ${core.crimson} !important; transform: translateY(-2px); }
-${view} .romm-core-card-title { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: ${core.hint}; }
+${view} .romm-core-card { display: flex !important; flex-direction: column; justify-content: flex-start !important; align-items: stretch !important; width: 100% !important; min-height: 150px; box-sizing: border-box; padding: 20px 22px !important; background: ${core.gunmetal} !important; border-radius: ${r.panel} !important; text-align: left !important; color: ${core.steel} !important; min-width: 0 !important; outline: none !important; box-shadow: none !important; }
+${view} .romm-core-card.gpfocus { ${row}; }
+${view} .romm-core-card-title { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${core.hint}; }
 ${view} .romm-core-card-value { font-size: 18px; font-weight: 500; color: ${core.white}; margin-top: 12px; }
 ${view} .romm-core-card-note { font-size: 16px; color: ${core.hint}; margin-top: 8px; }
-${view} .romm-core-status-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; margin-top: 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; border-radius: ${r.small}; }
+${view} .romm-core-status-chip { align-self: flex-start; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; margin-top: 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; border-radius: ${r.small}; }
 ${view} .romm-ext-card { background: ${core.gunmetal}; border-radius: ${r.panel}; padding: 4px; }
 ${view} .romm-core-hltb-info { width: min(440px, 100%); }
 ${view} .romm-core-media img { max-width: 240px; border-radius: ${r.tile}; display: block; margin-bottom: 16px; }
@@ -168,8 +173,8 @@ ${view} .romm-feed-row .romm-core-label { flex: 0 0 140px; }
 ${view} .romm-feed-text { font-size: 16px; color: ${core.steel}; min-width: 0; }
 ${view} .romm-guide-row { display: flex; align-items: center; gap: 16px; padding: 8px 0; }
 ${view} .romm-guide-row .romm-feed-text { flex: 1 1 auto; }
-${view} .romm-panel-section { display: block !important; width: 100% !important; box-sizing: border-box; background: ${core.gunmetal} !important; padding: 16px 20px !important; border: 0 !important; border-radius: ${r.panel} !important; box-shadow: none !important; outline: none !important; color: ${core.steel} !important; transition: transform 120ms ease-out; }
-${view} .romm-panel-section.gpfocus { background: ${core.gunmetalRaised} !important; box-shadow: inset 0 -3px 0 ${core.crimson} !important; transform: translateY(-2px); }
+${view} .romm-panel-section { display: block !important; width: 100% !important; box-sizing: border-box; background: ${core.gunmetal} !important; padding: 16px 20px !important; border: 0 !important; border-radius: ${r.panel} !important; box-shadow: none !important; outline: none !important; color: ${core.steel} !important; }
+${view} .romm-panel-section.gpfocus { ${row}; }
 ${view} .romm-panel-section + .romm-panel-section, ${view} .romm-tab-content > * + .romm-panel-section, ${view} .romm-game-info + *, ${view} .romm-tab-content > * + .romm-core-section, ${view} .romm-tab-content > * + .romm-core-hltb-info { margin-top: ${px(ps.sectionGapPx)} !important; }
 ${view} .romm-panel-section-title, ${view} .romm-cheevo-section-title { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: ${core.hint}; line-height: 22px; }
 ${view} .romm-panel-rom-name { font-size: 18px; font-weight: 500; color: ${core.white}; }
@@ -199,28 +204,29 @@ ${view} .romm-gi-fact .romm-panel-value { color: ${core.white}; }
 ${view} .romm-gi-features { flex: 0 0 auto; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 16px; color: ${core.steel}; }
 ${view} .romm-gi-feature { display: flex; align-items: center; gap: 10px; line-height: 20px; }
 ${view} .romm-gi-feature-icon { flex: 0 0 20px; width: 20px; height: 20px; display: block; color: ${tint(core.platinum, 0.7)}; }
-${view} .romm-gi-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: ${px(ps.sectionGapPx)}; }
+${view} .romm-gi-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: ${px(ps.sectionGapPx)}; margin-bottom: 12px; }
 ${view} .romm-gi-buttons .DialogButton { width: auto !important; min-width: 0 !important; padding: 0 20px !important; height: 40px; }
 ${view} .romm-post-game-day { font-size: 16px; font-weight: 500; color: ${core.white}; margin-bottom: 8px; }
 ${view} .romm-cheevo-latest { background: ${core.gunmetalRaised}; border-radius: ${r.panel}; padding: 8px; }
 ${view} .romm-cheevo-latest .romm-cheevo-row { background: transparent; }
 ${view} .romm-cheevo-icons { display: flex; flex-wrap: wrap; gap: 8px; }
 ${view} .romm-cheevo-icon img { width: 52px; height: 52px; display: block; }
-${view} .romm-cheevo-icon.gpfocus { box-shadow: inset 0 -3px 0 ${core.crimson} !important; transform: translateY(-2px); }
+${view} .romm-cheevo-icon { border-radius: ${r.small} !important; }
+${view} .romm-cheevo-icon.gpfocus { ${focusCss("tile", f)}; }
 ${view} .romm-slot-panel { border: 0 !important; background: ${core.black}; }
 ${view} .romm-slot-header { background: ${core.gunmetalRaised} !important; }
 ${view} .romm-slot-badge { background: ${core.black} !important; color: ${core.steel} !important; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; }
-${view} .romm-slot-badge-active { color: ${core.white} !important; box-shadow: inset 0 -2px 0 ${core.crimson}; }
+${view} .romm-slot-badge-active { background: ${core.platinum} !important; color: ${core.black} !important; box-shadow: none; }
 ${page} > .romm-core-scrim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: -2; pointer-events: none; background: ${ps.scrim}; }
 ${view} .romm-saves-panel :is(div, span, button) { font-size: 16px !important; line-height: 1.4; }
 ${view} .romm-saves-panel :is(.romm-panel-section-title, .romm-core-label, .romm-slot-badge, .romm-cheevo-section-title) { font-size: 12px !important; }
 ${view} .romm-saves-panel .romm-panel-muted { color: ${core.hint} !important; }
-${view} .romm-wizard-btn { background: ${core.gunmetalRaised} !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; outline: none !important; box-shadow: none !important; padding: 8px 20px !important; font-weight: 500 !important; transition: transform 120ms ease-out; }
+${view} .romm-wizard-btn { background: ${core.gunmetalRaised} !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; outline: none !important; box-shadow: none !important; padding: 8px 20px !important; font-weight: 500 !important; }
 ${view} .romm-wizard-btn-primary { color: ${core.white} !important; }
-${view} .romm-wizard-btn:is(.gpfocus, :focus, :focus-visible, :hover) { background: ${core.gunmetalRaised} !important; color: ${core.white} !important; outline: none !important; box-shadow: inset 0 -3px 0 ${core.crimson} !important; transform: translateY(-2px); }
+${view} .romm-wizard-btn:is(.gpfocus, :focus, :focus-visible, :hover) { ${under}; }
 ${view} .romm-ext-card :is(div, span) { white-space: normal !important; text-overflow: clip !important; overflow-wrap: anywhere; }
-${button} { background: ${core.gunmetalRaised} !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; font-size: 16px !important; font-weight: 500 !important; transition: transform 120ms ease-out; }
-${button}.gpfocus, ${button}:focus-visible { color: ${core.white} !important; box-shadow: inset 0 -3px 0 ${core.crimson} !important; transform: translateY(-2px); outline: none !important; }
+${button} { background: ${core.gunmetalRaised} !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; font-size: 16px !important; font-weight: 500 !important; }
+${button}.gpfocus, ${button}:focus-visible { ${under}; }
 `);
   return rules.join("\n");
 }

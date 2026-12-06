@@ -193,12 +193,14 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-core-playbar \{[^}]*background: transparent !important/);
   });
 
-  it("draws Core's play bar: compact crimson Play that lifts, plain icons at the far end, no chip", () => {
+  it("draws Core's play bar: compact crimson Play, plain icons at the far end, no chip", () => {
     const css = corePageCss();
     expect(css).toMatch(/\.romm-native-play,[^{]*\{[^}]*min-width: 140px !important; max-width: 170px !important;/);
+    // Core's primary focus: the crimson fill kept, a white line underneath, no lift.
     expect(css).toMatch(
-      /\.romm-native-play\.gpfocus[^{]*\{ box-shadow: none !important; outline: none !important;[^}]*translateY\(-2px\)/,
+      /\.romm-native-play\.gpfocus[^{]*\{ background-color: #D7263D !important; background-image: [^;]*#FFFFFF[^}]*transform: none !important/,
     );
+    expect(css).toMatch(/\.core-favorite-btn\.gpfocus \{ background-color: #4B545D !important;[^}]*calc\(100% - 4px\)/);
     expect(css).not.toContain("0 0 0 3px");
     expect(css).toMatch(/\.romm-native-menu-btn, [^{]*\.core-favorite-btn \{[^}]*background: transparent !important/);
     expect(css).toMatch(/\.romm-core-icons \{[^}]*margin-left: auto !important/);
@@ -223,15 +225,22 @@ describe("corePageCss", () => {
     }
   });
 
-  it("draws cards with Core's 8px corners whose focus is raised, lifted and marked by an inset crimson bar, never a ring", () => {
+  it("draws cards with Core's 8px corners whose focus is Core's row: grey, a crimson bar on the left, never a ring", () => {
     const css = corePageCss();
     expect(css).toMatch(/\.romm-core-card \{[^}]*border-radius: 8px !important/);
-    expect(css).toMatch(
-      /\.romm-core-card\.gpfocus \{ background: #2A2F36 !important; outline: none !important; box-shadow: inset 0 -3px 0 #D7263D !important; transform: translateY\(-2px\)/,
-    );
+    for (const cls of ["romm-core-card", "romm-panel-section"]) {
+      expect(css).toMatch(
+        new RegExp(
+          `\\.${cls}\\.gpfocus \\{ background-color: #4B545D !important; background-image: [^;]*#E0314A[^}]*background-position: 0 0, 0 0, 6px 50% !important;[^}]*box-shadow: none !important; transform: none !important`,
+        ),
+      );
+    }
+    // No inset-shadow bar (it bent into a crescent on rounded corners) and no lift anywhere.
+    expect(css).not.toContain("inset 0 -3px");
+    expect(css).not.toContain("translateY");
     expect(css).not.toContain("outline: 2px solid");
     expect(css).not.toContain("--core-radius-float");
-    expect(css).not.toMatch(/glow|text-shadow/);
+    expect(css).not.toMatch(/glow|text-shadow: (?!none)/);
   });
 
   it("rounds screen two by Core's middle ground and keeps the play bar square", () => {
@@ -259,8 +268,15 @@ describe("corePageCss", () => {
     expect(css).toMatch(
       /\.romm-tab \{[^}]*font-size: 12px !important; font-weight: 700 !important; letter-spacing: 0\.5px !important; text-transform: uppercase !important; line-height: 24px !important;/,
     );
-    expect(css).not.toMatch(/\.romm-tab-active \{/);
-    expect(css).toMatch(/\.romm-tab\.romm-tab-active \.romm-tab-label::after \{ opacity: 1; background: #D7263D; \}/);
+    // The open tab changes colour and gains the marker only: no fill of its own.
+    expect(css).toMatch(/\.romm-tab\.romm-tab-active \{ color: #FFFFFF !important; \}/);
+    expect(css).toMatch(
+      /\.romm-tab\.romm-tab-active \.romm-tab-label::after \{ opacity: 1; background: #E0314A; border-radius: 2px; \}/,
+    );
+    // Focused, a tab is Core's grey plate; its line is the same marker, not a second one.
+    expect(css).toMatch(
+      /\.romm-tab\.gpfocus \{ background-color: #4B545D !important;[^}]*background-image: none !important; \}/,
+    );
     expect(css).toMatch(/\.romm-tab-label::after \{[^}]*width: 28px; height: 3px;/);
   });
 
@@ -295,8 +311,44 @@ describe("corePageCss", () => {
       /\.romm-wizard-btn \{ background: #2A2F36 !important;[^}]*border: 0 !important; border-radius: 9px !important; outline: none !important;/,
     );
     expect(css).toMatch(
-      /\.romm-wizard-btn:is\([^)]*\) \{[^}]*box-shadow: inset 0 -3px 0 #D7263D !important; transform: translateY\(-2px\)/,
+      /\.romm-wizard-btn:is\([^)]*\) \{ background-color: #4B545D !important;[^}]*calc\(100% - 4px\)[^}]*transform: none !important/,
     );
+    // The slot in use is a platinum tag, not a crimson underline that reads as focus.
+    expect(css).toMatch(
+      /\.romm-slot-badge-active \{ background: #D6DCE4 !important; color: #000000 !important; box-shadow: none; \}/,
+    );
+  });
+
+  it("takes the focus colours from Core when it publishes them", () => {
+    const host = globalThis as unknown as Record<symbol, unknown>;
+    host[Symbol.for("core.gameView")] = { version: 2, style: { focus: { fill: "#505A64", bar: "#FF0040" } } };
+    try {
+      const css = corePageCss();
+      expect(css).toMatch(
+        /\.romm-core-card\.gpfocus \{ background-color: #505A64 !important; background-image: [^;]*#FF0040/,
+      );
+      expect(css).not.toMatch(/\.romm-core-card\.gpfocus \{ background-color: #4B545D/);
+    } finally {
+      delete host[Symbol.for("core.gameView")];
+    }
+  });
+
+  it("gives anything focused on screen two without a rule of its own Core's row, never the old outline ring", () => {
+    expect(corePageCss()).toMatch(
+      /:where\(\.romm-core-page\) \.gpfocus \{ background-color: #4B545D !important;[^}]*outline: none !important/,
+    );
+  });
+
+  it("lays cards out from the top, so titles side by side sit at the same height", () => {
+    const css = corePageCss();
+    expect(css).toMatch(
+      /\.romm-core-card \{ display: flex !important; flex-direction: column; justify-content: flex-start !important;[^}]*padding: 20px 22px !important;/,
+    );
+    expect(css).toMatch(/\.romm-core-card-title \{[^}]*line-height: 22px;/);
+  });
+
+  it("keeps Game Info's button row 12px clear of the ROM file card", () => {
+    expect(corePageCss()).toMatch(/\.romm-gi-buttons \{[^}]*margin-bottom: 12px; \}/);
   });
 
   it("lets an extension card's text wrap instead of cutting it off", () => {

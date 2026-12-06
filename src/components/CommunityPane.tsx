@@ -2,9 +2,9 @@
  * The Community tab of a ROM game page, in the role Steam's Community tab has
  * (guides, discussions, the Workshop): a Guides section — GameFAQs and a YouTube
  * walkthrough search for the game, and for a RetroAchievements game its guide
- * and its page — opened in Steam's browser. What Steam shows there and a ROM
- * cannot have (discussions, the Workshop, RetroAchievements leaderboards) is
- * named in one quiet line instead of an empty section.
+ * and its page — opened in Steam's browser. This tab is the one place the
+ * page offers guides (Game Info's Guides button opens it). What Steam shows
+ * there and a ROM cannot have (discussions, the Workshop) is left out.
  *
  * The panel keys it by the ROM, so the RetroAchievements links it reads belong
  * to the ROM they were read for: a version switch remounts it.
@@ -105,12 +105,6 @@ export const CommunityPane: FC<CommunityPaneProps> = ({ romId, raId, name, platf
           ) : null}
         </Focusable>
         {name ? null : <div className="romm-core-empty">{"No guides without the game's name."}</div>}
-      </div>
-      <div className="romm-core-section">
-        <div className="romm-core-empty romm-community-note">
-          {"Discussions and the Workshop are Steam's alone; RetroAchievements leaderboards and Play Retro Games Club " +
-            "picks are not on ROM pages yet."}
-        </div>
       </div>
     </div>
   );

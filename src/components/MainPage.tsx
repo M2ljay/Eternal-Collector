@@ -1477,7 +1477,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             <ButtonItem
               layout="below"
               bottomSeparator="none"
-              description="Clear cached sync data to re-fetch all platforms"
+              description="Next sync checks every game again, not just what changed"
               onClick={() => {
                 detach(
                   (async () => {

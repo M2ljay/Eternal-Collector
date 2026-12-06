@@ -54,6 +54,14 @@ describe("infoRow", () => {
     expect(container.textContent).toContain("Last:");
     expect(container.textContent).toContain("hello");
   });
+
+  it("keeps the label on one line in a column that grows with the text size", () => {
+    const { container } = render(<div>{infoRow("k", "Last synced:", "25 Nov")}</div>);
+    const label = container.querySelector("span") as HTMLElement;
+    expect(label.textContent).toBe("Last synced:");
+    expect(label.style.width).toBe("8.5em");
+    expect(label.style.whiteSpace).toBe("nowrap");
+  });
 });
 
 describe("renderSaveFileRow", () => {
