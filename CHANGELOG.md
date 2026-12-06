@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.5
+
+- Internal: the copy of Core's starfield (`src/utils/coreStarfield.ts`) is refreshed to Core 3.4.18's, which adds
+  Core's device-resolution helpers. Nothing you see changes.
+
 ## 0.34.4
 
 - ROM page: Play and Install are dark grey at rest, like the other buttons, and turn crimson only when selected, with a
