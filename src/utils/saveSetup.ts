@@ -51,10 +51,11 @@ export function resolveSaveSetupOutcome(info: SaveSetupInfo): SaveSetupOutcome {
   return { kind: "needs_user_choice" };
 }
 
-/** User-facing copy for the server-unreachable branch, shared by the wizard
- *  banner and the launch-gate toast. */
+/** User-facing copy for the server-unreachable branch: the wizard banner (shown
+ *  on the game page's Your stuff tab, so it names no server) and the
+ *  launch-gate toast. */
 export const SERVER_UNREACHABLE_WIZARD_MESSAGE =
-  "RomM server is not reachable — cannot configure save slot. Retry once the server is back.";
+  "Cloud saves are not reachable — cannot configure save slot. Retry once you are back online.";
 
 export const SERVER_UNREACHABLE_TOAST_BODY =
   "Cannot configure save slot — RomM server is not reachable. Open the Saves tab to retry.";
@@ -63,7 +64,7 @@ export const SERVER_UNREACHABLE_TOAST_BODY =
  *  saves: the 404 can come from this device's registration (a RomM database
  *  reset drops it), so that would swap one lie for a more specific one. */
 export const NOT_FOUND_WIZARD_MESSAGE =
-  "RomM couldn't find the save data for this setup — setup paused. The game or this device may no longer be on the server.";
+  "Cloud saves couldn't find the save data for this setup — setup paused. The game or this device may no longer be in your library.";
 
 export const NOT_FOUND_TOAST_BODY =
   "Cannot configure save slot — RomM couldn't find the save data for this setup. Open the Saves tab.";

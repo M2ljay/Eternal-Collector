@@ -15,11 +15,10 @@ import { showToast } from "../utils/toast";
 import { ConfirmModal, Focusable, Menu, MenuItem, MenuSeparator, showContextMenu, showModal } from "@decky/ui";
 import { basicAppDetailsSectionStylerClasses } from "../utils/deckyUiInternals";
 import { ensureNativeLookStyles, joinCls, nativeLook, NativeMenuButton, rc } from "../utils/nativeLook";
-import { CogIcon, ChipIcon, GamepadIcon, WarningIcon } from "./icons";
+import { CalendarIcon, ClockIcon, CogIcon, ChipIcon, GamepadIcon, TrophyIcon, WarningIcon } from "./icons";
 import { CustomPlayButton } from "./CustomPlayButton";
 import { DiscSelector } from "./DiscSelector";
 import { ExeSelector } from "./ExeSelector";
-import { ModsButton } from "./ModsButton";
 import { VersionPicker } from "./VersionPicker";
 import { WarningCard } from "./WarningCard";
 import { SgdbGamePickerModalContent } from "./SgdbGamePickerModal";
@@ -930,26 +929,27 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   }
 
   // The Steam Deck row: cells, label over value. The Core page (Windows) draws
-  // the same facts as Steam's own play bar under Core: a small uppercase label
-  // over its value (`stat`), styled by `corePageStyles.ts`.
+  // Steam's own play bar under Core (Core 3.4.19's contract): exactly Last
+  // played, Play time and Achievements, each with its icon, a small uppercase
+  // label over its value (`stat`), styled by `corePageStyles.ts`. Everything
+  // else the Deck row shows lives elsewhere there: offline on the Play button,
+  // the BIOS and save slots in Properties.
   const infoItems: ReactElement[] = [];
   const statParts: ReactElement[] = [];
   const native = nativeLook();
-  const stat = (key: string, label: string, value: ReactNode, color?: string, onClick?: () => void) => (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer-only shortcut (the BIOS stat into its pane), which the tab bar already reaches from the focus ring; a role/tabIndex here would add a gamepad focus stop to the play row.
-    <div key={key} className="romm-stat" onClick={onClick} style={onClick ? { cursor: "pointer" } : undefined}>
+  const stat = (key: string, label: string, glyph: ReactNode, value: string) => (
+    <div key={key} className="romm-stat" data-stat={key}>
       <div className="romm-stat-label">{label}</div>
-      <div className="romm-stat-value" style={color ? { color } : undefined}>
+      <div className="romm-stat-value">
+        <span className="romm-stat-icon">{glyph}</span>
         {value}
       </div>
     </div>
   );
 
   // Offline indicator (first — most prominent)
-  if (connectionState === "offline") {
-    if (native) statParts.push(stat("offline-indicator", "RomM", "Offline", core.warning));
-    else
-      infoItems.push(
+  if (connectionState === "offline" && !native) {
+    infoItems.push(
         <div key="offline-indicator" className={rc("romm-info-item")}>
           <div className={rc("romm-info-header")}>
             <WarningIcon size={12} color={core.warning} />
@@ -967,34 +967,34 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   // Played / Playtime, and the cell disappears once the ROM is on disk. Being
   // first also keeps it clear of the romm-info-items nowrap + overflow:hidden
   // clip, which drops cells from the right edge.
-  if (!detail.installed && detail.fsSizeBytes != null) {
-    const size = formatBytes(detail.fsSizeBytes);
-    if (native) statParts.push(stat("space-required", "Space required", size));
-    else infoItems.push(infoItem("space-required", "SPACE REQUIRED", size));
+  if (!detail.installed && detail.fsSizeBytes != null && !native) {
+    infoItems.push(infoItem("space-required", "SPACE REQUIRED", formatBytes(detail.fsSizeBytes)));
   }
 
   // Steam's order on its play bar (TV snapshot, app 2161700): last played, play time, achievements.
   if (playtimeInfo.lastPlayed) {
-    if (native) statParts.push(stat("last-played", "Last played", playtimeInfo.lastPlayed));
+    if (native) statParts.push(stat("last-played", "Last played", <CalendarIcon size={16} />, playtimeInfo.lastPlayed));
     else infoItems.push(infoItem("last-played", "LAST PLAYED", playtimeInfo.lastPlayed));
   }
   if (playtimeInfo.playtime) {
-    if (native) statParts.push(stat("playtime", "Play time", playtimeInfo.playtime));
+    if (native) statParts.push(stat("playtime", "Play time", <ClockIcon size={16} />, playtimeInfo.playtime));
     else infoItems.push(infoItem("playtime", "PLAYTIME", playtimeInfo.playtime));
   }
 
   if (detail.raId) {
-    const countLabel =
-      detail.achievementTotal > 0 ? `${detail.achievementEarned}/${detail.achievementTotal}` : `${detail.achievementEarned}`;
-    if (native) statParts.push(stat("achievements", "Achievements", countLabel));
-    else infoItems.push(infoItem("achievements", "ACHIEVEMENTS", countLabel));
+    const total = detail.achievementTotal > 0;
+    if (native) {
+      const value = total ? `${detail.achievementEarned} / ${detail.achievementTotal}` : `${detail.achievementEarned}`;
+      statParts.push(stat("achievements", "Achievements", <TrophyIcon size={16} />, value));
+    } else {
+      const countLabel = total ? `${detail.achievementEarned}/${detail.achievementTotal}` : `${detail.achievementEarned}`;
+      infoItems.push(infoItem("achievements", "ACHIEVEMENTS", countLabel));
+    }
   }
 
   // Save Sync moved to dedicated tab — show legacy slot warning only
-  if (detail.activeSlot == null && detail.saveSyncEnabled) {
-    if (native) statParts.push(stat("legacy-slot-warning", "Save sync", "\u26A0 Legacy save slot", core.warning));
-    else
-      infoItems.push(
+  if (detail.activeSlot == null && detail.saveSyncEnabled && !native) {
+    infoItems.push(
         <div key="legacy-slot-warning" className={rc("romm-info-item")}>
           <div className={rc("romm-info-header")}>SAVE SYNC</div>
           <div style={{ fontSize: "11px", color: core.warning, marginTop: "4px" }}>{"\u26A0 Legacy save slot"}</div>
@@ -1009,20 +1009,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
     const openBios = () => {
       globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "bios" } }));
     };
-    if (native)
-      statParts.push(
-        stat(
-          "bios",
-          "BIOS",
-          <>
-            <span className="romm-status-dot" style={{ backgroundColor: biosColor }} />
-            {detail.biosLabel}
-          </>,
-          undefined,
-          openBios,
-        ),
-      );
-    else
+    if (!native)
       infoItems.push(
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer-only shortcut into the BIOS pane, which the tab bar's DialogButton already reaches from the focus ring; a role/tabIndex here would add a gamepad focus stop to the play row.
         <div key="bios" className={rc("romm-info-item")} onClick={openBios} style={{ cursor: "pointer" }}>
@@ -1076,12 +1063,6 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
           flow-children="row"
         >
           <CoreFavoriteStar appId={appId} romId={detail.romId ?? 0} />
-          <ModsButton
-            romId={detail.romId}
-            romName={detail.romName}
-            installed={detail.installed}
-            onFocus={scrollToTop}
-          />
           <NativeMenuButton
             onClick={() => SteamClient.Apps.ShowControllerConfigurator(appId)}
             onFocus={scrollToTop}

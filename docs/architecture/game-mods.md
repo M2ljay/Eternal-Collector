@@ -301,10 +301,9 @@ type RomPageContext = {
   to the one shared `window.SP_REACT` for every plugin (`@decky/rollup`); an extension must not bundle its own React, or
   its hooks fail inside The Collector's tree. Focus and gamepad navigation are the extension's to provide with
   `@decky/ui` (`Focusable`, `DialogButton`); the tab body and the card stack sit inside the panel's `Focusable`.
-- **Mods button.** While an extension with id `forge.mods` is registered, The Collector's own Mods button and panel are
-  hidden on every ROM page (Forge's tab replaces them); without it the page is exactly as before. Community's
-  **Enhancements** card opens Forge's tab when it is there, else The Collector's Mods panel (Windows look, installed
-  games), and is left out when neither can open.
+- **Mods panel.** The play bar has no Mods button (Core 3.4.19's play bar: Favorite, controller layout, Properties).
+  Community's **Enhancements** card opens Forge's tab when an extension with id `forge.mods` is registered, else The
+  Collector's Mods panel (Windows look, installed games), and is left out when neither can open.
 
 ### Mods bridge
 

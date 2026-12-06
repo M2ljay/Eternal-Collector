@@ -141,7 +141,14 @@ describe("corePageCss", () => {
 
   it("draws Core's play bar: compact Play, plain icons at the far end, no chip", () => {
     const css = corePageCss();
-    expect(css).toMatch(/\.romm-native-play,[^{]*\{[^}]*min-width: 140px !important; max-width: 170px !important;/);
+    // Core 3.4.19 locks Play / Install to 126 x 42: no rule here sizes the box itself.
+    const locked = /\.(romm-native-play|romm-btn-play|romm-native-install|romm-btn-download-idle)(?![\w-])/;
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+      const onBox = locked.test(selector!) && !/::|>|\ssvg/.test(selector!);
+      if (onBox) expect(body).not.toMatch(/(^|[\s;])(width|min-width|max-width|height|padding|border-radius):/);
+    }
+    expect(css).not.toContain("min-width: 140px");
+    expect(css).not.toContain("max-width: 170px");
     // Play and Install are primary buttons: gunmetal at rest, Core's crimson and a white short line only on focus.
     const B = ":not\\(#romm-primary-a\\):not\\(#romm-primary-b\\)";
     for (const cls of ["romm-native-play", "romm-native-install"]) {
@@ -175,12 +182,15 @@ describe("corePageCss", () => {
     expect(css).not.toContain("romm-core-chip");
   });
 
-  it("takes the play bar's measures from Core when it publishes them", () => {
+  it("takes the play bar's layout from Core when it publishes it, never Play's size", () => {
     const host = globalThis as unknown as Record<symbol, unknown>;
-    host[Symbol.for("core.gameView")] = { version: 1, playBar: { playMinWidth: "150px", iconsAtEnd: false } };
+    host[Symbol.for("core.gameView")] = {
+      version: 1,
+      playBar: { playMinWidth: 126, playHeight: 42, iconsAtEnd: false },
+    };
     try {
       const css = corePageCss();
-      expect(css).toContain("min-width: 150px !important; max-width: 170px !important;");
+      expect(css).not.toMatch(/min-width: 126|height: 42/);
       expect(css).not.toMatch(/\.romm-core-icons \{[^}]*margin-left: auto/);
     } finally {
       delete host[Symbol.for("core.gameView")];
@@ -301,7 +311,10 @@ describe("corePageCss", () => {
     }
     // Steam's section headings: Title Case, 18px / 500, on the starfield; the grey caps stay for kickers.
     expect(css).toMatch(
-      /\.romm-core-heading \{[^}]*font-size: 18px; font-weight: 500;[^}]*color: #D6DCE4; text-transform: none;/,
+      /\.romm-core-heading \{[^}]*font-size: 18px; font-weight: 500;[^}]*color: #FFFFFF; text-transform: none;/,
+    );
+    expect(css).toMatch(
+      /\.romm-core-label \{ font-size: 12px; font-weight: 700; letter-spacing: 0\.5px; text-transform: uppercase; color: #9AA4AE; \}/,
     );
     expect(css).toMatch(/\.romm-cheevo-section-title \{[^}]*text-transform: uppercase; color: #9AA4AE;/);
     expect(css).not.toMatch(/\.romm-(core-card|panel-section|core-panel|ext-card) \{[^}]*background: #1A1D21/i);
@@ -331,6 +344,8 @@ describe("corePageCss", () => {
     // Steam scrolled focus to.
     expect(css).not.toContain("sticky");
     expect(css).toMatch(/\.romm-tab-bar \{ position: relative;[^}]*height: 98px;[^}]*padding: 40px 0 0 !important;/);
+    // Core 3.4.19 draws the row's black backing: the row's own background never outranks it.
+    expect(css).not.toMatch(/\.romm-tab-bar \{[^}]*background: transparent !important/);
     expect(css).toMatch(/\.romm-tab \{[^}]*padding: 0 16px !important; height: 34px !important;/);
     // One view tall (plus the 8px lead, so the tabs rest 52px from the top as
     // Steam's do): the page scroller's end is screen two, never a point past it.
@@ -346,6 +361,22 @@ describe("corePageCss", () => {
     expect(css).toMatch(
       /\.romm-core-page \.romm-core-holder > \.romm-tab-content \{ flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;[^}]*padding-bottom: calc\(var\(--romm-gv-footer, 40px\) \+ 48px\) !important; \}/,
     );
+  });
+
+  it("follows Core 3.4.19's parity for the tab row's offset and the heading when Core publishes it", () => {
+    const host = globalThis as unknown as Record<symbol, unknown>;
+    host[Symbol.for("core.gameView")] = {
+      version: 3,
+      parity: { tabs: { topInsetPx: 44 }, heading: { fontPx: 20, fontWeight: 600, color: "#F0F0F0" } },
+    };
+    try {
+      const css = corePageCss();
+      expect(css).toMatch(/\.romm-tab-bar \{[^}]*height: 102px;[^}]*padding: 44px 0 0 !important;/);
+      expect(css).toContain(".romm-core-below { padding: 4px 2.8vw 0; }");
+      expect(css).toMatch(/\.romm-core-heading \{[^}]*font-size: 20px; font-weight: 600;[^}]*color: #F0F0F0;/);
+    } finally {
+      delete host[Symbol.for("core.gameView")];
+    }
   });
 
   it("draws the saves in a panel with 16px text and raised buttons, never a crimson ring", () => {

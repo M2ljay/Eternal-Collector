@@ -614,7 +614,7 @@ export const SlotSetupWizard: FC<SlotSetupWizardProps> = ({ romId, onComplete })
     return (
       <div style={{ padding: "12px 0" }}>
         <div className="romm-panel-section-title">Save Slot Setup</div>
-        <ConnectingIndicator label={confirming ? "Setting up" : "Connecting to RomM"} />
+        <ConnectingIndicator label={confirming ? "Setting up" : "Connecting to cloud saves"} />
       </div>
     );
   }

@@ -6,8 +6,10 @@
  * on Steam game pages and publishes the same React components, so a ROM page can
  * show them in its own play bar and Game Info. Core 3.3.13 adds the play bar's
  * layout values (`playBar`); `pageStyle` (screen two's measures),
- * `openWalkthrough` and, from 3.4.10, the focus standard (`style.focus`) are read
- * when Core publishes them. Everything here answers `null` / the defaults when
+ * `openWalkthrough`, from 3.4.10 the focus standard (`style.focus`) and from
+ * 3.4.19 the game view parity (`parity`) are read when Core publishes them.
+ * Play / Install is never sized here: Core 3.4.19 locks it (126 x 42) on both
+ * game pages, so the play bar's Play measures are not read. Everything here answers `null` / the defaults when
  * Core is absent, is a different shape, or throws: the ROM page then draws
  * without Core's parts. Contract: `docs/architecture/rom-game-page.md`.
  */
@@ -28,12 +30,8 @@ export interface CoreFavoriteButtonProps {
   appId: number;
 }
 
-/** The play bar's measures, as CSS values. */
+/** The play bar's layout. Play / Install's size is Core's (locked since 3.4.19), so it is not part of it. */
 export interface CorePlayBarLayout {
-  /** Play / Install: sized to its content between these. */
-  playMinWidth: string;
-  playMaxWidth: string;
-  playHeight: string;
   /** Joins the stats into one line. */
   statSeparator: string;
   /** The icon group sits at the far end of the bar. */
@@ -42,9 +40,6 @@ export interface CorePlayBarLayout {
 
 /** Core 3.3.13's compact play bar; used whenever Core publishes no `playBar`. */
 export const DEFAULT_PLAY_BAR: CorePlayBarLayout = {
-  playMinWidth: "140px",
-  playMaxWidth: "170px",
-  playHeight: "48px",
   statSeparator: " · ",
   iconsAtEnd: true,
 };
@@ -146,6 +141,62 @@ export function pageStyle(raw: unknown): CorePageStyle {
   return out as unknown as CorePageStyle;
 }
 
+/**
+ * Core 3.4.19's game view parity (`parity`, CORE_GAME_PARITY): what makes a ROM
+ * page look like a Steam game page. Read here: the tab row's offset under the
+ * top bar (Core draws the row's black backing and hides its L1 / R1 keys), a
+ * section heading's type (Title Case, 18px / 500 white) and a kicker's (grey
+ * caps). Its `plumbing` words are a rule for the text, not a style: they are
+ * kept out of the main tabs' copy, not read at run time.
+ */
+export interface CoreGameParity {
+  /** The tab row's offset under the top bar (Steam: 40). */
+  tabsTopInsetPx: number;
+  headingPx: number;
+  headingWeight: number;
+  headingColor: string;
+  kickerPx: number;
+  kickerWeight: number;
+  kickerLetterSpacingPx: number;
+  kickerColor: string;
+}
+
+export const DEFAULT_PARITY: CoreGameParity = {
+  tabsTopInsetPx: 40,
+  headingPx: 18,
+  headingWeight: 500,
+  headingColor: "#FFFFFF",
+  kickerPx: 12,
+  kickerWeight: 700,
+  kickerLetterSpacingPx: 0.5,
+  kickerColor: "#9AA4AE",
+};
+
+function num(value: unknown, fallback: number, max = 1000): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max ? value : fallback;
+}
+
+function hex(value: unknown, fallback: string): string {
+  return typeof value === "string" && HEX.test(value) ? value : fallback;
+}
+
+/** Core's published parity, each value checked (numbers within 0..1000, colours as #rrggbb); anything else takes the default. */
+export function gameParity(raw: unknown): CoreGameParity {
+  if (typeof raw !== "object" || raw === null) return DEFAULT_PARITY;
+  const p = raw as Record<string, unknown>;
+  const d = DEFAULT_PARITY;
+  return {
+    tabsTopInsetPx: num(styleField(p.tabs, "topInsetPx"), d.tabsTopInsetPx),
+    headingPx: num(styleField(p.heading, "fontPx"), d.headingPx),
+    headingWeight: num(styleField(p.heading, "fontWeight"), d.headingWeight),
+    headingColor: hex(styleField(p.heading, "color"), d.headingColor),
+    kickerPx: num(styleField(p.kicker, "fontPx"), d.kickerPx),
+    kickerWeight: num(styleField(p.kicker, "fontWeight"), d.kickerWeight),
+    kickerLetterSpacingPx: num(styleField(p.kicker, "letterSpacingPx"), d.kickerLetterSpacingPx, 10),
+    kickerColor: hex(styleField(p.kicker, "color"), d.kickerColor),
+  };
+}
+
 export interface CoreGameView {
   readonly version: number;
   readonly HowLongToBeat: ComponentType<CoreHltbCardProps> | null;
@@ -154,28 +205,21 @@ export interface CoreGameView {
   readonly pageStyle: CorePageStyle;
   /** Core's focus standard (`style.focus`, Core 3.4.10), checked; the same values by default. */
   readonly focus: CoreFocusStyle;
+  /** Core's game view parity (`parity`, Core 3.4.19), each value checked; null when Core does not publish it. */
+  readonly parity: CoreGameParity | null;
   /** Core's YouTube walkthrough search in Steam's browser; null when Core does not publish it. */
   readonly openWalkthrough: ((title: string, platform?: string) => boolean) | null;
-}
-
-const CSS_VALUE = /^[\w\s.%()+\-,]{1,40}$/;
-
-function cssValue(value: unknown, fallback: string): string {
-  return typeof value === "string" && CSS_VALUE.test(value) ? value : fallback;
 }
 
 function componentOf<P>(value: unknown): ComponentType<P> | null {
   return typeof value === "function" ? (value as ComponentType<P>) : null;
 }
 
-/** The play bar layout Core publishes, each value checked; a missing or odd value takes the default. */
+/** The play bar layout Core publishes, each value checked; a missing or odd value takes the default. Play's measures are ignored. */
 export function playBarLayout(raw: unknown): CorePlayBarLayout {
   if (typeof raw !== "object" || raw === null) return DEFAULT_PLAY_BAR;
   const p = raw as Record<string, unknown>;
   return {
-    playMinWidth: cssValue(p.playMinWidth, DEFAULT_PLAY_BAR.playMinWidth),
-    playMaxWidth: cssValue(p.playMaxWidth, DEFAULT_PLAY_BAR.playMaxWidth),
-    playHeight: cssValue(p.playHeight, DEFAULT_PLAY_BAR.playHeight),
     statSeparator:
       typeof p.statSeparator === "string" && p.statSeparator.length > 0 && p.statSeparator.length <= 5
         ? p.statSeparator
@@ -206,6 +250,7 @@ export function coreGameView(): CoreGameView | null {
     playBar: playBarLayout(view.playBar),
     pageStyle: pageStyle(view.pageStyle ?? view.style),
     focus: focusStyle(styleField(view.style, "focus")),
+    parity: typeof view.parity === "object" && view.parity !== null ? gameParity(view.parity) : null,
     openWalkthrough:
       typeof view.openWalkthrough === "function"
         ? (view.openWalkthrough as (title: string, platform?: string) => boolean)
@@ -221,6 +266,11 @@ export function currentPageStyle(): CorePageStyle {
 /** The focus standard to draw now: Core's when it publishes it, else the same values as Core's defaults. */
 export function currentFocusStyle(): CoreFocusStyle {
   return coreGameView()?.focus ?? DEFAULT_FOCUS;
+}
+
+/** The game view parity to draw now: Core's when it publishes it, else the same values as Core 3.4.19's. */
+export function currentParity(): CoreGameParity {
+  return coreGameView()?.parity ?? DEFAULT_PARITY;
 }
 
 /** The play bar layout to draw now: Core's when it publishes one, else the defaults. */

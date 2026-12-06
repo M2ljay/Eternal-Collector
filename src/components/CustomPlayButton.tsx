@@ -1399,6 +1399,12 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
     height: "48px",
   };
 
+  // Under Core (Windows look) Play and Install are Core's size: it locks `.romm-btn-play` and
+  // `.romm-btn-download-idle` to 126 x 42, so a container holding only one of them is not sized here.
+  const lockedContainerStyle: React.CSSProperties = nativeLook()
+    ? { display: "flex", flexDirection: "row" }
+    : btnContainerStyle;
+
   const mainBtnStyle: React.CSSProperties = {
     height: "100%",
     flex: "1 1 auto",
@@ -1632,7 +1638,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
           nativeLook()
             ? joinCls(basicAppDetailsSectionStylerClasses?.AppActionButton, appActionButtonClasses?.PlayButtonContainer)
             : appActionButtonClasses?.PlayButtonContainer
-        } style={btnContainerStyle}>
+        } style={lockedContainerStyle}>
           {downloadBtn}
         </Focusable>
       );
@@ -1794,7 +1800,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
           nativeLook()
             ? joinCls(basicAppDetailsSectionStylerClasses?.AppActionButton, appActionButtonClasses?.PlayButtonContainer)
             : appActionButtonClasses?.PlayButtonContainer
-        } style={btnContainerStyle}>
+        } style={lockedContainerStyle}>
         <DialogButton
           className={[appActionButtonClasses?.PlayButton, "romm-btn-play", isOffline && "romm-offline"]
             .filter(Boolean)
@@ -1826,7 +1832,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
           nativeLook()
             ? joinCls(basicAppDetailsSectionStylerClasses?.AppActionButton, appActionButtonClasses?.PlayButtonContainer)
             : appActionButtonClasses?.PlayButtonContainer
-        } style={btnContainerStyle}>
+        } style={lockedContainerStyle}>
         <DialogButton
           className={[appActionButtonClasses?.PlayButton, "romm-btn-play", isOffline && "romm-offline"]
             .filter(Boolean)

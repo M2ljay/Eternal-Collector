@@ -273,7 +273,7 @@ describe("VersionPicker — non-switchable rows (#1359)", () => {
     expect(laraRow).toBeTruthy();
     // …but the row is disabled and explains why.
     expect(laraRow?.getAttribute("aria-disabled")).toBe("true");
-    expect(laraRow?.textContent).toContain("conflicting metadata match in RomM");
+    expect(laraRow?.textContent).toContain("conflicting match in your library");
     // The switchable active row is not disabled and carries no hint.
     const trRow = items.find((i) => i.textContent.includes("Tomb Raider II"));
     expect(trRow?.getAttribute("aria-disabled")).toBeNull();
@@ -319,7 +319,7 @@ describe("VersionPicker — vanished retained rows (#1570)", () => {
     const items = within(menu.container).getAllByRole("menuitem");
     const vanishedRow = items.find((i) => i.textContent.includes("Game (USA)"));
     expect(vanishedRow).toBeTruthy();
-    expect(vanishedRow?.textContent).toContain("No longer available on RomM");
+    expect(vanishedRow?.textContent).toContain("No longer in your library");
     expect(vanishedRow?.textContent).toContain("Downloaded");
     expect(vanishedRow?.textContent).toContain("✓");
     expect((vanishedRow?.firstElementChild as HTMLElement | null)?.style.opacity).toBe("0.55");
@@ -484,7 +484,7 @@ describe("VersionPicker — vanished retained rows (#1570)", () => {
     await picker.findByRole("button", { name: "Remove local data" });
 
     // Without the label the lone destructive action has no stated cause.
-    expect(picker.container.textContent).toContain("No longer available on RomM");
+    expect(picker.container.textContent).toContain("No longer in your library");
   });
 
   it("renders nothing for a singleton whose binding is still live", async () => {
@@ -499,7 +499,7 @@ describe("VersionPicker — vanished retained rows (#1570)", () => {
     const { container } = render(<VersionPicker appId={APP_ID} />);
 
     await waitFor(() => expect(vi.mocked(backend.getVersionList)).toHaveBeenCalledWith(APP_ID));
-    expect(container.textContent).not.toContain("No longer available on RomM");
+    expect(container.textContent).not.toContain("No longer in your library");
     expect(container.querySelector('[aria-label="Remove local data"]')).toBeNull();
   });
 
@@ -1095,7 +1095,7 @@ describe("VersionPicker — switch target liveness (#1570)", () => {
       .find((item) => item.textContent.includes("Game (Japan)"));
     // The refused target converged out of the switchable set: it now states why
     // and offers only the cleanup, so a repeat click can never re-attempt it.
-    expect(target?.textContent).toContain("No longer available on RomM");
+    expect(target?.textContent).toContain("No longer in your library");
     expect(within(target!).getByLabelText("Remove local data")).toBeTruthy();
     expect(target?.getAttribute("data-tone")).toBe("destructive");
 

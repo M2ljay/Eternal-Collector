@@ -23,6 +23,15 @@
     Enhancements (opens the Mods tab, or the Mods panel without Forge).
   - Game Info: the features read Achievements, Cloud Saves and Full Controller Support; the Emulator fact moved to
     Properties.
+  - Play and Install are Core's size (126 x 42, Core 3.4.19); The Collector no longer sizes them. The play bar's stats
+    are exactly Last played, Play time and Achievements **X / Y**, each with its icon (calendar, clock, trophy), and its
+    icons exactly Favorite, Controller and Properties: no Mods button (**Enhancements** in Community opens the Mods
+    panel), and no offline, BIOS, Space required or legacy-slot cell on Windows (offline shows on Play; the BIOS and
+    slots are in Properties).
+  - Section headings are white (Core's `parity`, read from Core 3.4.19); the tab row keeps its 40 px offset under the
+    top bar and leaves its black backing to Core.
+  - The main tabs and the play bar name no server: "Offline — achievements unavailable.", "Connecting to cloud saves…"
+    and "Cloud saves are not reachable" in the slot setup, "No longer in your library" for a removed version.
 
 ## 0.34.5
 

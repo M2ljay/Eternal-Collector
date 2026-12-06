@@ -668,7 +668,7 @@ export const AchievementsTab: FC<AchievementsTabProps> = ({
     // genuine "this game has none" case (#1345).
     body = (
       <div className="romm-panel-muted">
-        {isOffline ? "RomM offline — achievements unavailable." : "No achievements found for this game"}
+        {isOffline ? "Offline — achievements unavailable." : "No achievements found for this game"}
       </div>
     );
   } else if (showAll) {

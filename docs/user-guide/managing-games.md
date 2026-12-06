@@ -15,9 +15,10 @@ shows:
 - **Region / Languages** — attributes of the active version, shown in the Game Info tab when RomM has them (see below)
 - **BIOS status** — whether required BIOS files are present (see [BIOS Management](bios-management.md))
 - **Save sync status** — last sync time, conflict count, and playtime (see [Save Sync](save-sync.md))
-- **Space required** — for a game that isn't downloaded yet, a "Space Required" cell next to the Play button shows how
-  much disk space the download needs. It disappears once the game is installed (mirroring how Steam hides it for
-  installed games); it's also omitted when RomM doesn't report the size.
+- **Space required** — on the Steam Deck, for a game that isn't downloaded yet, a "Space Required" cell next to the Play
+  button shows how much disk space the download needs. It disappears once the game is installed (mirroring how Steam
+  hides it for installed games); it's also omitted when RomM doesn't report the size. On Windows under Core the play
+  bar shows only Last played, Play time and Achievements, as Steam's does.
 - **Action buttons** — Download, Pause/Resume, Uninstall, Cancel, or Refresh Metadata depending on state
 
 ![Game detail page showing The Collector's panel for an installed game](../assets/screenshot-game-detail.jpg)
@@ -131,7 +132,7 @@ icon), with markers for:
 - **not synced** — a version RomM has that isn't in your local library yet. Selecting it records it on the spot — unless
   it's dimmed as a conflicting metadata match (see below).
 
-Some rows are **dimmed and can't be selected**, labelled _"conflicting metadata match in RomM"_. Versions of one game
+Some rows are **dimmed and can't be selected**, labelled _"conflicting match in your library"_. Versions of one game
 are grouped by the metadata match they agree on — even when their coverage is uneven. A US and a EU dump that scrapers
 matched differently (say one carries an IGDB id, the other only a ScreenScraper id) still group together and switch
 freely, as long as the highest-priority match they share agrees. A row is dimmed only when its match genuinely
@@ -142,7 +143,7 @@ either would move the shortcut onto a different game. To make one selectable, fi
 agrees with this game's, then re-sync.
 
 A retained local version that RomM has positively confirmed it no longer has is also shown dimmed and disabled, with the
-separate label _"No longer available on RomM"_. Its **active** and **Downloaded** markers remain visible so it is clear
+separate label _"No longer in your library"_. Its **active** and **Downloaded** markers remain visible so it is clear
 what the shortcut and local files still refer to, but it never receives the **Default** badge. If the shortcut is still
 active on that unavailable id, choose any live alternative in the same list to recover the game.
 

@@ -135,8 +135,8 @@ achievement support is not detected.
 
 ## Mods
 
-An installed game's page has a **Mods** button (the puzzle piece, next to the RomM and Steam menus). It opens a panel
-for that game that shows where its mods go for the emulator it launches with, what is already there, and lets you
+An installed game's page opens its Mods panel from **Enhancements** in the **Community** tab (the play bar shows only
+Steam's three icons: Favorite, controller layout and Properties). The panel shows where its mods go for the emulator it launches with, what is already there, and lets you
 install from your Downloads folder (cheat files included), remove, switch the cheats, codes and patches the emulator
 already has on or off, open the folder in Explorer, and turn on the emulator's texture or cheat setting.
 
@@ -259,8 +259,8 @@ is not offered — change the setting in the emulator instead.
 When the Forge plugin is installed, a ROM's game page gets a **Mods** tab after Activity, Your stuff, Community and Game
 Info, and **Enhancements** in Community opens it (Forge's Mods card is not shown on Activity: the tab holds the same).
 Forge finds and downloads mods; The Collector still does every install, into the folders in the table above, with the
-same preview, backups and **Turn On** setting, and every switch of a code, cheat or patch. The puzzle-piece Mods button
-is hidden while Forge's tab is there; remove or disable Forge and the button comes back.
+same preview, backups and **Turn On** setting, and every switch of a code, cheat or patch. Remove or disable Forge and
+**Enhancements** opens The Collector's Mods panel again.
 
 Forge saves what it downloads into `%USERPROFILE%\Downloads`, the same folder **Install from Downloads** lists, so a mod
 Forge fetched can also be installed from the panel and the other way round. If Forge's tab or card ever fails to draw,

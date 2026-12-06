@@ -86,8 +86,8 @@ Core's published `pageStyle` overrides value by value:
 | Stats         | Each stat stacked: a 12px / 700 uppercase label (22px line) over a 16px / 500 value (20px line), both  |
 |               | hint grey, 24px apart, starting 28px after Play                                                        |
 | Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus Core's `short` form |
-| Play          | 140 x 48, a 24px glyph box (the glyph 17 x 19)                                                         |
-| Sections      | A Title Case heading, 18px / 500 platinum, in a 32px box (`headingPx`, `headingWeight`), the items     |
+| Play          | Core's: locked to 126 x 42 on both game pages (Core 3.4.19); a 24px glyph box                          |
+| Sections      | A Title Case heading, 18px / 500 white, in a 32px box (Core's `parity.heading`), the items             |
 |               | straight on the starfield (no panel box); 8px under the tab row, 24px apart. Kickers inside a section  |
 |               | (Locked achievements, a card's source) stay 12px / 700 uppercase hint grey (Core 3.4.19 queue, W19)    |
 
@@ -102,31 +102,36 @@ Core 3.3.13's play bar for Steam games, drawn the same way. Steam's own play-sec
 `ActionRow`, `ActionButtonAndStatusPanel`, `AppButtons`, `appActionButtonClasses.PlayButtonContainer`) are kept, so a
 Core rule for Steam's play bar reaches both pages. Left to right:
 
-- Play, compact: sized to its icon and label between `playMinWidth` and `playMaxWidth` (140px and 170px by default), no
-  ring or shadow; its icon and label (Install's too) are centred as one group, 12px apart, with 28px side padding, not
-  spread to the two ends. Play and Install are primary buttons ([Focus](#focus)): at rest the plain button's raised
+- Play, compact: its box is Core's. Core 3.4.19 locks `.romm-native-play`, `.romm-btn-play`, `.romm-native-install` and
+  `.romm-btn-download-idle` to 126 x 42 on both game pages, so no rule here sets their width, height, padding or
+  corners, and a container holding only one of them (Launching, Syncing saves, Download) has no size of its own on
+  Windows (the Deck keeps its 200 x 48 group). No ring or shadow; its icon and label (Install's too) are centred as one
+  group, 12px apart, not spread to the two ends. Play and Install are primary buttons ([Focus](#focus)): at rest the plain button's raised
   gunmetal with steel text, no crimson; focused, Core's crimson with a short white line underneath, never a lift. Only
   the button changes, never its container (`PlayButtonContainer` stays clear, as Core's rule has it). Or the Download /
   progress / conflict states, then the disc, exe and version pickers when the game has them, drawn as Core's play bar
   icon buttons (48px tall, transparent, steel, 9px corners, the short line on focus; `.romm-disc-btn` keeps its older
   gunmetal box on the Deck look only). There is no "More" chevron beside Play any more: Steam's bar has none, and its
   one item (Uninstall) is in the Options menu (cog, and the Start button anywhere on the bar).
-- The stats (`.romm-stats`), each in Steam's stacked style (`.romm-stat-label` over `.romm-stat-value`): Space required
-  (not installed), Last played, Play time, Achievements (`earned/total`, when RomM knows the game), in Steam's order,
-  and only when something needs the user the RomM-offline, legacy-slot and missing-BIOS warnings (the BIOS one opens
-  [Properties](#properties)). The emulator is not a stat (Core 3.4.19 queue, W19): it is in Properties.
-- The icon group (`.romm-core-icons`), at the far end when `iconsAtEnd`, Steam's three: Core's Favorite star first (when
-  Core is loaded, in the same `MenuButtonContainer` holder as the buttons after it), controller layout
-  (`SteamClient.Apps.ShowControllerConfigurator`) and Properties (the cog), with Mods before the controller only when
-  Forge has not registered its tab. The save sync cloud and the emulator chip are gone (W19): the saves are in Your
-  stuff and Properties, the emulator picker is the cog menu's **Emulator…**. The cog's menu (titled Properties; the
+- The stats (`.romm-stats`), each in Steam's stacked style (`.romm-stat-label` over `.romm-stat-value`), exactly Core
+  3.4.19's three, in its order, each with its icon (`.romm-stat-icon`): Last played (calendar), Play time (clock) and
+  Achievements `X / Y` (trophy, when the game has RetroAchievements). Nothing else is a stat on Windows: the emulator
+  and the BIOS are in [Properties](#properties) with the save slots, an offline server shows on Play ("Play
+  (offline)"), and Space required is not shown. The Steam Deck row keeps its Space required, offline, legacy-slot and
+  missing-BIOS cells.
+- The icon group (`.romm-core-icons`), at the far end when `iconsAtEnd`, exactly Steam's three: Core's Favorite star
+  (`.core-favorite-btn`, when Core is loaded, in the same `MenuButtonContainer` holder as the buttons after it),
+  controller layout (`SteamClient.Apps.ShowControllerConfigurator`) and Properties (the cog), both
+  `.romm-native-menu-btn`. There is no Mods icon: without Forge, Community's Enhancements card opens The Collector's
+  Mods panel. The save sync cloud and the emulator chip are gone (W19): the saves are in Your stuff and Properties, the
+  emulator picker is the cog menu's **Emulator…**. The cog's menu (titled Properties; the
   Start button opens it anywhere on the bar) starts with **Properties…**, which sends `romm_tab_switch` `properties` and
   moves the focus to the Game Info tab (`openScreenTwoTab`), then **Emulator…** (with more than one emulator), then the
   actions. The Steam Deck row keeps its cog and chip.
 
-The measures come from Core (`playBar` in `core.gameView`, below) when it publishes them, and from the same defaults
-otherwise (`DEFAULT_PLAY_BAR` in `utils/coreGameView.ts`). Each value is checked before it goes into the stylesheet: a
-CSS value outside a short plain pattern keeps its default. The Steam Deck keeps its older row (cells, label over value).
+The stat separator and `iconsAtEnd` come from Core (`playBar` in `core.gameView`, below) when it publishes them, and
+from the same defaults otherwise (`DEFAULT_PLAY_BAR` in `utils/coreGameView.ts`), each checked. Play's measures in
+`playBar` (and in Core's fuller `playbar`) are not read: Core sizes Play itself. The Steam Deck keeps its older row (cells, label over value).
 
 ## Tabs
 
@@ -235,7 +240,14 @@ Eternal Core (3.3.12 and later) publishes `window[Symbol.for("core.gameView")]`:
 HowLongToBeat, FavoriteButton, lookup }`, from 3.3.13 `playBar` and
 `openWalkthrough`. `pageStyle` (or `style`), screen two's measures and the scrim, is read when Core publishes it: each
 number must be finite and between 0 and 1000, each colour `#rrggbb`, the scrim `rgb()`/`rgba()`; anything else keeps the
-measured default. `utils/coreGameView.ts` reads it on every render and answers `null` (no Core, another shape, a throw);
+measured default. From 3.4.19 Core also publishes `parity` (`CORE_GAME_PARITY`, what makes a ROM page look like a Steam
+game page); `gameParity` reads its tab row offset (`tabs.topInsetPx`, 40: the tab row's top padding, under the top bar;
+Core draws the row's black backing, so the row's own background is not `!important`, and hides its L1 / R1 keys), the
+section heading (`heading`: 18px / 500 `#FFFFFF`) and the kicker (`kicker`: 12px / 700 uppercase, 0.5px, `#9AA4AE`),
+each checked the same way. Its `plumbing` words (PCSX2, RomM, Forge, `.chd`, `.pnach`, `C:\`) are a rule for the copy,
+which Core's UI Tour checks on the main tabs: Activity, Your stuff, Community, Game Info, the Mods tab and the play bar
+name none of them (an offline note reads "Offline", the slot setup "Connecting to cloud saves", a removed version "No
+longer in your library"); Properties keeps the technical names. `utils/coreGameView.ts` reads it on every render and answers `null` (no Core, another shape, a throw);
 `components/CoreGameViewParts.tsx` draws:
 
 - **Favorite star** (`FavoriteButton`, props `{ appId }`) first in the play bar's icon group, in its own
@@ -313,7 +325,7 @@ rule is scoped under `.romm-game-view`; the ones that reach Steam's header go th
   platinum **ACTIVE** tag with black text: a crimson underline there read as focus. An extension card's text wraps
   rather than being cut off.
 - Text comes in three sizes: 12px / 700 uppercase labels and kickers, 16px text, 18px / 500 values and Title Case
-  section headings (`.romm-core-heading`, platinum), in white, steel and one secondary grey (hint). A done status
+  section headings (`.romm-core-heading`, white), in white, steel and one secondary grey (hint). A done status
   (synced, BIOS complete, a good version, Connected) is Core's success green `#6FA37F`, as Forge's "Ready"; crimson
   stays for a problem. Plain `DialogButton`s on screen two (those without a `romm-` class or a fill of their own) are
   gunmetal raised, 9px-cornered, steel, with Core's `short` focus.

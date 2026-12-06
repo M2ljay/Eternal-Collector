@@ -26,11 +26,17 @@
  * tab lettering, Core's "middle ground" corners (`coreRadii`: panels and cards
  * 8px, buttons, rows and tabs 9px, covers 10px; the play bar stays square),
  * three text sizes (12px labels, 16px text, 18px Title Case section headings) and one secondary grey.
+ *
+ * Core 3.4.19's parity (`currentParity`) gives the section heading (Title Case,
+ * 18px / 500 white), the kicker (grey caps) and the tab row's 40px offset under
+ * the top bar; Core draws that row's black backing. Play / Install
+ * (`.romm-native-play`, `.romm-btn-play`, `.romm-native-install`,
+ * `.romm-btn-download-idle`) is never sized here: Core locks it to 126 x 42.
  */
 
 import { core, coreRadii, tint } from "../theme/coreTokens";
 import { appDetailsClasses, appDetailsHeaderClasses, findSP } from "./deckyUiInternals";
-import { currentFocusStyle, currentPageStyle, currentPlayBarLayout } from "./coreGameView";
+import { coreGameView, currentFocusStyle, currentPageStyle, currentParity, currentPlayBarLayout } from "./coreGameView";
 import { focusCss, primaryButtonCss } from "./coreFocus";
 
 export const CORE_PAGE_STYLE_ID = "romm-core-page-styles";
@@ -72,6 +78,9 @@ export function corePageCss(): string {
   const foot = `var(--romm-gv-footer, ${GAME_VIEW.footer}px)`;
   const pb = currentPlayBarLayout();
   const ps = currentPageStyle();
+  const parity = currentParity();
+  // The tab row's offset under the top bar: Core 3.4.19's parity when Core publishes it, else screen two's measures.
+  const inset = coreGameView()?.parity?.tabsTopInsetPx ?? ps.topInsetPx;
   const f = currentFocusStyle();
   const row = focusCss("row", f);
   // Core 3.4.15 queue (items 10, 12, 23): compact things (tabs, icon buttons, small buttons) take the short line
@@ -85,8 +94,7 @@ export function corePageCss(): string {
     small: px(coreRadii.small),
     track: px(coreRadii.track),
   };
-  const lead = Math.max(0, ps.tabRowGapPx - ps.topInsetPx);
-  const play = `${view} .romm-native-play, ${view} .romm-btn-play`;
+  const lead = Math.max(0, ps.tabRowGapPx - inset);
   const primaries = [".romm-native-play", ".romm-btn-play", ".romm-native-install", ".romm-btn-download-idle"];
   const primaryRest = primaries.map((c) => `${view} ${c}`);
   const primaryFocus = primaries.flatMap((c) => [
@@ -134,16 +142,17 @@ ${page} .romm-core-holder > * { flex: 0 0 auto; }
 ${page} > .${CORE_STARS_CLASS} { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 ${page}[data-core-ui-host="1"] > .${CORE_STARS_CLASS} { display: none; }
 ${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: 0 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: center; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
-${play} { border-radius: ${r.control} !important; width: auto !important; min-width: ${pb.playMinWidth} !important; max-width: ${pb.playMaxWidth} !important; height: ${pb.playHeight} !important; box-shadow: none !important; outline: none !important; }
+${view} :is(.romm-native-play, .romm-btn-play) { box-shadow: none !important; outline: none !important; }
 ${primaryButtonCss(primaryRest, primaryFocus, { restFill: core.gunmetalRaised, restText: core.steel })}
 ${view} .romm-native-play svg { width: ${px(ps.playGlyphPx)}; height: ${px(ps.playGlyphPx)}; }
-${view} :is(.romm-native-play, .romm-native-install) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 12px !important; padding: 0 28px !important; box-sizing: border-box; }
+${view} :is(.romm-native-play, .romm-native-install) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 12px !important; box-sizing: border-box; }
 ${view} :is(.romm-native-play, .romm-native-install) > * { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; margin: 0 !important; position: static !important; }
 ${view} :is(.romm-native-play, .romm-native-install) > div { text-align: left !important; white-space: nowrap; }
 ${view} .romm-core-playbar .romm-stats { flex: 0 1 auto; min-width: 0; margin: 0 ${px(ps.statsGapPx)} 0 28px; display: flex; align-items: center; gap: ${px(ps.statsGapPx)}; overflow: hidden; white-space: nowrap; }
 ${view} .romm-core-playbar .romm-stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 ${view} .romm-core-playbar .romm-stat-label { font-size: ${px(ps.statLabelPx)}; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${ps.statLabelColor}; }
 ${view} .romm-core-playbar .romm-stat-value { font-size: ${px(ps.statValuePx)}; font-weight: ${ps.statValueWeight}; line-height: 20px; color: ${ps.statValueColor}; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; }
+${view} .romm-core-playbar .romm-stat-icon { display: inline-flex; flex: 0 0 auto; color: ${ps.statValueColor}; }
 ${view} .romm-core-playbar .romm-core-icons { display: flex !important; align-items: center; gap: ${px(Math.max(0, ps.iconGapPx - 10))}; flex: 0 0 auto; ${pb.iconsAtEnd ? "margin-left: auto !important;" : ""} }
 ${view} .romm-core-playbar .romm-core-icons > * { margin-left: 10px; }
 ${view} .romm-core-playbar .romm-core-icons > :empty { display: none; }
@@ -153,7 +162,7 @@ ${view} .romm-core-playbar .romm-disc-btn { height: 48px !important; min-width: 
 ${view} .romm-core-playbar .romm-disc-btn:hover { background: transparent !important; filter: none !important; }
 ${view} .romm-core-playbar .romm-disc-btn.gpfocus { ${short}; border-color: transparent !important; }
 ${view} .romm-core-below { padding: ${px(lead)} 2.8vw 0; }
-${view} .romm-tab-bar { position: relative; display: flex; justify-content: center; align-items: center; gap: ${px(ps.tabGapPx)}; height: ${px(ps.tabRowHeightPx + ps.topInsetPx)}; box-sizing: border-box; margin: 0; padding: ${px(ps.topInsetPx)} 0 0 !important; background: transparent !important; border: 0 !important; }
+${view} .romm-tab-bar { position: relative; display: flex; justify-content: center; align-items: center; gap: ${px(ps.tabGapPx)}; height: ${px(ps.tabRowHeightPx + inset)}; box-sizing: border-box; margin: 0; padding: ${px(inset)} 0 0 !important; background: transparent; border: 0 !important; }
 ${view} .romm-tab-content { padding: ${px(ps.contentTopPx)} 0 0 !important; background: transparent !important; }
 ${page} .romm-core-holder > .romm-tab-content { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: calc(${foot} + 48px) !important; }
 ${page} .romm-tab-content::-webkit-scrollbar { display: none; }
@@ -164,10 +173,10 @@ ${view} .romm-tab.romm-tab-active { color: ${core.white} !important; }
 ${view} .romm-tab.gpfocus { ${short}; background-image: none !important; }
 ${view} .romm-tab.gpfocus .romm-tab-label::after, ${view} .romm-tab.romm-tab-active .romm-tab-label::after { opacity: 1; background: ${f.bar}; border-radius: 2px; }
 ${view} .romm-core-section + .romm-core-section, ${view} .romm-core-section + .romm-core-cards, ${view} .romm-core-cards + .romm-core-section { margin-top: ${px(ps.sectionGapPx)}; }
-${view} .romm-core-heading { min-height: 32px; margin: 0 0 8px; font-size: ${px(ps.headingPx)}; font-weight: ${ps.headingWeight}; line-height: 32px; color: ${core.platinum}; text-transform: none; letter-spacing: 0; }
+${view} .romm-core-heading { min-height: 32px; margin: 0 0 8px; font-size: ${px(parity.headingPx)}; font-weight: ${parity.headingWeight}; line-height: 32px; color: ${parity.headingColor}; text-transform: none; letter-spacing: 0; }
 ${view} .romm-core-panel { background: transparent; border-radius: ${r.panel}; padding: 8px 0; color: ${core.steel}; font-size: 16px; }
 ${view} .romm-core-panel-strip { background: transparent; border-radius: 0; margin: 0 0 12px; padding: 0; display: flex; align-items: center; gap: 20px; }
-${view} .romm-core-label { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: ${core.hint}; }
+${view} .romm-core-label { font-size: ${px(parity.kickerPx)}; font-weight: ${parity.kickerWeight}; letter-spacing: ${px(parity.kickerLetterSpacingPx)}; text-transform: uppercase; color: ${parity.kickerColor}; }
 ${view} .romm-core-empty { color: ${core.hint}; font-size: 16px; font-style: normal; }
 ${view} .romm-core-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin-bottom: 0; }
 ${view} .romm-core-card-slot:empty, ${view} .romm-ext-card:empty, ${view} .romm-ext-card:not(:has(*)) { display: none; }
@@ -212,7 +221,7 @@ ${view} .romm-community-cards { display: grid; grid-template-columns: repeat(4, 
 ${view} .romm-community-card { display: flex !important; flex-direction: column; justify-content: flex-start !important; align-items: stretch !important; width: 100% !important; min-width: 0 !important; box-sizing: border-box; padding: 0 0 16px !important; background: transparent !important; border: 0 !important; border-radius: 6px !important; text-align: left !important; color: ${core.steel} !important; box-shadow: none !important; outline: none !important; }
 ${view} .romm-community-card.gpfocus { ${short}; }
 ${view} .romm-community-art { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; margin-bottom: 12px; }
-${view} .romm-community-kicker { padding: 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${core.hint}; }
+${view} .romm-community-kicker { padding: 0 12px; font-size: ${px(parity.kickerPx)}; font-weight: ${parity.kickerWeight}; letter-spacing: ${px(parity.kickerLetterSpacingPx)}; text-transform: uppercase; line-height: 22px; color: ${parity.kickerColor}; }
 ${view} .romm-community-title { padding: 0 12px; font-size: 18px; font-weight: 500; line-height: 24px; color: ${core.white}; }
 ${view} .romm-community-note { padding: 0 12px; margin-top: 4px; font-size: 16px; line-height: 20px; color: ${core.hint}; }
 ${view} .romm-cloud-row { display: flex !important; align-items: baseline; gap: 20px; width: 100% !important; min-width: 0 !important; box-sizing: border-box; padding: 12px 20px !important; background: transparent !important; border: 0 !important; border-radius: ${r.control} !important; text-align: left !important; font-size: 16px !important; color: ${core.steel} !important; box-shadow: none !important; outline: none !important; }

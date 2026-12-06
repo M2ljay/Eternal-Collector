@@ -139,7 +139,7 @@ describe("AchievementsTab goals and notes", () => {
     vi.mocked(backend.getAchievementJournal).mockResolvedValue(journal([goal(2, "Speed Demon")], "spin dash"));
     render(<AchievementsTab romId={5} raId={77} isActive={true} />);
 
-    expect(await screen.findByText("RomM offline — achievements unavailable.")).toBeInTheDocument();
+    expect(await screen.findByText("Offline — achievements unavailable.")).toBeInTheDocument();
     expect(backend.getAchievements).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Notes •"));
     expect(await screen.findByText("spin dash")).toBeInTheDocument();

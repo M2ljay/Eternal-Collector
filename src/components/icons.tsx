@@ -95,6 +95,30 @@ export const GamepadIcon = icon(
   </>,
 );
 
+/** The play bar's Last played stat. */
+export const CalendarIcon = icon(
+  <>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+    <path d="M3.5 10H20.5M8 3V7M16 3V7" />
+  </>,
+);
+
+/** The play bar's Play time stat. */
+export const ClockIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12L15 14" />
+  </>,
+);
+
+/** The play bar's Achievements stat. */
+export const TrophyIcon = icon(
+  <>
+    <path d="M7 4H17V9A5 5 0 0 1 7 9Z" />
+    <path d="M7 6H4V7.5A3 3 0 0 0 7 10.5M17 6H20V7.5A3 3 0 0 1 17 10.5M12 14V17.5M8.5 20.5H15.5L14.5 17.5H9.5Z" />
+  </>,
+);
+
 export const CartridgeIcon = icon(
   <>
     <path d="M6 3H18V21H16V19H8V21H6Z" />

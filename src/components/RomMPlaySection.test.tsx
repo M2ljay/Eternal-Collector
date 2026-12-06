@@ -563,6 +563,66 @@ describe("RomMPlaySection", () => {
       expect(coreLabels).toContain("BlastEm ✓");
     });
 
+    it("shows exactly Last played, Play time and Achievements X / Y, each with its icon (Core 3.4.19)", async () => {
+      stubAppStore({ [testAppId]: { rt_last_time_played: 1234567890, minutes_playtime_forever: 90 } });
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 42,
+        platform_slug: "snes",
+        installed: false,
+        fs_size_bytes: 4096,
+        ra_id: 7,
+        achievement_summary: { earned: 12, total: 40, earned_hardcore: 0 },
+        save_sync_enabled: true,
+        bios_status: { platform_slug: "snes", server_count: 1, local_count: 0, all_downloaded: false },
+        bios_level: "missing",
+        bios_label: "0/3",
+      });
+      vi.mocked(playSectionUtils.extractBiosInfo).mockReturnValue({
+        biosNeeded: true,
+        biosStatus: "missing",
+        biosLabel: "0/3",
+      });
+      connectionState.setRommConnectionState("offline");
+      const { container } = render(<RomMPlaySection appId={testAppId} />);
+      await flushAsync();
+      const stats = Array.from(container.querySelectorAll(".romm-stats .romm-stat")).map((el) => [
+        el.getAttribute("data-stat"),
+        el.querySelector(".romm-stat-label")?.textContent,
+        el.querySelector(".romm-stat-value")?.textContent,
+        el.querySelectorAll(".romm-stat-icon svg").length,
+      ]);
+      expect(stats).toEqual([
+        ["last-played", "Last played", "2024-01-15", 1],
+        ["playtime", "Play time", "1h 30m", 1],
+        ["achievements", "Achievements", "12 / 40", 1],
+      ]);
+      // Offline, BIOS, space required and the legacy slot are not play bar stats under Core.
+      const bar = container.querySelector(".romm-core-playbar")?.textContent ?? "";
+      expect(bar).not.toMatch(/RomM|BIOS|Space required|Legacy save slot|Emulator/);
+    });
+
+    it("shows exactly Favorite, Controller and Properties in the icon group: no Mods, no cloud", async () => {
+      host[CORE] = {
+        version: 1,
+        FavoriteButton: () => createElement("button", { className: "core-favorite-btn" }, "star"),
+      };
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 42,
+        platform_slug: "ps2",
+        installed: true,
+        save_sync_enabled: true,
+      });
+      stubAppStore({ [testAppId]: {} });
+      const { container } = render(<RomMPlaySection appId={testAppId} />);
+      await flushAsync();
+      const icons = Array.from(container.querySelector(".romm-core-icons")?.children ?? []).map((el) =>
+        el.querySelector(".core-favorite-btn") ? "favorite" : (el.querySelector("[title]") ?? el).getAttribute("title"),
+      );
+      expect(icons).toEqual(["favorite", "Controller layout", "Properties"]);
+    });
+
     it("has no star without Core", async () => {
       stubAppStore({ [testAppId]: {} });
       const { container } = render(<RomMPlaySection appId={testAppId} />);

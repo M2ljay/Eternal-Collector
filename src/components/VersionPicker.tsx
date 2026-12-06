@@ -91,7 +91,7 @@ const BADGE_COLORS: Record<"accent" | "muted" | "good", { bg: string; fg: string
 };
 
 /** The label a row (or a singleton binding) carries once RomM 404s its exact id. */
-const VANISHED_HINT = "No longer available on RomM";
+const VANISHED_HINT = "No longer in your library";
 
 /** Accessible name of the trash affordance that opens the cleanup confirmation. */
 const REMOVE_LOCAL_DATA_LABEL = "Remove local data";
@@ -499,7 +499,7 @@ export const VersionPicker: FC<VersionPickerProps> = ({ appId }) => {
 
   const rowAvailabilityHint = (v: VersionInfo): ReactNode => {
     if (v.vanished) return <AvailabilityHint text={VANISHED_HINT} />;
-    if (!v.switchable) return <AvailabilityHint text="conflicting metadata match in RomM" />;
+    if (!v.switchable) return <AvailabilityHint text="conflicting match in your library" />;
     return null;
   };
 

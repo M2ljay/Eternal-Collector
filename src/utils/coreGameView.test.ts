@@ -4,8 +4,11 @@ import {
   coreGameView,
   pageStyle,
   DEFAULT_PAGE_STYLE,
+  currentParity,
   currentPlayBarLayout,
+  gameParity,
   playBarLayout,
+  DEFAULT_PARITY,
   opensProperties,
   romTabFor,
   CORE_GAME_VIEW_SYMBOL,
@@ -56,24 +59,51 @@ describe("playBarLayout", () => {
     expect(currentPlayBarLayout()).toEqual(DEFAULT_PLAY_BAR);
   });
 
-  it("takes Core's values, each checked; an odd one keeps its default", () => {
+  it("takes Core's values, each checked, and leaves Play's size to Core", () => {
     host[CORE_GAME_VIEW_SYMBOL] = {
       version: 1,
-      playBar: {
-        playMinWidth: "clamp(140px, 9vw, 170px)",
-        playMaxWidth: "} body { display: none",
-        playHeight: 56,
-        statSeparator: " | ",
-        iconsAtEnd: false,
-      },
+      // Core 3.4.19's playBar: Play locked to 126 x 42, published as numbers.
+      playBar: { playMinWidth: 126, playMaxWidth: 126, playHeight: 42, statSeparator: " | ", iconsAtEnd: false },
     };
-    expect(currentPlayBarLayout()).toEqual({
-      playMinWidth: "clamp(140px, 9vw, 170px)",
-      playMaxWidth: DEFAULT_PLAY_BAR.playMaxWidth,
-      playHeight: DEFAULT_PLAY_BAR.playHeight,
-      statSeparator: " | ",
-      iconsAtEnd: false,
+    expect(currentPlayBarLayout()).toEqual({ statSeparator: " | ", iconsAtEnd: false });
+    expect(playBarLayout({ statSeparator: "} body {", iconsAtEnd: "yes" })).toEqual(DEFAULT_PLAY_BAR);
+  });
+});
+
+describe("gameParity", () => {
+  it("is null without Core's parity, and the same values as Core 3.4.19's by default", () => {
+    host[CORE_GAME_VIEW_SYMBOL] = { version: 1 };
+    expect(coreGameView()!.parity).toBeNull();
+    expect(currentParity()).toBe(DEFAULT_PARITY);
+    expect(DEFAULT_PARITY).toMatchObject({
+      tabsTopInsetPx: 40,
+      headingPx: 18,
+      headingWeight: 500,
+      headingColor: "#FFFFFF",
     });
+  });
+
+  it("reads Core 3.4.19's CORE_GAME_PARITY, each value checked", () => {
+    const published = {
+      version: 1,
+      topBar: "always",
+      tabs: { keys: false, sticky: true, topInsetPx: 44, backing: "#000000" },
+      heading: { textTransform: "none", case: "title", fontPx: 20, fontWeight: 600, color: "#F0F0F0" },
+      kicker: { textTransform: "uppercase", fontPx: 11, fontWeight: 700, letterSpacingPx: 1, color: "red" },
+      plumbing: ["PCSX2", "RomM", "Forge", ".chd", ".pnach", "C:\\"],
+    };
+    host[CORE_GAME_VIEW_SYMBOL] = { version: 3, parity: published };
+    expect(currentParity()).toEqual({
+      tabsTopInsetPx: 44,
+      headingPx: 20,
+      headingWeight: 600,
+      headingColor: "#F0F0F0",
+      kickerPx: 11,
+      kickerWeight: 700,
+      kickerLetterSpacingPx: 1,
+      kickerColor: DEFAULT_PARITY.kickerColor,
+    });
+    expect(gameParity({ tabs: { topInsetPx: -4 }, heading: "x" })).toEqual(DEFAULT_PARITY);
   });
 });
 

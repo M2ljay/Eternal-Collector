@@ -139,16 +139,16 @@ automatically when the server is reachable again.
 
 When the plugin can't reach RomM, it notices from the calls that fail (a connection probe, a save-status or slot load, a
 version switch, or the first-time save-slot setup) and marks itself offline. On a game's detail page you'll see a **RomM
-offline** badge in the play row, the **Download** button and slot switching are disabled (they need the server), and the
+offline** badge in the play row (on Windows, **Play (offline)** on the Play button), the **Download** button and slot switching are disabled (they need the server), and the
 save details (**Properties**) show a "RomM is offline" banner and render straight away instead of hanging. The
-achievements (**Activity** and **Your stuff**) do the same — it shows a short "RomM offline — achievements unavailable."
+achievements (**Activity** and **Your stuff**) do the same — it shows a short "Offline — achievements unavailable."
 line (keeping any list and counts it had already loaded) instead of spinning on "Loading achievements…" forever. The
-first-time save-slot setup screen also shows its "RomM server is not reachable" message and a **Retry** button
+first-time save-slot setup screen also shows its "Cloud saves are not reachable" message and a **Retry** button
 immediately rather than working through the connection attempts. Playtime keeps showing — it's tracked locally and
 doesn't depend on the connection.
 
-While a save load is actually reaching the server, the saves pane and the setup screen show a spinner labelled
-**Connecting to RomM…**. If the server is briefly slow or flaky, the plugin retries a couple of times before giving up,
+While a save load is actually reaching the server, the saves pane shows a spinner labelled **Connecting to RomM…** (the
+setup screen, on the game page's Your stuff tab: **Connecting to cloud saves…**). If the server is briefly slow or flaky, the plugin retries a couple of times before giving up,
 and the spinner shows which attempt is in progress — **Connecting to RomM… (attempt 2/3)** — so a slow connection reads
 as busy rather than stuck. Several parts of the page can be waiting on the server at once, so the count follows the
 furthest one along and never walks backwards while a page is loading. Once the plugin already knows the server is

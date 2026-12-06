@@ -164,7 +164,7 @@ describe("SlotSetupWizard", () => {
   describe("initial fetch + loading state", () => {
     it("renders the connecting spinner immediately", async () => {
       const { container } = render(<SlotSetupWizard {...defaultProps()} />);
-      expect(container.textContent).toContain("Connecting to RomM…");
+      expect(container.textContent).toContain("Connecting to cloud saves…");
       expect(container.querySelector(".romm-throbber")).not.toBeNull();
       // The spinner is asserted pre-resolution, but the mount fetch still has to
       // land inside act — otherwise its setState escapes the test that started it.
@@ -264,7 +264,7 @@ describe("SlotSetupWizard", () => {
       const { container } = render(<SlotSetupWizard {...defaultProps()} />);
       await flushAsync();
       expect(container.textContent).toContain("Setting up…");
-      expect(container.textContent).not.toContain("Connecting to RomM…");
+      expect(container.textContent).not.toContain("Connecting to cloud saves…");
     });
   });
 
@@ -1100,7 +1100,7 @@ describe("SlotSetupWizard", () => {
       await flushAsync();
       // The full retry ladder is skipped — no backend call at all.
       expect(vi.mocked(backend.getSaveSetupInfo)).not.toHaveBeenCalled();
-      expect(container.textContent).toContain("RomM server is not reachable");
+      expect(container.textContent).toContain("Cloud saves are not reachable");
       expect(getByText("Retry")).not.toBeNull();
     });
 
@@ -1182,10 +1182,10 @@ describe("SlotSetupWizard", () => {
       // Never resolves — the wizard stays in the loading branch.
       vi.mocked(backend.getSaveSetupInfo).mockImplementation(() => new Promise(() => {}));
       const { container } = render(<SlotSetupWizard {...defaultProps()} />);
-      expect(container.textContent).toContain("Connecting to RomM…");
+      expect(container.textContent).toContain("Connecting to cloud saves…");
       expect(container.querySelector(".romm-throbber")).not.toBeNull();
       act(() => setServerRetryProgress({ attempt: 2, maxAttempts: 3 }));
-      expect(container.textContent).toContain("Connecting to RomM… (attempt 2/3)");
+      expect(container.textContent).toContain("Connecting to cloud saves… (attempt 2/3)");
     });
 
     it("manual Retry feeds the store offline when it resolves server_unreachable", async () => {
@@ -1225,7 +1225,7 @@ describe("SlotSetupWizard", () => {
 
       // Fresh load cleared the store → plain label, no leaked "(attempt 2/3)".
       // (Drop the clear-on-start and this shows "attempt 2/3" and fails.)
-      expect(container.textContent).toContain("Connecting to RomM…");
+      expect(container.textContent).toContain("Connecting to cloud saves…");
       expect(container.textContent).not.toContain("attempt 2/3");
     });
 
@@ -1244,7 +1244,7 @@ describe("SlotSetupWizard", () => {
         await Promise.resolve();
       });
 
-      expect(container.textContent).toContain("Connecting to RomM…");
+      expect(container.textContent).toContain("Connecting to cloud saves…");
       expect(container.textContent).not.toContain("attempt 2/3");
     });
 
@@ -1261,7 +1261,7 @@ describe("SlotSetupWizard", () => {
       act(() => setServerRetryProgress({ attempt: 2, maxAttempts: 3 }));
       act(() => settleServerLoad(olderLane));
 
-      expect(container.textContent).toContain("Connecting to RomM… (attempt 2/3)");
+      expect(container.textContent).toContain("Connecting to cloud saves… (attempt 2/3)");
     });
 
     it("drops its own retry frame once the load settles", async () => {

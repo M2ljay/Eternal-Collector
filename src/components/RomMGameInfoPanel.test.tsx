@@ -2313,7 +2313,7 @@ describe("RomMGameInfoPanel", () => {
       // Fast path: no server calls (no ladder hang) and a short degraded line.
       expect(vi.mocked(backend.getAchievements)).not.toHaveBeenCalled();
       expect(vi.mocked(backend.getAchievementProgress)).not.toHaveBeenCalled();
-      expect(container.textContent).toContain("RomM offline — achievements unavailable.");
+      expect(container.textContent).toContain("Offline — achievements unavailable.");
 
       // Reconnect → the effect re-runs (isOffline dep) and loads.
       await act(async () => {
