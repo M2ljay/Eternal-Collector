@@ -13,7 +13,11 @@ own game page will, so a ROM page and a Steam page look the same. It has two scr
 top gradient cleared), Steam's logo is locked bottom-left at most 120px tall (Steam draws the name as text when there is
 no logo), and a transparent play bar sits along the bottom above the footer. Measures (`GAME_VIEW` in
 `utils/corePageStyles.ts`): an 80px play bar over a 40px footer, so Steam's `TopCapsule` is `100vh - 120px` tall and the
-play bar row is 120px with 40px of bottom padding. Nothing else is drawn over the art.
+play bar row is 120px with 40px of bottom padding. The only thing drawn over the art is the darkening behind the play
+bar and footer (`HERO_TINT`): a layer of the game view's own (`.romm-game-view::before`), viewport-wide whatever the
+column's padding (`left: calc(50% - 50vw)`, `width: 100vw`), from 30vh above the play bar to the screen's bottom edge,
+under the play bar (`z-index: 1`) and the logo (`BoxSizer`, `z-index: 2`). Steam's second, blurred copy of the art
+(`ImgBlurBackdrop`) is hidden, as Core hides it on Steam's page: it is not dimmed and showed past the hero's edges.
 
 **Screen two**, one D-pad press down from the play bar (landing on the open tab, see [Tabs](#focus-on-the-tab-row)), is
 the Core page: black with the stars, the tab row and the
@@ -78,12 +82,14 @@ Screen two is placed and lettered as Steam's own page under Core, measured from 
 | Tab row       | 58px tall, its tabs 34px tall 12px below its top, 48px under the play bar at rest; scrolled, the tabs   |
 |               | rest 52px from the view's top, under the 40px top bar, the tab content scrolling under the row          |
 | Tab lettering | 12px / 700, uppercase, 0.5px letter-spacing, 24px line, steel; 16px side padding                        |
-| Open tab      | Colour and a 28 x 3px crimson marker 8px under the label only: no fill, no weight change                |
+| Open tab      | Colour and a 28 x 3px crimson marker inside the tab, 4px up from its bottom edge: no fill, no weight    |
+|               | change (Core 3.4.15: one short line per tab, inside the box, never below it)                            |
 | Stats         | Each stat stacked: a 12px / 700 uppercase label (22px line) over a 16px / 500 value (20px line), both   |
 |               | hint grey, 24px apart, starting 28px after Play                                                         |
-| Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus Core's `under` form  |
+| Icons         | 48px buttons, 26px glyphs, 18px apart (a 10px holder margin and an 8px gap); focus Core's `short` form  |
 | Play          | 140 x 48, a 24px glyph box (the glyph 17 x 19)                                                          |
-| Sections      | An 18px / 500 white heading in a 32px box over an 8px-cornered panel; 8px under the tab row, 24px apart |
+| Sections      | A 12px / 700 uppercase hint-grey heading in a 32px box, the items straight on the starfield (no panel   |
+|               | box); 8px under the tab row, 24px apart                                                                 |
 
 `scrollToScreenTwo` lands screen two 8px past the play bar (the 48px gap less the 40px top bar), so the tab row rests
 where Steam's does when scrolled. Behind the page is a dark scrim (`.romm-core-scrim`, `pageStyle.scrim`, default
@@ -97,10 +103,13 @@ Core 3.3.13's play bar for Steam games, drawn the same way. Steam's own play-sec
 Core rule for Steam's play bar reaches both pages. Left to right:
 
 - Play, compact and crimson: sized to its icon and label between `playMinWidth` and `playMaxWidth` (140px and 170px by
-  default), square, no ring or shadow; focused it keeps its crimson fill and takes a white line underneath (Core's
-  primary `under` form, [Focus](#focus)), never a lift. Only the button is
+  default), square, no ring or shadow; its icon and label (Install's too) are centred as one group, 12px apart, with
+  28px side padding, not spread to the two ends; focused it keeps its crimson fill and takes a short white line
+  underneath (Core's primary form, [Focus](#focus)), never a lift. Only the button is
   crimson, never its container (`PlayButtonContainer` stays clear, as Core's rule has it). Or the Download / progress /
-  conflict states, then the disc, exe and version pickers when the game has them. There is no "More" chevron beside
+  conflict states, then the disc, exe and version pickers when the game has them, drawn as Core's play bar icon buttons
+  (48px tall, transparent, steel, 9px corners, the short line on focus; `.romm-disc-btn` keeps its older gunmetal box
+  on the Deck look only). There is no "More" chevron beside
   Play any more: Steam's bar has none, and its one item (Uninstall) is in the Options menu (cog, and the Start button
   anywhere on the bar).
 - The stats (`.romm-stats`), each in Steam's stacked style (`.romm-stat-label` over `.romm-stat-value`): Space required
@@ -125,7 +134,11 @@ or a version switch never removes the tab the user is on; a pane inside it comes
 from anywhere on screen two (`tabSwitchHandler` on the `Focusable` that holds the tab row and the content, a held
 bumper's repeats ignored, stopping at either end as Steam's tabbed page does; the footer names them). The handler acts
 only while that holder is in the document and holds the focus (`holderHasFocus`), never stops or prevents the event,
-and moves the focus to the opened tab, so the focus box never stays on the tab left behind. The bar is not
+and moves Steam's gamepad focus to the opened tab, so the focus box never stays on the tab left behind. It does that
+through the tab's navigation node: each tab hands Steam a `navRef` holder (`TabNavNodes`, one per tab id, kept by the
+panel for its lifetime) and the handler calls the opened tab's `TakeFocus()` (`focusTab`; a DOM `focus()` only when no
+node was filled). Core 3.4.15 queue, item 10: a DOM `focus()` alone marks the element without moving Steam's focus, so
+RB moved the crimson marker while the grey focus box stayed on the tab left behind. The bar is not
 `@decky/ui`'s `Tabs`: Core and Forge wrap that component to add to Steam's own page, and would add to this one too.
 
 ### Focus on the tab row
@@ -248,21 +261,25 @@ rule is scoped under `.romm-game-view`; the ones that reach Steam's header go th
   locked bottom-left.
 - The game view is transparent for its first 120px (the play bar) and black below; the Core page (screen two) has a
   black `background-color` of its own.
-- The tab row and its lettering are Steam's (above); the open tab's marker is a pseudo-element under its label, so it
-  never shifts the row; a focused tab is Core's `under` plate whose crimson line is that marker (one line, not two).
+- The tab row and its lettering are Steam's (above); the open tab's marker is the label's pseudo-element, placed against
+  the tab itself (the label is `position: static`), 4px up from the tab's bottom edge, inside the box, so it never
+  shifts the row; a focused tab is Core's grey plate whose one crimson line is that marker (one line, not two).
 - Corners follow Core's "middle ground" (`coreRadii` in `theme/coreTokens.ts`, mirroring Core's `CORE_RADII`): panels
   and cards 8px, buttons, rows and tabs 9px, covers 10px, chips and badges 4px, progress tracks 3px. Only the play bar,
-  anchored to the screen's edge, stays square. Cards and panels (`.romm-panel-section`, `.romm-core-panel`) are
-  gunmetal; their focus is described under [Focus](#focus). Cards lay their lines out from the top (20px padding, a
+  anchored to the screen's edge, stays square. There are no gunmetal boxes (Core 3.4.15, the owner's decision): cards,
+  panels and extension cards (`.romm-panel-section`, `.romm-core-panel`, `.romm-core-card`, `.romm-ext-card`, the
+  latest-achievements strip, achievement rows, the saves slot panel) are transparent, so their items sit on the
+  starfield under the small grey caps headings, and only the focused one takes the grey plate; their focus is described
+  under [Focus](#focus). Cards lay their lines out from the top (20px padding, a
   22px title line), so two cards side by side start their titles at the same height; an extension card in a slot keeps
   the same 20px (Forge's Mods card does). The saves sit in one panel (`.romm-saves-panel`) with 16px text (labels
   12px; the file rows' label column is 8.5em, so "Last synced:" stays on one line), and the slot setup's buttons
   (`.romm-wizard-btn`) are raised Core buttons. The slot in use carries a platinum **ACTIVE** tag with black text: a
   crimson underline there read as focus. An extension card's text wraps rather than being cut off.
-- Text comes in three sizes: 12px / 700 uppercase labels, 16px text, 18px / 500 headings, in white, steel and one
+- Text comes in three sizes: 12px / 700 uppercase labels and section headings, 16px text, 18px / 500 values, in white, steel and one
   secondary grey (hint). A done status (synced, BIOS complete, a good version, Connected) is Core's success green
   `#6FA37F`, as Forge's "Ready"; crimson stays for a problem. Plain `DialogButton`s on screen two (those without a
-  `romm-` class or a fill of their own) are gunmetal raised, 9px-cornered, steel, with Core's `under` focus.
+  `romm-` class or a fill of their own) are gunmetal raised, 9px-cornered, steel, with Core's `short` focus.
 - Game Info's feature list (`.romm-gi-feature`) gives every row a line icon (`components/gameInfoIcons.tsx`: platform,
   one player or several, RetroAchievements, save sync, controller), as Steam's own list has under Core: monochrome
   strokes drawn for the plugin, 20px, platinum `#D6DCE4` at 70%, aligned in one column before the text. The player
@@ -279,9 +296,14 @@ read from `core.gameView.style.focus` when Core publishes it and from the same v
 | Form    | Look                                                                                             | On the ROM page                                                                  |
 | ------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
 | `row`   | grey `#4B545D` fill, a 3px crimson `#E0314A` bar 6px inside the left edge, 8px clear of the ends | panels (`.romm-panel-section`), cards (`.romm-core-card`), anything else focused |
-| `under` | the same fill, a 3px crimson line 4px above the bottom, 10px clear of the corners                | plain buttons (Game Info's row), the slot setup's buttons, play bar icons, tabs  |
-| primary | `under` on a crimson button: its fill kept, the line white                                       | Play                                                                             |
+| `short` | the same fill, a 28 x 3px crimson line, centred, 4px above the bottom, inside the box            | plain buttons (Game Info's row), the slot setup's buttons, play bar icons and    |
+|         |                                                                                                  | pickers, tabs                                                                    |
+| primary | `short` on a crimson button: its fill kept, the line white                                       | Play, Install                                                                    |
 | `tile`  | a 2px black gap, then a 3px crimson ring following the corner                                    | achievement badges (`.romm-cheevo-icon`)                                         |
+
+Core 3.4.15 (queue items 10, 12, 23): a left bar only for wide, text-led rows; everything compact takes the short line
+underneath, inside its box. Core's long `under` line (10px clear of the corners) is kept in `utils/coreFocus.ts` for
+Core's values but no longer used on this page.
 
 The bar and the line are background layers (round caps and a bar), never an inset box-shadow, which bent into a
 crescent at a rounded corner. No form lifts, glows or draws an outline ring. On a tab the line is the open-tab marker
@@ -297,8 +319,11 @@ sets `data-core-ui-host="1"` on the element and puts its animated canvas first i
 Two things on this side keep that contract: the Core page is screen two only, so it holds no art and the stars never
 reach the hero; and it keeps a painted, non-transparent `background-color`, which is how Core tells the plugin still
 draws the page (a transparent page is treated as left behind). While Core UI is on but has not attached (an older Core),
-a still, seeded field (`.romm-core-stars`, `starfieldSvg`, no star above 24% opacity) shows instead; without Core UI the
-page is plain black.
+a seeded field of the plugin's own (`.romm-core-stars`, `starfieldSvg`, no star above 24% opacity) shows instead; without
+Core UI the page is plain black. That field drifts like Core's (Core 3.4.15 queue, item 11: it was a still copy, frozen
+behind the tabs whenever Core had not put its canvas in this host, for example when Core marks the page `nested`): the
+layer starts one tile (`STAR_TILE`, 640 x 400px) up and left and moves one tile every `STAR_DRIFT_S` (240s) with a
+composited transform, so the repeat is seamless; it stops under `prefers-reduced-motion`, as Core's Starfield does.
 
 ## Rules kept
 

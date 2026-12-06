@@ -55,9 +55,12 @@ emulator) picks the emulator or core.
 On Windows a ROM's page is laid out like a Steam game page under Core (after the Clean Gameview theme), in two screens.
 
 **Screen one is for the art.** The game's hero art fills the screen, dimmed a little, with the logo at the bottom left
-(or the game's name, when there is no logo). Along the bottom, above Steam's button hints, a see-through play bar holds:
+(or the game's name, when there is no logo). The bottom of the art is darkened behind the play bar, edge to edge. Along
+the bottom, above Steam's button hints, a see-through play bar holds:
 
-- **Play**, a compact crimson button (a white line appears under it when selected), or the Download button and its progress;
+- **Play**, a compact crimson button with its icon and name centred together (a short white line appears under them
+  when selected), or Install / Download and its progress; then the disc, executable and version pickers when the game
+  has them, drawn like the icons at the right;
 - the facts as Steam shows them, a small label over each value: last played, play time, achievements (when RomM knows
   the game) and the emulator or core the game starts with;
 - plain icons at the far right: with Core, Core's **Favorite** star first (adds the game to Steam's Favorites), then
@@ -66,17 +69,20 @@ On Windows a ROM's page is laid out like a Steam game page under Core (after the
   it opens Your stuff), **controller layout** (Steam's controller configurator for the game) and **options** (the cog,
   which also holds Uninstall). The **≡** (Start) button opens the options from anywhere on the play bar.
 
-**Screen two** is one press of the D-pad down from the play bar, which lands on the open tab. It is black (with stars when Core UI is on) and holds
+**Screen two** is one press of the D-pad down from the play bar, which lands on the open tab. It is black (with drifting
+stars when Core UI is on) and holds
 the tabs, lettered and placed as on a Steam game page, and the open tab's sections. As on a Steam game page, the tabs
 stay at the top while the tab's sections scroll under them, and the D-pad keeps the selected section in view, clear of
 the footer. The page moves a whole screen at a time and never rests in between: down from the play bar slides the hero
 art away to screen two, as a Steam game page does, and up from the tabs (back to the play bar button you came down
 from) or **Y** ("Scroll to top", anywhere on screen two, back to Play) slides back to screen one; with Windows' animations turned off it jumps instead. Each tab opens at its top.
-Warnings about save sync appear at the top of screen two.
+**LB** and **RB** switch tabs from anywhere on screen two, and the selection moves with the open tab, as on a Steam game
+page. Sections have no boxes: their items sit on the stars under small grey headings. Warnings about save sync appear
+at the top of screen two.
 
 Whatever is selected is marked the way Core marks it everywhere: a section, card or row turns grey with a crimson bar
-on its left; a button, tab or play bar icon turns grey with a crimson line underneath; an achievement badge gets a
-crimson ring. In the saves, the slot in use carries a light **ACTIVE** tag, so it never looks selected.
+on its left; a button, tab or play bar icon turns grey with a short crimson line underneath, inside it (the open tab
+shows that same line, so a tab never has two); an achievement badge gets a crimson ring. In the saves, the slot in use carries a light **ACTIVE** tag, so it never looks selected.
 
 With Core UI off, or without Core, screen two is plain black and everything works the same, without the Favorite star
 and the How long to beat card.

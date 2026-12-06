@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.34.3
+
+- ROM page, screen one: the darkening behind the play bar and footer now covers the whole width of the screen, and
+  Steam's paler blurred copy of the art no longer shows past the edges.
+- Play and Install: the icon and the name sit together in the middle of the button, and the selected look is a short
+  white line instead of one running across the whole button.
+- The version, disc and executable pickers look like Core's other play bar buttons (no grey box), with the short
+  crimson line when selected.
+- Tabs: LB and RB move the selection together with the open tab, as on a Steam game page (the open tab used to move
+  while the selection stayed behind). Each tab has one short crimson line, inside the tab instead of below it.
+- Screen two: the stars behind the tabs drift, as everywhere else in Core (they stood still whenever Core had not drawn
+  its own). Sections have no boxes any more: their items sit on the stars under small grey headings, and only the
+  selected one turns grey. Buttons and play bar icons show a short crimson line when selected.
+
 ## 0.34.2
 
 - The ROM page marks what is selected the way Core does everywhere (Core's focus standard, taken from Core when it

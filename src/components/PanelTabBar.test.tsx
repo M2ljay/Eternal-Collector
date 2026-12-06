@@ -7,7 +7,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 import { GamepadButton, NavEntryPositionPreferences } from "@decky/ui";
-import { PanelTabBar, holderHasFocus, tabSwitchHandler } from "./PanelTabBar";
+import { PanelTabBar, holderHasFocus, tabNavNode, tabSwitchHandler, type TabNavNodes } from "./PanelTabBar";
 
 describe("PanelTabBar", () => {
   it("reports the pressed tab's id", () => {
@@ -160,5 +160,61 @@ describe("tabSwitchHandler outside the ROM page", () => {
     expect((document.activeElement as HTMLElement).dataset.tabId).toBe("stuff");
     vi.useRealTimers();
     here.remove();
+  });
+
+  // Core 3.4.15 queue, item 10: RB moved the marker while Steam's focus box stayed
+  // behind, because a DOM focus() does not move Steam's gamepad focus.
+  it("moves Steam's gamepad focus through the opened tab's navigation node", () => {
+    vi.useFakeTimers();
+    const nodes: TabNavNodes = new Map();
+    const takeFocus = vi.fn(() => true);
+    tabNavNode(nodes, "stuff").current = { TakeFocus: takeFocus };
+    const here = holder(true);
+    tabSwitchHandler(
+      ids,
+      "activity",
+      vi.fn(),
+      nodes,
+    )({
+      detail: { button: GamepadButton.BUMPER_RIGHT },
+      currentTarget: here,
+    } as never);
+    vi.runAllTimers();
+    expect(takeFocus).toHaveBeenCalledTimes(1);
+    // The node took it: no DOM focus as well.
+    expect((document.activeElement as HTMLElement).dataset.tabId).toBe("activity");
+    vi.useRealTimers();
+    here.remove();
+  });
+
+  it("falls back to the DOM focus when Steam filled no node or the node refused", () => {
+    vi.useFakeTimers();
+    const nodes: TabNavNodes = new Map();
+    tabNavNode(nodes, "activity").current = { TakeFocus: () => false };
+    const here = holder(true);
+    here.querySelector<HTMLElement>('[data-tab-id="stuff"]')?.focus();
+    tabSwitchHandler(
+      ids,
+      "stuff",
+      vi.fn(),
+      nodes,
+    )({
+      detail: { button: GamepadButton.BUMPER_LEFT },
+      currentTarget: here,
+    } as never);
+    vi.runAllTimers();
+    expect((document.activeElement as HTMLElement).dataset.tabId).toBe("activity");
+    vi.useRealTimers();
+    here.remove();
+  });
+});
+
+describe("tabNavNode", () => {
+  it("keeps one holder per tab across renders, and the bar hands it to Steam as navRef", () => {
+    const nodes: TabNavNodes = new Map();
+    const first = tabNavNode(nodes, "community");
+    expect(tabNavNode(nodes, "community")).toBe(first);
+    render(<PanelTabBar activeTab="activity" onSelect={vi.fn()} navNodes={nodes} />);
+    expect([...nodes.keys()]).toEqual(["community", "activity", "stuff", "gameinfo"]);
   });
 });

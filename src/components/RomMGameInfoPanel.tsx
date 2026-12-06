@@ -25,7 +25,7 @@ import { Focusable, GamepadButton, NavEntryPositionPreferences, type GamepadEven
 import { refreshMigrationState, logError } from "../api/backend";
 import { AchievementsTab } from "./AchievementsTab";
 import { BiosTab } from "./BiosTab";
-import { PanelTabBar, TAB_SWITCH_ACTIONS, panelTabs, tabSwitchHandler } from "./PanelTabBar";
+import { PanelTabBar, TAB_SWITCH_ACTIONS, panelTabs, tabSwitchHandler, type TabNavNodes } from "./PanelTabBar";
 import { SaveSortWarning } from "./SaveSortWarning";
 import { bindRomInState, loadData, type PanelReadSeqs, type PanelState } from "./panelState";
 import { wirePanelEvents } from "./panelEvents";
@@ -169,6 +169,8 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     if (content) content.scrollTop = 0;
   }, [state.activeTab]);
 
+  // Each tab's navigation node, so LB / RB move Steam's focus with the open tab.
+  const [tabNavNodes] = useState<TabNavNodes>(() => new Map());
   const extensions = useGamePageExtensions();
   const openExtensionTab = useCallback(
     (extensionId: string) => setState((prev) => ({ ...prev, activeTab: extensionTabKey(extensionId) })),
@@ -261,6 +263,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     panelTabs(extensionTabItems).map((t) => t.id),
     activeTab,
     openTab,
+    tabNavNodes,
   );
   // Up from the tab row goes back to the play bar control the focus came down
   // from, as on Steam's page, rather than wherever the play bar's own entry rule
@@ -276,7 +279,13 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   const body = (
     <>
       {saveSortPending ? <SaveSortWarning key="save-sort-warning" /> : null}
-      <PanelTabBar activeTab={activeTab} extensionTabs={extensionTabItems} onSelect={openTab} preferredFocus={true} />
+      <PanelTabBar
+        activeTab={activeTab}
+        extensionTabs={extensionTabItems}
+        onSelect={openTab}
+        preferredFocus={true}
+        navNodes={tabNavNodes}
+      />
       <Focusable
         noFocusRing={true}
         className="romm-tab-content"

@@ -6,7 +6,15 @@ import { ExtensionOverviewCards } from "./GamePageExtensions";
 import { RomMediaTab } from "./RomMediaTab";
 import { SaveSyncIcon } from "./icons";
 import { consoleFamily, core } from "../theme/coreTokens";
-import { corePageCss, starfieldSvg, CORE_PAGE_CLASS, GAME_VIEW, GAME_VIEW_CLASS } from "../utils/corePageStyles";
+import {
+  corePageCss,
+  starfieldSvg,
+  CORE_PAGE_CLASS,
+  GAME_VIEW,
+  GAME_VIEW_CLASS,
+  HERO_TINT,
+  STAR_TILE,
+} from "../utils/corePageStyles";
 import type { SaveStatus } from "../types";
 
 function status(display?: "synced" | "pending" | "conflict" | "none"): SaveStatus {
@@ -171,7 +179,20 @@ describe("corePageCss", () => {
   it("keeps screen two, the Core UI host, painted black and holding no art", () => {
     const css = corePageCss();
     expect(css).toMatch(new RegExp(`\\.${CORE_PAGE_CLASS} \\{[^}]*background-color: #000000`));
-    expect(css).toMatch(/\.romm-core-stars \{[^}]*top: 0;/);
+    expect(css).toMatch(/\.romm-core-stars \{[^}]*left: -640px; right: 0; top: -400px; bottom: 0;/);
+  });
+
+  // Core 3.4.15 queue, item 11: the stars behind the tabs were frozen whenever this still copy showed.
+  it("drifts its own starfield one tile per period, seamlessly, and stops under reduced motion", () => {
+    const css = corePageCss();
+    expect(STAR_TILE).toEqual({ width: 640, height: 400 });
+    expect(css).toMatch(/\.romm-core-stars \{[^}]*animation: romm-stars-drift 240s linear infinite;/);
+    expect(css).toContain(
+      "@keyframes romm-stars-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(640px, 400px, 0); } }",
+    );
+    expect(css).toContain(
+      `@media (prefers-reduced-motion: reduce) { .${CORE_PAGE_CLASS} > .romm-core-stars { animation: none; } }`,
+    );
   });
 
   it("scopes every rule to the ROM page", () => {
@@ -278,6 +299,69 @@ describe("corePageCss", () => {
       /\.romm-tab\.gpfocus \{ background-color: #4B545D !important;[^}]*background-image: none !important; \}/,
     );
     expect(css).toMatch(/\.romm-tab-label::after \{[^}]*width: 28px; height: 3px;/);
+  });
+
+  // Core 3.4.15 queue, items 10 and 12: one short line per tab, INSIDE the tab's box (it sat 8px under the label,
+  // below the plate). The label is not a containing block, so the marker is placed against the tab itself.
+  it("puts the tab's one short line inside the tab's box, 4px up from its bottom edge", () => {
+    const css = corePageCss();
+    expect(css).toMatch(/\.romm-tab \{ position: relative;/);
+    expect(css).toMatch(/\.romm-tab-label \{ position: static;/);
+    expect(css).toMatch(/\.romm-tab-label::after \{ content: ""; position: absolute; left: 50%; bottom: 4px;/);
+    expect(css).not.toContain("bottom: -8px");
+  });
+
+  // Core 3.4.15 queue, items 9 and 30: the tint behind the play bar left the art unshaded at the screen's edges.
+  it("darkens behind the play bar and footer across the whole screen width, under the play bar and the logo", () => {
+    const css = corePageCss();
+    expect(css).toContain(
+      `.${GAME_VIEW_CLASS}::before { content: ""; position: absolute; z-index: 0; pointer-events: none; left: calc(50% - 50vw); width: 100vw; top: calc(-1 * 30vh); height: calc(30vh + var(--romm-gv-playbar, 80px) + var(--romm-gv-footer, 40px)); background: ${HERO_TINT.gradient}; }`,
+    );
+    expect(css).toMatch(/\.romm-core-playbar \{ position: relative; z-index: 1; \}/);
+  });
+
+  // Core 3.4.15 queue, item 9: the Install label sat off-centre, far from its icon.
+  it("centres Play's and Install's icon and label as one group", () => {
+    const css = corePageCss();
+    expect(css).toMatch(
+      /:is\(\.romm-native-play, \.romm-native-install\) \{ display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 12px !important;/,
+    );
+    expect(css).toMatch(
+      /:is\(\.romm-native-play, \.romm-native-install\) > \* \{ flex: 0 0 auto !important; width: auto !important;/,
+    );
+  });
+
+  it("draws the version, disc and executable pickers as Core's play bar icon buttons, short line on focus", () => {
+    const css = corePageCss();
+    expect(css).toMatch(
+      /\.romm-core-playbar \.romm-disc-btn \{ height: 48px !important;[^}]*background: transparent !important; color: #C9D1D9 !important; border: 0 !important; border-radius: 9px !important;/,
+    );
+    expect(css).toMatch(
+      /\.romm-core-playbar \.romm-disc-btn\.gpfocus \{ background-color: #4B545D !important;[^}]*background-size: 100% 100%, 100% 100%, 25px 3px !important;/,
+    );
+  });
+
+  // Core 3.4.15 (owner decision): no large gunmetal boxes; items sit on the starfield under small grey caps headings,
+  // and only the focused item takes the grey plate.
+  it("puts screen two's items straight on the starfield, under small grey caps headings", () => {
+    const css = corePageCss();
+    for (const cls of ["romm-core-card", "romm-panel-section"]) {
+      expect(css).toMatch(new RegExp(`\\.${cls} \\{[^}]*background: transparent !important;`));
+    }
+    for (const cls of [
+      "romm-core-panel",
+      "romm-ext-card",
+      "romm-core-panel-strip",
+      "romm-cheevo-latest",
+      "romm-cheevo-row",
+      "romm-slot-panel",
+    ]) {
+      expect(css).toMatch(new RegExp(`\\.${cls} \\{[^}]*background: transparent;`));
+    }
+    expect(css).toMatch(
+      /\.romm-core-heading \{[^}]*font-size: 12px; font-weight: 700;[^}]*color: #9AA4AE; text-transform: uppercase;/,
+    );
+    expect(css).not.toMatch(/\.romm-(core-card|panel-section|core-panel|ext-card) \{[^}]*background: #1A1D21/i);
   });
 
   it("makes screen two one view tall, the tab row at its top and the tab content in a scroller of its own", () => {

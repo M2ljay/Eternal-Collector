@@ -29,7 +29,16 @@ export interface CoreFocusStyle {
   tile: { ringGapPx: number; ringWidthPx: number };
 }
 
-export type CoreFocusKind = "row" | "under" | "tile";
+/**
+ * `short` (Core 3.4.15 queue, items 10, 12 and 23): compact things (tabs, icon
+ * buttons, small buttons) take a SHORT crimson line underneath, centred and
+ * inside the box: Core's open-tab marker (SHORT_LINE_PX wide, the `under`
+ * line's height and bottom gap), never a line running edge to edge.
+ */
+export type CoreFocusKind = "row" | "under" | "short" | "tile";
+
+/** The short line's width: Core's open-tab marker. */
+export const SHORT_LINE_PX = 28;
 
 export const DEFAULT_FOCUS: CoreFocusStyle = {
   fill: "#4B545D",
@@ -98,6 +107,20 @@ function lineLayers(color: string, under: CoreFocusStyle["under"]): string[] {
   ];
 }
 
+function shortLayers(color: string, under: CoreFocusStyle["under"], widthPx: number = SHORT_LINE_PX): string[] {
+  const r = under.heightPx / 2;
+  const half = widthPx / 2 - r;
+  const y = under.bottomPx + r;
+  const cap = (dx: string) =>
+    `radial-gradient(circle at calc(50% ${dx}) calc(100% - ${y}px), ${color} ${r}px, transparent ${r + 0.1}px)`;
+  return [
+    `background-image: ${cap(`- ${half}px`)}, ${cap(`+ ${half}px`)}, linear-gradient(${color}, ${color})`,
+    `background-size: 100% 100%, 100% 100%, ${widthPx - under.heightPx}px ${under.heightPx}px`,
+    `background-position: 0 0, 0 0, 50% calc(100% - ${under.bottomPx}px)`,
+    "background-repeat: no-repeat",
+  ];
+}
+
 /** The ring on art, as a box-shadow value. */
 export function focusRing(style: CoreFocusStyle = DEFAULT_FOCUS, color: string = style.bar): string {
   const { ringGapPx, ringWidthPx } = style.tile;
@@ -125,7 +148,12 @@ export function focusCss(
   if (kind === "tile") {
     decls = ["outline: none", "filter: none", "transform: none", `box-shadow: ${focusRing(style, bar)}`];
   } else {
-    const layers = kind === "row" ? edgeLayers(bar, style.row) : lineLayers(bar, style.under);
+    const layers =
+      kind === "row"
+        ? edgeLayers(bar, style.row)
+        : kind === "short"
+          ? shortLayers(bar, style.under)
+          : lineLayers(bar, style.under);
     decls = [
       `background-color: ${options.fill ?? style.fill}`,
       ...layers,
@@ -136,7 +164,10 @@ export function focusCss(
   return decls.map((d) => `${d} !important`).join("; ");
 }
 
-/** A crimson button's focus: its own fill kept, a white line underneath. */
+/**
+ * A crimson button's focus: its own fill kept, a short white line underneath
+ * (Core 3.4.15 queue, items 4 and 9: the full-width line looked heavy).
+ */
 export function primaryFocusCss(fill: string, style: CoreFocusStyle = DEFAULT_FOCUS): string {
-  return focusCss("under", style, { fill, bar: "#FFFFFF", text: "#FFFFFF" });
+  return focusCss("short", style, { fill, bar: "#FFFFFF", text: "#FFFFFF" });
 }
