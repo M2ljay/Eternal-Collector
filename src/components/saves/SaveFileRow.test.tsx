@@ -202,20 +202,28 @@ describe("renderSaveFileRow", () => {
     expect(container.textContent).not.toContain("Last updated:");
   });
 
-  it("renders the server save sub-block (id-only) when server_save_id is set", () => {
-    const { container } = render(<div>{renderSaveFileRow(makeFile({ server_save_id: 42 }), undefined, null)}</div>);
+  it("renders the server save sub-block without RomM's save id", () => {
+    const { container } = render(
+      <div>{renderSaveFileRow(makeFile({ server_save_id: 42, server_file_name: "a.srm" }), undefined, null)}</div>,
+    );
     expect(container.textContent).toContain("Server save:");
-    expect(container.textContent).toContain("#42");
+    expect(container.textContent).not.toContain("#42");
   });
 
-  it("renders the server save sub-block (id + emulator) when both are set", () => {
+  it("names the emulator by its friendly name, with no slot or id", () => {
     const { container } = render(
       <div>
-        {renderSaveFileRow(makeFile({ server_save_id: 42, server_emulator: "retroarch-mgba" }), undefined, null)}
+        {renderSaveFileRow(makeFile({ server_save_id: 5, server_emulator: "pcsx2" }), undefined, null)}
+        {renderSaveFileRow(
+          makeFile({ filename: "b.srm", server_save_id: 42, server_emulator: "retroarch-mgba" }),
+          undefined,
+          null,
+        )}
       </div>,
     );
-    expect(container.textContent).toContain("#42");
-    expect(container.textContent).toContain("retroarch-mgba");
+    expect(container.textContent).toContain("PCSX2");
+    expect(container.textContent).toContain("RetroArch (mGBA)");
+    expect(container.textContent).not.toMatch(/#5|#42|pcsx2|retroarch-mgba/);
   });
 
   it("renders the server filename line when server_file_name is set", () => {
@@ -232,20 +240,27 @@ describe("renderSaveFileRow", () => {
     expect(container.textContent).not.toContain("Server save:");
   });
 
-  it("renders the local-path row when local_path is set", () => {
+  it("never shows the local path, but keeps it and the save id on the row for diagnostics", () => {
+    const path = "C:\\Emulation\\saves\\pcsx2\\SLUS-21216.pcsx2.zip";
     const { container } = render(
-      <div>{renderSaveFileRow(makeFile({ local_path: "/data/save.srm" }), undefined, null)}</div>,
+      <div>{renderSaveFileRow(makeFile({ local_path: path, server_save_id: 5 }), undefined, null)}</div>,
     );
-    expect(container.textContent).toContain("Local path:");
-    expect(container.textContent).toContain("/data/save.srm");
-  });
-
-  it("skips the local-path row when local_path is null", () => {
-    const { container } = render(<div>{renderSaveFileRow(makeFile({ local_path: null }), undefined, null)}</div>);
     expect(container.textContent).not.toContain("Local path:");
+    expect(container.textContent).not.toContain(path);
+    const head = container.querySelector<HTMLElement>("[data-local-path]");
+    expect(head?.dataset.localPath).toBe(path);
+    expect(head?.dataset.saveId).toBe("5");
   });
 
-  it("appends '(this device) ✓' attribution segment when uploaded_by_us is true", () => {
+  it("carries no diagnostic attributes when there is no path or server save", () => {
+    const { container } = render(
+      <div>{renderSaveFileRow(makeFile({ local_path: null, server_save_id: null }), undefined, null)}</div>,
+    );
+    expect(container.querySelector("[data-local-path]")).toBeNull();
+    expect(container.querySelector("[data-save-id]")).toBeNull();
+  });
+
+  it("calls this device 'This PC', never by its registered name, when uploaded_by_us is true", () => {
     const { container } = render(
       <div>
         {renderSaveFileRow(
@@ -261,10 +276,11 @@ describe("renderSaveFileRow", () => {
         )}
       </div>,
     );
-    expect(container.textContent).toContain("deck (this device) ✓");
+    expect(container.textContent).toContain("This PC ✓");
+    expect(container.textContent).not.toContain("deck");
   });
 
-  it("appends '(not this device) ✓' attribution segment when uploaded_by_us is false", () => {
+  it("appends 'Another device ✓' when uploaded_by_us is false", () => {
     const { container } = render(
       <div>
         {renderSaveFileRow(
@@ -280,7 +296,37 @@ describe("renderSaveFileRow", () => {
         )}
       </div>,
     );
-    expect(container.textContent).toContain("(not this device) ✓");
+    expect(container.textContent).toContain("Another device ✓");
+  });
+
+  it("with no upload flag, names this device 'This PC' and keeps another device's name", () => {
+    const syncs = (deviceId: string, name: string) => [
+      { device_id: deviceId, device_name: name, is_current: true, last_synced_at: "2025-06-15T11:00:00Z" },
+    ];
+    const { container } = render(
+      <div>
+        {renderSaveFileRow(
+          makeFile({ status: "synced", uploaded_by_us: null, device_syncs: syncs("me", "DESKTOP-IG5HJEL") }),
+          undefined,
+          null,
+          "me",
+        )}
+        {renderSaveFileRow(
+          makeFile({
+            filename: "b.srm",
+            status: "synced",
+            uploaded_by_us: null,
+            device_syncs: syncs("d2", "steamdeck"),
+          }),
+          undefined,
+          null,
+          "me",
+        )}
+      </div>,
+    );
+    expect(container.textContent).toContain("This PC ✓");
+    expect(container.textContent).toContain("steamdeck ✓");
+    expect(container.textContent).not.toContain("DESKTOP-IG5HJEL");
   });
 
   it("appends 'Newer version available on server' when is_current is false", () => {

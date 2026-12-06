@@ -493,18 +493,24 @@ Format: **invariant** — tier — enforced by.
   component outside `src/components/CoreGameViewParts.tsx`, or a new bridge method, is prompt-only
   ([Forge bridge](docs/architecture/game-mods.md#forge-bridge))
 - **The achievements bridge (`window.__eternalCollectorAchievements`) is read-only and leaks nothing: it wraps only the
-  `get_recent_ra_unlocks` and `get_closest_ra_completions` reads plus the achievement-snapshot refresh the console page
-  already makes (`refresh_console_achievements`, at most one attempt an hour); limits are clamped to 1–50 and anything
-  that is not a finite number answers `bad_request` before the backend is called; every failure is
-  `{ ok: false, reason }` with a fixed code and no message (a rejected callable is `bridge_error`, never its text), so
-  no error text and never the RetroAchievements Web API key can leave through it; a `badgeUrl` is a plain https URL on
-  `media.retroachievements.org` (no user info, port, query or fragment), checked in `domain/ra_web.public_badge_url`
-  and again in the bridge, else `null`; no wrapper throws** — test + prompt-only —
+  `get_recent_ra_unlocks`, `get_closest_ra_completions` and `get_cached_game_detail` reads plus the achievement-snapshot
+  refresh the console page already makes (`refresh_console_achievements`, at most one attempt an hour); its one
+  non-read, `openRomAchievements(appId)`, changes only the page shown — it navigates to `/library/app/<appId>` and
+  leaves a tab request (`src/utils/romTabRequest.ts`, taken once, dropped after 15 s), and only for an appId
+  `get_cached_game_detail` finds, else `not_found`; limits are clamped to 1–50, anything that is not a finite number,
+  and an appId that is not a positive integer below 2^32, answer `bad_request` before the backend is called; every
+  failure is `{ ok: false, reason }` with a fixed code and no message (a rejected callable or a throwing navigation is
+  `bridge_error`, never its text), so no error text and never the RetroAchievements Web API key can leave through it;
+  a `badgeUrl` is a plain https URL on `media.retroachievements.org` (no user info, port, query or fragment), checked
+  in `domain/ra_web.public_badge_url` and again in the bridge, else `null`; no wrapper throws** — test + prompt-only —
   `src/utils/collectorAchievementsBridge.test.ts` (shapes, clamping, `not_configured`, key absent from answers and
-  errors, refused badge URLs, backend failures and rejections become `ok: false`, the refresh throttle),
+  errors, refused badge URLs, backend failures and rejections become `ok: false`, the refresh throttle; the opener's
+  refused appIds, `not_found` opening nothing, request-before-navigation and a throwing navigation),
+  `src/utils/romTabRequest.test.ts` (taken once, per appId, expiry), `src/components/RomMGameInfoPanel.test.tsx`
+  (first load and an already-loaded page take the request, another appId's is left alone),
   `tests/services/test_achievement_journal.py` (`TestBridgeRecentUnlocks`, `TestBridgeClosestToComplete`: key absent
   from answers and logs) and `tests/domain/test_ra_web.py` (`TestPublicBadgeUrl`). A new bridge method, a new field in
-  an item, or a second writer of the global is prompt-only
+  an item, a second writer of the global, or a second writer of tab requests is prompt-only
   ([Achievements bridge](docs/architecture/achievement-journal.md#achievements-bridge))
 - **A built-in mod toggle (`set_mod_builtin`) writes only the one file its target's `ToggleSource.write_file` names,
   changes only the lines carrying that entry's state, and takes the backup leg: the existing file is copied to

@@ -77,19 +77,21 @@ console happens in the QAM page over the fetched window.
 ## Achievements bridge
 
 `window.__eternalCollectorAchievements` (`src/utils/collectorAchievementsBridge.ts`) lets another plugin — Core's Home
-Achievements tab — read The Collector's RetroAchievements data. It is installed and withdrawn with the plugin like the
-mods bridge (`window.__eternalCollectorMods`): published frozen on load, announced with the
-`eternal_collector_achievements_ready` event, and removed on dismount only if the global is still this bridge. It is
-read-only and has two methods:
+Achievements tab — read The Collector's RetroAchievements data, and lets one — Core's in-game menu — open a ROM's
+achievements. It is installed and withdrawn with the plugin like the mods bridge (`window.__eternalCollectorMods`):
+published frozen on load, announced with the `eternal_collector_achievements_ready` event, and removed on dismount only
+if the global is still this bridge. It is read-only and has three methods:
 
 ```ts
 interface CollectorAchievementsBridge {
-  readonly version: number; // 1
+  readonly version: number; // 2 (1 had no openRomAchievements)
   getRecentUnlocks(limit: number): Promise<RecentUnlocksAnswer>;
   getClosestToComplete(limit: number): Promise<ClosestToCompleteAnswer>;
+  openRomAchievements(appId: number): Promise<OpenRomAchievementsAnswer>;
 }
 type RecentUnlocksAnswer = { ok: true; items: RecentUnlock[] } | { ok: false; reason: string };
 type ClosestToCompleteAnswer = { ok: true; items: CompletionProgress[] } | { ok: false; reason: string };
+type OpenRomAchievementsAnswer = { ok: true } | { ok: false; reason: string };
 interface RecentUnlock {
   romId: number;
   appId: number | null; // the Steam shortcut appId
@@ -123,15 +125,30 @@ interface CompletionProgress {
   RetroAchievements game, highest percent first, games at 0% and 100% left out (`domain/achievement_highlights.py`). When
   the snapshot is missing or older than an hour, the bridge calls `refresh_console_achievements` first, at most one
   attempt an hour whatever its outcome, then re-reads.
+- **Open a ROM's achievements** takes the Steam shortcut appId (the `appId` the two lists carry) and opens that ROM's
+  game page with its achievements in view. It checks the appId is one of The Collector's ROM shortcuts by reading the
+  game page's own payload (`get_cached_game_detail`, `found`); then it leaves a tab request for that appId
+  (`src/utils/romTabRequest.ts`, the `achievements` pane, which lives in **Your stuff**) and navigates to
+  `/library/app/<appId>`. The page's first load takes the request instead of opening on Activity, and a page already
+  loaded for that appId takes it at once; either way the page then moves to screen two with the focus on that tab. A
+  request is taken once, and one nobody takes within 15 seconds is dropped, so it cannot change the tab of a later
+  visit. It answers `{ ok: true }` once the navigation is asked for; `not_found` when the appId is not a ROM shortcut
+  (nothing is opened); `bad_request`, without a backend call, when the appId is not a positive integer below 2^32.
+  It changes nothing but the page shown.
 - **Limits** are clamped to 1–50; anything that is not a finite number answers `bad_request` without a backend call.
 - **Failures** are `{ ok: false, reason }` with a code and no message: `not_configured` (no Web API key for recent
-  unlocks; no snapshot even after a refresh for closest to complete), `bad_request`, the backend's own code where it is a
-  plain one (`auth_failed`, `rate_limited`, `server_unreachable`, …) else `backend_error`, and `bridge_error` when the
-  callable itself rejects. No wrapper throws. A user whose RomM profile has no RetroAchievements username gets an empty
+  unlocks; no snapshot even after a refresh for closest to complete), `bad_request`, `not_found` (the opener only), the
+  backend's own code where it is a plain one (`auth_failed`, `rate_limited`, `server_unreachable`, …) else
+  `backend_error`, and `bridge_error` when the callable itself rejects or the navigation throws. No wrapper throws. A user whose RomM profile has no RetroAchievements username gets an empty
   list from closest to complete, not `not_configured`: RomM's answer does not tell the two apart.
 - **Nothing secret leaves.** The answers carry no key, and failure text is never passed on. A `badgeUrl` is a plain https
   URL on `media.retroachievements.org` (no user info, port, query or fragment), checked in the backend
   (`domain/ra_web.public_badge_url`) and again in the bridge, else `null`.
+
+The opener is a bridge method and not a route of its own: the achievements are part of the ROM's game page (Steam's
+`/library/app/:appid`, which The Collector patches), so a separate route would have to draw a second copy of that page
+or redirect to it, and Core would still need to know which appIds it may send there. The method checks that, answers in
+the bridge's fixed codes, and leaves the page where the user expects it.
 
 Not available, so not invented: the achievement's points and RetroAchievements ids are in the timeline but are not in
 the bridge's item shape; the snapshot has no per-achievement list, so closest-to-complete items carry counts only.

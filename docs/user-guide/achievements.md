@@ -4,6 +4,12 @@ The **Achievements** tab on a game's page shows its RetroAchievements set from R
 achievements as **goals**, keep **notes** for the game, open an achievement's page on RetroAchievements, and see a
 **timeline** of your unlocks across games.
 
+## Opening a game's achievements from the game
+
+While you play a game from your RomM library, Core's in-game menu (the Steam button) can offer **Achievements**. It opens
+that game's page in The Collector on **Your stuff**, where its achievements are, with the page scrolled down to the tabs.
+The menu entry is Core's; The Collector only opens the page, and only for its own RomM games.
+
 ## Goals
 
 1. Open a game's page and select the **Achievements** tab.

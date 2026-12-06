@@ -294,7 +294,7 @@ export const SavesTab: FC<SavesTabProps> = ({
         <div key="unslotted-files" style={{ marginBottom: "12px" }}>
           {saveStatus.files.map((f) => {
             const conflict = conflicts.find((c) => c.filename === f.filename);
-            return renderSaveFileRow(f, conflict, saveStatus.last_sync_check_at);
+            return renderSaveFileRow(f, conflict, saveStatus.last_sync_check_at, saveStatus.device_id);
           })}
         </div>
       );

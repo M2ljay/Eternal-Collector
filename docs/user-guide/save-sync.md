@@ -164,6 +164,21 @@ The modal blocks the Play action until you choose. If a post-exit sync detects a
 opens the next time you tap Play, where it blocks launch until resolved. There is no longer a separate "pending
 conflicts" list on the settings page.
 
+## Reading a Save's Details
+
+Each save in **Your stuff** shows when it was last synced and by which device, when RomM last saw it change, and which
+emulator made it:
+
+- **This PC** is the computer you are on. Another computer or a Steam Deck keeps the name it is registered under in
+  RomM; a save another device uploaded, when RomM gives no name for it, reads **Another device**.
+- The emulator is shown by its name (**PCSX2**, **Dolphin**, **RetroArch (mGBA)**), not by RomM's save number.
+- The save's full path on this PC is not shown. [Save File Location](#save-file-location) says where saves live; for
+  diagnostics the exact path and RomM's save id are still in the page's data (each save row carries them as
+  `data-local-path` and `data-save-id`, readable with Steam's developer tools).
+
+**Previous Versions** still numbers each version (for example **#18 · PCSX2 · 8.0 MB**): the number tells versions apart
+and is the one **Copy to slot…** names when a save is already in a slot.
+
 ## Copying a Save to Another Slot
 
 In the saves pane (Your stuff), most save rows carry a **Copy to slot…** button — the active slot's current save, its

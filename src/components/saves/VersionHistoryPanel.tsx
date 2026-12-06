@@ -13,6 +13,7 @@ import { showSyncConflictModal } from "../SyncConflictModal";
 import { scrollFocusedToCenter } from "../../utils/scrollHelpers";
 import { formatBytes, formatTimestamp } from "../../utils/formatters";
 import { formatAttributionSegment, formatRelativeTime, pickLastSyncer } from "./helpers";
+import { emulatorDisplayName } from "../../utils/emulatorNames";
 import { renderCopyToSlotButton, type CopyToSlotHandler } from "./CopyToSlotButton";
 import { detach } from "../../utils/detach";
 import { core } from "../../theme/coreTokens";
@@ -25,6 +26,8 @@ interface VersionHistoryPanelProps {
   onRestored: () => void;
   /** Opens the copy-to-slot picker for a version row's save id (source = this slot). */
   onCopy?: CopyToSlotHandler;
+  /** `SaveStatus.device_id`: the versions this device synced read "This PC". */
+  thisDeviceId?: string | null;
 }
 
 export const VersionHistoryPanel: FC<VersionHistoryPanelProps> = ({
@@ -34,6 +37,7 @@ export const VersionHistoryPanel: FC<VersionHistoryPanelProps> = ({
   isOffline,
   onRestored,
   onCopy,
+  thisDeviceId = null,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [versions, setVersions] = useState<SaveVersionEntry[] | null>(null);
@@ -168,17 +172,18 @@ export const VersionHistoryPanel: FC<VersionHistoryPanelProps> = ({
 
   const renderVersionRow = (v: SaveVersionEntry): ReactElement => {
     const lastSyncer = pickLastSyncer(v.device_syncs);
-    const deviceName = lastSyncer?.device_name ?? null;
     const isThisRestoring = restoring === v.id;
 
-    // Line 1: #id · emulator · size
+    // Line 1: #id · emulator · size. The id stays: it tells versions apart, and
+    // the copy-to-slot answer names a save by it.
     const headerParts: string[] = [`#${v.id}`];
-    if (v.emulator) headerParts.push(v.emulator);
+    const emulator = emulatorDisplayName(v.emulator);
+    if (emulator) headerParts.push(emulator);
     if (v.file_size_bytes != null) headerParts.push(formatBytes(v.file_size_bytes));
 
     // Line 2: Last updated: <timestamp>[ · <device label> ✓]  — see formatAttributionSegment
     const lastUpdatedParts: string[] = [formatTimestamp(v.updated_at)];
-    const attrSegment = formatAttributionSegment(v.uploaded_by_us, deviceName);
+    const attrSegment = formatAttributionSegment(v.uploaded_by_us, lastSyncer, thisDeviceId);
     if (attrSegment !== null) lastUpdatedParts.push(attrSegment);
 
     return (

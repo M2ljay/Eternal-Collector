@@ -8,6 +8,7 @@
  */
 
 import { DEFAULT_ROM_TAB } from "../utils/coreGameView";
+import { takeRomTabRequest, type RomTabReveal } from "../utils/romTabRequest";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import {
   getCachedGameDetail,
@@ -62,6 +63,8 @@ export interface PanelState {
   conflicts: SyncConflict[];
   error: boolean;
   activeTab: string;
+  /** The last outside request (`utils/romTabRequest.ts`) that chose `activeTab`; the panel brings that tab into view. */
+  revealTab?: RomTabReveal | null;
   raId: number | null;
   /** RetroAchievements earned / total from the cached detail, `null` when it carries none. */
   achievements: { earned: number; total: number } | null;
@@ -429,6 +432,7 @@ export async function loadData(
     const saveStatus = saveStatusFromCache(romId, cached.save_status);
     const conflicts: SyncConflict[] = cached.save_status?.conflicts ?? [];
     const raId = cached.ra_id ?? null;
+    const requested = takeRomTabRequest(appId);
 
     // Render immediately with cached data (metadata may be null — that's OK).
     // Ordered by this load's ticket and not bound to a ROM: this is the write
@@ -452,7 +456,8 @@ export async function loadData(
       saveStatus,
       conflicts,
       error: false,
-      activeTab: DEFAULT_ROM_TAB,
+      activeTab: requested?.tab ?? DEFAULT_ROM_TAB,
+      revealTab: requested,
       raId,
       achievements: achievementsFromCache(cached),
       slotConfirmed: false,

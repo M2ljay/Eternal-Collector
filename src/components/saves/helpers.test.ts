@@ -4,7 +4,7 @@ import {
   displaySlot,
   formatRelativeTime,
   pickLastSyncer,
-  attributionLabel,
+  deviceLabel,
   formatAttributionSegment,
   slotDeleteFailureToast,
   statusLabel,
@@ -103,70 +103,62 @@ describe("pickLastSyncer", () => {
   });
 });
 
-describe("attributionLabel", () => {
-  it("returns '(this device)' for true", () => {
-    expect(attributionLabel(true)).toBe("(this device)");
+describe("deviceLabel", () => {
+  it("calls this device's own record 'This PC'", () => {
+    expect(deviceLabel({ device_id: "me", device_name: "DESKTOP-IG5HJEL" }, "me")).toBe("This PC");
   });
 
-  it("returns '(not this device)' for false", () => {
-    expect(attributionLabel(false)).toBe("(not this device)");
+  it("keeps another device's registered name", () => {
+    expect(deviceLabel({ device_id: "d2", device_name: "steamdeck" }, "me")).toBe("steamdeck");
   });
 
-  it("returns null for null", () => {
-    expect(attributionLabel(null)).toBeNull();
+  it("names the record when this device's id is unknown", () => {
+    expect(deviceLabel({ device_id: "me", device_name: "DESKTOP-IG5HJEL" }, null)).toBe("DESKTOP-IG5HJEL");
+    expect(deviceLabel({ device_id: "", device_name: "x" }, "")).toBe("x");
   });
 
-  it("returns null for undefined", () => {
-    expect(attributionLabel(undefined)).toBeNull();
+  it("has nothing to say without a record or a name", () => {
+    expect(deviceLabel(null, "me")).toBeNull();
+    expect(deviceLabel(undefined, "me")).toBeNull();
+    expect(deviceLabel({ device_id: "d2", device_name: "" }, "me")).toBeNull();
   });
 });
 
 describe("formatAttributionSegment", () => {
-  it("combines device name and '(this device)' label when uploadedByUs is true", () => {
-    expect(formatAttributionSegment(true, "deck")).toBe("deck (this device) ✓");
+  const mine = { device_id: "me", device_name: "DESKTOP-IG5HJEL" };
+  const deck = { device_id: "d2", device_name: "deck" };
+
+  it("is 'This PC' when uploadedByUs is true, whatever the latest record names", () => {
+    expect(formatAttributionSegment(true, deck, "me")).toBe("This PC ✓");
+    expect(formatAttributionSegment(true, null, null)).toBe("This PC ✓");
   });
 
-  it("returns the '(this device)' label alone when uploadedByUs is true and no device name", () => {
-    expect(formatAttributionSegment(true, null)).toBe("(this device) ✓");
+  it("is 'Another device' when uploadedByUs is false, even when a device name is provided", () => {
+    // The latest sync record is not the uploader, so its name could be the wrong machine.
+    expect(formatAttributionSegment(false, deck, "me")).toBe("Another device ✓");
+    expect(formatAttributionSegment(false, null, "me")).toBe("Another device ✓");
   });
 
-  it("returns '(not this device)' alone when uploadedByUs is false, even when a device name is provided", () => {
-    // The function intentionally drops the device name in the "false" branch:
-    // lastSyncer is our own sync record, not the actual uploader.
-    expect(formatAttributionSegment(false, "deck")).toBe("(not this device) ✓");
-    expect(formatAttributionSegment(false, null)).toBe("(not this device) ✓");
+  it("names the latest record's device when uploadedByUs is unknown", () => {
+    expect(formatAttributionSegment(null, deck, "me")).toBe("deck ✓");
+    expect(formatAttributionSegment(undefined, mine, "me")).toBe("This PC ✓");
   });
 
-  it("returns 'device ✓' when uploadedByUs is unknown and a device name is provided", () => {
-    expect(formatAttributionSegment(null, "deck")).toBe("deck ✓");
-    expect(formatAttributionSegment(undefined, "deck")).toBe("deck ✓");
-  });
-
-  it("returns just '✓' when uploadedByUs is unknown and no device name is provided", () => {
-    // Documents current behavior: the lone checkmark falls through the
-    // label === null branch, so callers always get a non-null string —
-    // never null — when uploadedByUs is unknown.
-    expect(formatAttributionSegment(null, null)).toBe("✓");
-    expect(formatAttributionSegment(undefined, undefined)).toBe("✓");
+  it("returns just '✓' when uploadedByUs is unknown and no device is known", () => {
+    expect(formatAttributionSegment(null, null, "me")).toBe("✓");
+    expect(formatAttributionSegment(undefined, undefined, undefined)).toBe("✓");
   });
 
   describe("showCheck=false (a not-yet-synced file must render no ✓, #1334)", () => {
-    it("drops the ✓ from the '(this device)' branch", () => {
-      expect(formatAttributionSegment(true, "deck", false)).toBe("deck (this device)");
-      expect(formatAttributionSegment(true, null, false)).toBe("(this device)");
-    });
-
-    it("drops the ✓ from the '(not this device)' branch", () => {
-      expect(formatAttributionSegment(false, "deck", false)).toBe("(not this device)");
-    });
-
-    it("drops the ✓ from the device-only branch", () => {
-      expect(formatAttributionSegment(null, "deck", false)).toBe("deck");
+    it("drops the ✓ from each branch", () => {
+      expect(formatAttributionSegment(true, mine, "me", false)).toBe("This PC");
+      expect(formatAttributionSegment(false, deck, "me", false)).toBe("Another device");
+      expect(formatAttributionSegment(null, deck, "me", false)).toBe("deck");
     });
 
     it("returns null when there is nothing but a suppressed ✓", () => {
-      expect(formatAttributionSegment(null, null, false)).toBeNull();
-      expect(formatAttributionSegment(undefined, undefined, false)).toBeNull();
+      expect(formatAttributionSegment(null, null, "me", false)).toBeNull();
+      expect(formatAttributionSegment(undefined, undefined, undefined, false)).toBeNull();
     });
   });
 });

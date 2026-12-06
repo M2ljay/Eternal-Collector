@@ -32,22 +32,34 @@ export function pickLastSyncer(syncs: DeviceSyncInfo[] | undefined): DeviceSyncI
   }, null);
 }
 
+/** What the page calls the machine it runs on, wherever RomM would show its registered device name. */
+export const THIS_DEVICE_LABEL = "This PC";
+/** A save another device uploaded, when no name for that device is known. */
+export const OTHER_DEVICE_LABEL = "Another device";
+
 /**
- * Return an attribution label based on the uploaded_by_us flag, or null if unknown.
- * NOTE: "this device" is really "this plugin installation" — if state.json is
- * copied to another machine, the label would incorrectly claim local ownership.
+ * The name to show for the device of a sync record: "This PC" when it is this
+ * device's own registration (*thisDeviceId*, `SaveStatus.device_id`), the
+ * registered name for any other device, null when there is no record.
  */
-export function attributionLabel(uploadedByUs: boolean | null | undefined): string | null {
-  if (uploadedByUs === true) return "(this device)";
-  if (uploadedByUs === false) return "(not this device)";
-  return null;
+export function deviceLabel(
+  syncer: Pick<DeviceSyncInfo, "device_id" | "device_name"> | null | undefined,
+  thisDeviceId: string | null | undefined,
+): string | null {
+  if (!syncer) return null;
+  if (thisDeviceId && syncer.device_id === thisDeviceId) return THIS_DEVICE_LABEL;
+  return syncer.device_name || null;
 }
 
 /**
  * Format the per-save attribution+checkmark segment for the sync-time line.
  *
- * Combines device name, attribution label, and an optional trailing checkmark
- * into one ready-to-render string, or null when nothing meaningful can be shown.
+ * A save this device uploaded is "This PC" and one another device uploaded is
+ * "Another device": the latest sync record is not the uploader, so its name
+ * would name the wrong machine. With no upload flag, the latest record's device
+ * is named (`deviceLabel`). "uploaded by us" is really "by this plugin
+ * installation": a copied state.json would claim local ownership.
+ *
  * Reused between `renderSaveFileRow` and `renderVersionRow`. The checkmark marks
  * an actually-synced file, so `renderSaveFileRow` passes `showCheck=false` for a
  * file with pending upload/download work — a failed post-exit sync must not
@@ -56,23 +68,16 @@ export function attributionLabel(uploadedByUs: boolean | null | undefined): stri
  */
 export function formatAttributionSegment(
   uploadedByUs: boolean | null | undefined,
-  deviceName: string | null | undefined,
+  syncer: Pick<DeviceSyncInfo, "device_id" | "device_name"> | null | undefined,
+  thisDeviceId: string | null | undefined,
   showCheck = true,
 ): string | null {
   const check = showCheck ? " ✓" : "";
-  const label = attributionLabel(uploadedByUs);
-  if (uploadedByUs === true) {
-    return deviceName ? `${deviceName} ${label}${check}` : `${label}${check}`;
-  }
-  if (uploadedByUs === false) {
-    // Intentionally no device name — lastSyncer is our own sync record, not the actual uploader
-    return `${label}${check}`;
-  }
-  if (label === null) {
-    if (deviceName) return `${deviceName}${check}`;
-    return showCheck ? "✓" : null;
-  }
-  return null;
+  if (uploadedByUs === true) return `${THIS_DEVICE_LABEL}${check}`;
+  if (uploadedByUs === false) return `${OTHER_DEVICE_LABEL}${check}`;
+  const name = deviceLabel(syncer, thisDeviceId);
+  if (name) return `${name}${check}`;
+  return showCheck ? "✓" : null;
 }
 
 /**

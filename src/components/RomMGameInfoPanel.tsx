@@ -54,7 +54,8 @@ import { CommunityPane } from "./CommunityPane";
 import { ActivityFeed } from "./ActivityFeed";
 import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
-import { holdScreens, returnToPlayBar, scrollToScreenOne } from "../utils/scrollHelpers";
+import { holdScreens, openScreenTwoTab, returnToPlayBar, scrollToScreenOne } from "../utils/scrollHelpers";
+import { onRomTabRequest, takeRomTabRequest } from "../utils/romTabRequest";
 import { CoreStars } from "./CoreStars";
 
 function pageLocale(): string {
@@ -147,6 +148,18 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
 
   useSaveSlotsLoad(state, slotsLoadedRef, readSeqs, setState);
 
+  // An outside request for a tab (`utils/romTabRequest.ts`) is taken by the
+  // first load; a page already loaded for this appId takes it here instead.
+  const loaded = !state.loading && state.romId !== null;
+  useEffect(() => {
+    if (!loaded) return undefined;
+    return onRomTabRequest((requestedFor) => {
+      if (requestedFor !== appId) return;
+      const reveal = takeRomTabRequest(appId);
+      if (reveal) setState((prev) => ({ ...prev, activeTab: reveal.tab, revealTab: reveal }));
+    });
+  }, [appId, loaded]);
+
   // The Core page holds Steam's page scroller on one of its two screens. The
   // page element appears only once the ROM has loaded, so every render checks
   // which game view is held.
@@ -164,6 +177,11 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     },
     [],
   );
+  // A requested tab is shown, not just selected: under the Core look it is on
+  // screen two, which `holdScreens` keeps in view only while it has the focus.
+  useEffect(() => {
+    if (state.revealTab && belowRef.current) openScreenTwoTab(belowRef.current, state.revealTab.tab);
+  }, [state.revealTab]);
   // A tab opens at its top, as Steam's do.
   useEffect(() => {
     const content = belowRef.current?.querySelector<HTMLElement>(".romm-tab-content");

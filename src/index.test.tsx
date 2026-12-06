@@ -446,7 +446,7 @@ describe("index.tsx — The Collector", () => {
 
     expect(g.__eternalGamePage?.version).toBe(1);
     expect(g.__eternalCollectorMods?.version).toBe(1);
-    expect(g.__eternalCollectorAchievements?.version).toBe(1);
+    expect(g.__eternalCollectorAchievements?.version).toBe(2);
 
     plugin.onDismount();
     expect(g.__eternalGamePage).toBeUndefined();

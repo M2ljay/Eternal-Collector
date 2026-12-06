@@ -77,7 +77,11 @@ function renderActiveSlotBody(
       return [
         ...saveStatus.files.map((f) => {
           const conflict = conflicts.find((c) => c.filename === f.filename);
-          return <div key={f.filename}>{renderSaveFileRow(f, conflict, saveStatus.last_sync_check_at)}</div>;
+          return (
+            <div key={f.filename}>
+              {renderSaveFileRow(f, conflict, saveStatus.last_sync_check_at, saveStatus.device_id)}
+            </div>
+          );
         }),
         renderMultiFileNote(componentFiles),
       ];
@@ -86,7 +90,7 @@ function renderActiveSlotBody(
       const conflict = conflicts.find((c) => c.filename === f.filename);
       return (
         <div key={f.filename}>
-          {renderSaveFileRow(f, conflict, saveStatus.last_sync_check_at)}
+          {renderSaveFileRow(f, conflict, saveStatus.last_sync_check_at, saveStatus.device_id)}
           {/* Copy-to-slot on the active slot's current save (source = this slot).
               Rendered as a sibling of the save-file row (never nested in its
               DialogButton) so Deck focus stays flat. Only when it has a server save. */}
@@ -110,6 +114,7 @@ function renderActiveSlotBody(
             isOffline={isOffline}
             onRestored={onVersionRestored}
             onCopy={onCopy}
+            thisDeviceId={saveStatus.device_id}
           />
         </div>
       );

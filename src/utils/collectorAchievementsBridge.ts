@@ -3,21 +3,31 @@
  *
  * Lets another plugin (Core's Home Achievements tab) read The Collector's
  * RetroAchievements data: the newest unlocks and the started games closest to
- * 100%, each naming the ROM and its Steam shortcut appId. Read-only: it wraps two
- * backend reads and, for the second, the achievement-snapshot refresh the console
- * page already makes. No wrapper throws, every failure is `{ ok: false, reason }`
+ * 100%, each naming the ROM and its Steam shortcut appId. It also lets one (Core's
+ * in-game menu) open a ROM's achievements on its game page. Read-only: it wraps
+ * three backend reads and, for the second, the achievement-snapshot refresh the
+ * console page already makes; the opener changes nothing but the page shown. No
+ * wrapper throws, every failure is `{ ok: false, reason }`
  * with a fixed reason code and no message, so nothing from an error (and never the
  * RetroAchievements Web API key, which no answer carries) can leave through it.
  * Contract: `docs/architecture/achievement-journal.md#achievements-bridge`.
  */
 
-import { getClosestRaCompletions, getRecentRaUnlocks, refreshConsoleAchievements } from "../api/backend";
+import { Navigation } from "@decky/ui";
+import {
+  getCachedGameDetail,
+  getClosestRaCompletions,
+  getRecentRaUnlocks,
+  refreshConsoleAchievements,
+} from "../api/backend";
+import { requestRomTab } from "./romTabRequest";
 import type { ClosestRaCompletionsAnswer, RaCompletionWire, RecentRaUnlockWire } from "../types/achievements";
 
 export const COLLECTOR_ACHIEVEMENTS_GLOBAL = "__eternalCollectorAchievements";
 /** Dispatched on `window` each time the bridge is installed. */
 export const COLLECTOR_ACHIEVEMENTS_READY_EVENT = "eternal_collector_achievements_ready";
-export const COLLECTOR_ACHIEVEMENTS_VERSION = 1;
+/** 2 added `openRomAchievements`. */
+export const COLLECTOR_ACHIEVEMENTS_VERSION = 2;
 
 export const MIN_LIMIT = 1;
 export const MAX_LIMIT = 50;
@@ -53,6 +63,10 @@ export interface CompletionProgress {
 export type BridgeFailure = { ok: false; reason: string };
 export type RecentUnlocksAnswer = { ok: true; items: RecentUnlock[] } | BridgeFailure;
 export type ClosestToCompleteAnswer = { ok: true; items: CompletionProgress[] } | BridgeFailure;
+export type OpenRomAchievementsAnswer = { ok: true } | BridgeFailure;
+
+/** The tab request `openRomAchievements` makes: the pane name, so it follows the pane if it moves tab. */
+export const ACHIEVEMENTS_PANE = "achievements";
 
 export interface CollectorAchievementsBridge {
   readonly version: number;
@@ -60,6 +74,12 @@ export interface CollectorAchievementsBridge {
   getRecentUnlocks(limit: number): Promise<RecentUnlocksAnswer>;
   /** Started, unfinished games, highest completion first (0% and 100% left out). From RomM's progress data. */
   getClosestToComplete(limit: number): Promise<ClosestToCompleteAnswer>;
+  /**
+   * Open the game page of the ROM whose Steam shortcut is *appId*, on the tab
+   * that holds its achievements. `not_found` when the appId is not one of The
+   * Collector's ROM shortcuts; nothing is opened then.
+   */
+  openRomAchievements(appId: number): Promise<OpenRomAchievementsAnswer>;
 }
 
 export interface CollectorAchievementsBridgeDeps {
@@ -106,8 +126,9 @@ function bridgeReason(reason: unknown): string {
   return typeof reason === "string" && REASON.test(reason) ? reason : "backend_error";
 }
 
+/** A Steam appId: a positive integer that fits Steam's unsigned 32 bits. */
 function appIdOf(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 0xffff_ffff ? value : null;
 }
 
 function toUnlock(w: RecentRaUnlockWire): RecentUnlock {
@@ -194,6 +215,17 @@ export function createCollectorAchievementsBridge(
         }
         if (!answer.success) return fail(bridgeReason(answer.reason));
         return { ok: true, items: answer.items.slice(0, size).map(toProgress) };
+      }),
+
+    openRomAchievements: (appId) =>
+      guarded(async (): Promise<OpenRomAchievementsAnswer> => {
+        const id = appIdOf(appId);
+        if (id === null) return fail("bad_request");
+        const detail = await getCachedGameDetail(id);
+        if (!detail.found) return fail("not_found");
+        requestRomTab(id, ACHIEVEMENTS_PANE, now());
+        Navigation.Navigate(`/library/app/${id}`);
+        return { ok: true };
       }),
   };
   return Object.freeze(bridge);

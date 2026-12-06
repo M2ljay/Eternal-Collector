@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { Navigation } from "@decky/ui";
 import * as backend from "../api/backend";
+import * as cachedStore from "./cachedGameDetailStore";
+import { ROM_TAB_REQUEST_TTL_MS, _resetRomTabRequestsForTests, takeRomTabRequest } from "./romTabRequest";
 import {
   COLLECTOR_ACHIEVEMENTS_GLOBAL,
   COLLECTOR_ACHIEVEMENTS_READY_EVENT,
@@ -10,6 +13,12 @@ import {
   publicBadgeUrl,
 } from "./collectorAchievementsBridge";
 import type { RaCompletionWire, RecentRaUnlockWire } from "../types/achievements";
+import type { CachedGameDetail } from "../api/backend";
+
+vi.mock("./cachedGameDetailStore", () => ({
+  getCachedGameDetail: vi.fn(),
+  invalidateCachedGameDetail: vi.fn(),
+}));
 
 const KEY = "AbCdEf0123456789AbCdEf0123456789";
 const NOW = Date.parse("2026-11-27T12:00:00Z");
@@ -47,6 +56,8 @@ function completion(overrides: Partial<RaCompletionWire> = {}): RaCompletionWire
 const recent = () => vi.mocked(backend.getRecentRaUnlocks);
 const closest = () => vi.mocked(backend.getClosestRaCompletions);
 const refresh = () => vi.mocked(backend.refreshConsoleAchievements);
+const detail = () => vi.mocked(cachedStore.getCachedGameDetail);
+const navigate = () => vi.mocked(Navigation.Navigate);
 
 function bridge() {
   return createCollectorAchievementsBridge({ now: () => NOW });
@@ -57,6 +68,9 @@ beforeEach(() => {
   closest().mockReset();
   refresh().mockReset();
   refresh().mockResolvedValue({ success: true, refreshed_at: FRESH });
+  detail().mockReset();
+  navigate().mockReset();
+  _resetRomTabRequestsForTests();
 });
 
 describe("clampLimit", () => {
@@ -237,6 +251,66 @@ describe("getClosestToComplete", () => {
   });
 });
 
+describe("openRomAchievements", () => {
+  const APP = 3_000_000_001;
+
+  it("opens the ROM's game page and asks it for the achievements tab", async () => {
+    detail().mockResolvedValue({ found: true, rom_id: 42 } as CachedGameDetail);
+    expect(await bridge().openRomAchievements(APP)).toEqual({ ok: true });
+    expect(detail()).toHaveBeenCalledWith(APP);
+    expect(navigate()).toHaveBeenCalledWith(`/library/app/${APP}`);
+    expect(takeRomTabRequest(APP, NOW)).toEqual({ id: expect.any(Number), tab: "stuff" });
+  });
+
+  it("makes the request before it navigates, so the page's first load can take it", async () => {
+    detail().mockResolvedValue({ found: true, rom_id: 42 } as CachedGameDetail);
+    let seen: unknown = "not called";
+    navigate().mockImplementation(() => {
+      seen = takeRomTabRequest(APP, NOW);
+    });
+    await bridge().openRomAchievements(APP);
+    expect(seen).toEqual({ id: expect.any(Number), tab: "stuff" });
+  });
+
+  it("stamps the request with the bridge's clock", async () => {
+    detail().mockResolvedValue({ found: true, rom_id: 42 } as CachedGameDetail);
+    await bridge().openRomAchievements(APP);
+    expect(takeRomTabRequest(APP, NOW + ROM_TAB_REQUEST_TTL_MS + 1)).toBeNull();
+  });
+
+  it("answers not_found and opens nothing for an appId that is not a ROM shortcut", async () => {
+    detail().mockResolvedValue({ found: false } as CachedGameDetail);
+    expect(await bridge().openRomAchievements(APP)).toEqual({ ok: false, reason: "not_found" });
+    expect(navigate()).not.toHaveBeenCalled();
+    expect(takeRomTabRequest(APP, NOW)).toBeNull();
+  });
+
+  it.each([0, -5, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 32, "3000000001", null, undefined, {}])(
+    "refuses %s as bad_request before the backend",
+    async (input) => {
+      expect(await bridge().openRomAchievements(input as unknown as number)).toEqual({
+        ok: false,
+        reason: "bad_request",
+      });
+      expect(detail()).not.toHaveBeenCalled();
+      expect(navigate()).not.toHaveBeenCalled();
+    },
+  );
+
+  it("turns a rejected read or a throwing navigation into bridge_error without its text", async () => {
+    detail().mockRejectedValue(new Error(KEY));
+    const rejected = await bridge().openRomAchievements(APP);
+    expect(rejected).toEqual({ ok: false, reason: "bridge_error" });
+    expect(JSON.stringify(rejected)).not.toContain(KEY);
+
+    detail().mockResolvedValue({ found: true, rom_id: 42 } as CachedGameDetail);
+    navigate().mockImplementation(() => {
+      throw new Error(KEY);
+    });
+    expect(await bridge().openRomAchievements(APP)).toEqual({ ok: false, reason: "bridge_error" });
+  });
+});
+
 describe("installCollectorAchievementsBridge", () => {
   it("publishes a frozen bridge, announces it, and withdraws only itself", () => {
     const g = globalThis as unknown as Record<string, unknown>;
@@ -244,7 +318,7 @@ describe("installCollectorAchievementsBridge", () => {
     globalThis.addEventListener(COLLECTOR_ACHIEVEMENTS_READY_EVENT, ready);
     const uninstall = installCollectorAchievementsBridge();
     const published = g[COLLECTOR_ACHIEVEMENTS_GLOBAL] as { version: number };
-    expect(published.version).toBe(1);
+    expect(published.version).toBe(2);
     expect(Object.isFrozen(published)).toBe(true);
     expect(ready).toHaveBeenCalledTimes(1);
 
@@ -270,5 +344,9 @@ describe("installCollectorAchievementsBridge", () => {
     const b = bridge();
     await expect(b.getRecentUnlocks(5)).resolves.toEqual({ ok: false, reason: "bridge_error" });
     await expect(b.getClosestToComplete(5)).resolves.toEqual({ ok: false, reason: "bridge_error" });
+    detail().mockImplementation(() => {
+      throw new Error("sync throw");
+    });
+    await expect(b.openRomAchievements(3_000_000_001)).resolves.toEqual({ ok: false, reason: "bridge_error" });
   });
 });

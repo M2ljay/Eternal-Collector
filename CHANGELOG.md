@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.6
+
+- Achievements from the game: Core's in-game menu can now open a RomM game's achievements. The Collector opens the
+  game's page on **Your stuff**, scrolled down to the tabs (`window.__eternalCollectorAchievements.openRomAchievements`,
+  bridge version 2).
+- Saves (Your stuff): this computer is shown as **This PC** instead of its device name; other devices keep their names.
+  The emulator is shown by name (**PCSX2**, **RetroArch (mGBA)**) without RomM's save number, and the save's full local
+  path is no longer shown. Previous Versions keep their numbers and also show the emulator by name.
+
 ## 0.34.5
 
 - Internal: the copy of Core's starfield (`src/utils/coreStarfield.ts`) is refreshed to Core 3.4.18's, which adds

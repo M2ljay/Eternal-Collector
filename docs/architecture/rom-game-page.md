@@ -142,6 +142,13 @@ node was filled). Core 3.4.15 queue, item 10: a DOM `focus()` alone marks the el
 RB moved the crimson marker while the grey focus box stayed on the tab left behind. The bar is not
 `@decky/ui`'s `Tabs`: Core and Forge wrap that component to add to Steam's own page, and would add to this one too.
 
+The page opens on Activity unless something outside it asked for a tab (`src/utils/romTabRequest.ts`; today only the
+achievements bridge's [`openRomAchievements`](achievement-journal.md#achievements-bridge)). The request is keyed by the
+shortcut appId and taken once: by the page's first load (`loadData`, which then opens on that tab), or at once by a page
+already loaded for that appId. A tab chosen that way is also shown: the panel moves the focus to it and the page to
+screen two (`openScreenTwoTab`), because `holdScreens` keeps screen two in view only while it has the focus. A request
+nobody takes within 15 seconds is dropped.
+
 ### Focus on the tab row
 
 On Steam's tabbed page the focused tab is the open tab, and one Down from Play lands on it. The ROM page keeps the same

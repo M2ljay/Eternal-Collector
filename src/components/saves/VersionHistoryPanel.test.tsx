@@ -209,11 +209,10 @@ describe("VersionHistoryPanel", () => {
     fireEvent.click(getByText("Previous Versions"));
     await flushAsync();
 
-    expect(container.textContent).toContain("#42");
-    expect(container.textContent).toContain("mgba");
-    expect(container.textContent).toContain("2.0 KB");
+    expect(container.textContent).toContain("#42 · mGBA · 2.0 KB");
     expect(container.textContent).toContain("save-42.srm");
-    expect(container.textContent).toContain("deck (this device) ✓");
+    expect(container.textContent).toContain("This PC ✓");
+    expect(container.textContent).not.toContain("deck");
     expect(getByText("Restore")).toBeInTheDocument();
   });
 

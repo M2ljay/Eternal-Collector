@@ -104,8 +104,10 @@ vi.mock("../utils/scrollHelpers", () => ({
   holdScreens: vi.fn(),
   returnToPlayBar: vi.fn(),
   scrollToScreenOne: vi.fn(),
+  openScreenTwoTab: vi.fn(),
 }));
-import { holdScreens, returnToPlayBar } from "../utils/scrollHelpers";
+import { holdScreens, openScreenTwoTab, returnToPlayBar } from "../utils/scrollHelpers";
+import { _resetRomTabRequestsForTests, requestRomTab, takeRomTabRequest } from "../utils/romTabRequest";
 
 // ----- cachedGameDetailStore — re-exported through backend.ts but its
 // canonical home is utils. Mock the store so the re-export and direct
@@ -896,6 +898,74 @@ describe("RomMGameInfoPanel", () => {
         await Promise.resolve();
       });
       expect(queryByTestId("saves-tab")).not.toBeNull();
+    });
+
+    describe("outside tab requests (openRomAchievements)", () => {
+      const romDetail = (): CachedGameDetail => ({
+        found: true,
+        rom_id: 100,
+        save_sync_enabled: true,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      const corePage = (appId: number) => (
+        <div className="romm-game-view">
+          <div className="romm-core-playbar" />
+          <RomMGameInfoPanel appId={appId} />
+        </div>
+      );
+
+      beforeEach(() => {
+        _resetRomTabRequestsForTests();
+        vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue(romDetail());
+        vi.mocked(backend.isSaveTrackingConfigured).mockResolvedValue({ configured: true, active_slot: null });
+      });
+
+      it("the first load takes a request made before the page opened, and shows that tab", async () => {
+        const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+        vi.mocked(holdScreens).mockReturnValue(vi.fn());
+        try {
+          requestRomTab(testAppId, "achievements");
+          const { container, queryByTestId } = render(corePage(testAppId));
+          await flushAsync();
+          expect(queryByTestId("saves-tab")).not.toBeNull();
+          expect(vi.mocked(openScreenTwoTab)).toHaveBeenCalledWith(container.querySelector(".romm-core-page"), "stuff");
+          expect(takeRomTabRequest(testAppId)).toBeNull();
+        } finally {
+          ua.mockRestore();
+        }
+      });
+
+      it("a page already loaded for the appId switches tab at once", async () => {
+        const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+        await flushAsync();
+        expect(queryByTestId("saves-tab")).toBeNull();
+        await act(async () => {
+          requestRomTab(testAppId, "achievements");
+          await Promise.resolve();
+        });
+        expect(queryByTestId("saves-tab")).not.toBeNull();
+        expect(takeRomTabRequest(testAppId)).toBeNull();
+      });
+
+      it("a request for another appId leaves the page alone and stays pending", async () => {
+        const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+        await flushAsync();
+        await act(async () => {
+          requestRomTab(testAppId + 1000, "achievements");
+          await Promise.resolve();
+        });
+        expect(queryByTestId("saves-tab")).toBeNull();
+        expect(vi.mocked(openScreenTwoTab)).not.toHaveBeenCalled();
+        expect(takeRomTabRequest(testAppId + 1000)?.tab).toBe("stuff");
+      });
+
+      it("a page opened without a request starts on Activity and reveals nothing", async () => {
+        const { queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);
+        await flushAsync();
+        expect(queryByTestId("saves-tab")).toBeNull();
+        expect(vi.mocked(openScreenTwoTab)).not.toHaveBeenCalled();
+      });
     });
 
     it("Core page: holds the page scroller on a screen for its game view, once, and opens each tab at its top", async () => {
