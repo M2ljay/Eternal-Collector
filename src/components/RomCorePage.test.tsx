@@ -6,6 +6,7 @@ import { RomMediaTab } from "./RomMediaTab";
 import { consoleFamily, core } from "../theme/coreTokens";
 import {
   corePageCss,
+  BIOS_WARNING,
   CORE_PAGE_CLASS,
   CORE_STARS_CLASS,
   GAME_VIEW,
@@ -137,6 +138,27 @@ describe("corePageCss", () => {
       ".romm-core-playbar { height: calc(var(--romm-gv-playbar, 80px) + var(--romm-gv-footer, 40px))",
     );
     expect(css).toMatch(/\.romm-core-playbar \{[^}]*background: transparent !important/);
+  });
+
+  it("draws the missing-BIOS warning as a quiet gunmetal chip that gives way before the stats (Core 3.4.20)", () => {
+    expect(BIOS_WARNING).toMatchObject({ fill: "#23282E", text: "#9AA3AE", accent: "#E0314A" });
+    const css = corePageCss();
+    const rest = /\.romm-core-playbar \.romm-bios-warning \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rest).toContain("flex: 0 1000 auto !important");
+    expect(rest).toContain("background: #23282E !important");
+    expect(rest).toContain("color: #9AA3AE !important");
+    expect(rest).toContain("height: 36px !important");
+    expect(rest).not.toMatch(/E0314A|box-shadow: 0/);
+    expect(css).toMatch(/\.romm-bios-warning-dot \{[^}]*width: 6px; height: 6px;[^}]*background: #E0314A;/);
+    // Focus: Core's #4B545D plate and the 28 x 3 crimson line inside, no ring.
+    const focus = /\.romm-bios-warning:is\(\.gpfocus, :focus-visible\) \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(focus).toContain("background-color: #4B545D !important");
+    expect(focus).toContain("background-size: 100% 100%, 100% 100%, 25px 3px !important");
+    expect(focus).toContain("#E0314A");
+    expect(focus).toContain("box-shadow: none !important");
+    expect(focus).toContain("outline: none !important");
+    // The stats keep their own shrink factor, far below the warning's.
+    expect(css).toMatch(/\.romm-core-playbar \.romm-stats \{ flex: 0 1 auto;/);
   });
 
   it("draws Core's play bar: compact Play, plain icons at the far end, no chip", () => {

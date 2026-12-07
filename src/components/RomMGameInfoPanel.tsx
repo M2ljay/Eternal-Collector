@@ -269,16 +269,18 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     const tab = romTabFor(tabId);
     if (tab)
       setState((prev) =>
-        prev.activeTab === tab && !prev.propertiesOpen ? prev : { ...prev, activeTab: tab, propertiesOpen: false },
+        prev.activeTab === tab && !prev.propertiesOpen
+          ? prev
+          : { ...prev, activeTab: tab, propertiesOpen: false, biosFocusRequest: 0 },
       );
   };
   const openProperties = () => {
     setLeftProperties(false);
-    setState((prev) => ({ ...prev, activeTab: "gameinfo", propertiesOpen: true }));
+    setState((prev) => ({ ...prev, activeTab: "gameinfo", propertiesOpen: true, biosFocusRequest: 0 }));
   };
   const closeProperties = () => {
     setLeftProperties(true);
-    setState((prev) => ({ ...prev, propertiesOpen: false }));
+    setState((prev) => ({ ...prev, propertiesOpen: false, biosFocusRequest: 0 }));
   };
   const propertiesOpen = activeTab === "gameinfo" && !!state.propertiesOpen;
   // Enhancements (Community) opens Forge's Mods tab when Forge is on the page, else The Collector's own Mods panel.

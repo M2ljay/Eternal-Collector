@@ -85,7 +85,9 @@ the bottom, above Steam's button hints, a see-through play bar holds:
   downloads, the button shows the progress instead; then the disc, executable and version pickers when the game has
   them, drawn like the icons at the right;
 - the facts as Steam shows them, a small label over each value: last played, play time and achievements (when RomM knows
-  the game); a warning joins them only when something needs you (RomM offline, a legacy save slot, missing BIOS);
+  the game). On the Steam Deck a warning joins them only when something needs you (RomM offline, a legacy save slot,
+  missing BIOS). On Windows the only warning is a quiet **BIOS missing** after the facts, shown only when the
+  console's emulator needs a BIOS file that is not on this PC; pressing it opens Properties at the BIOS section;
 - plain icons at the far right, as on a Steam game page: with Core, Core's **Favorite** star first (adds the game to
   Steam's Favorites), Mods (only without Forge's Mods tab), **controller layout** (Steam's controller configurator for
   the game) and **Properties** (the cog, which also holds the emulator picker and Uninstall). The **≡** (Start) button

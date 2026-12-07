@@ -40,7 +40,8 @@ answers with its own message instead — "Server unreachable", "Sign-in rejected
 **Symptom**: A game for a system that requires BIOS files (PlayStation, Saturn, Dreamcast, etc.) fails to launch or
 shows a black screen.
 
-**Fix**: Check the game's detail page — if the BIOS indicator is orange, you're missing required BIOS files. Go to the
+**Fix**: Check the game's detail page — if the BIOS indicator is orange (on Windows, if the play bar shows **BIOS
+missing**), you're missing required BIOS files. Go to the
 **System** page in the QAM and tap **Download All** for the relevant platform. See [BIOS Management](bios-management.md)
 for details.
 

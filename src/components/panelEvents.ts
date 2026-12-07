@@ -395,7 +395,13 @@ export function wirePanelEvents(ctx: PanelEventContext): () => void {
   const onTabSwitch = (e: Event) => {
     const pane: unknown = (e as CustomEvent).detail?.tab;
     const tab = romTabFor(pane);
-    if (tab) ctx.setState((prev) => ({ ...prev, activeTab: tab, propertiesOpen: opensProperties(pane) }));
+    if (tab)
+      ctx.setState((prev) => ({
+        ...prev,
+        activeTab: tab,
+        propertiesOpen: opensProperties(pane),
+        biosFocusRequest: pane === "bios" ? (prev.biosFocusRequest ?? 0) + 1 : 0,
+      }));
   };
   globalThis.addEventListener("romm_tab_switch", onTabSwitch);
 

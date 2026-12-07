@@ -24,6 +24,7 @@ import { WarningCard } from "./WarningCard";
 import { SgdbGamePickerModalContent } from "./SgdbGamePickerModal";
 import { ensureCorePageStyles } from "../utils/corePageStyles";
 import { CoreFavoriteStar } from "./CoreGameViewParts";
+import { BiosWarning } from "./BiosWarning";
 import { applyArtwork, cancelArtworkApply } from "../utils/artwork";
 import { applyCaseArt } from "../utils/caseArt";
 import { CaseArtPickerModalContent } from "./CaseArtPickerModal";
@@ -60,7 +61,7 @@ import { updatePlaytimeDisplay } from "../patches/metadataPatches";
 import { buildEmulatorMenu } from "../utils/emulatorMenu";
 import { formatBytes, formatLastPlayed, formatPlaytime } from "../utils/formatters";
 import { biosColorForLevel } from "../utils/biosColor";
-import { timeoutMs } from "../utils/playSection";
+import { biosWarningShown, timeoutMs } from "../utils/playSection";
 import {
   getGameDetail,
   noteSaveSyncDisplay,
@@ -831,8 +832,8 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   // Properties is Game Info's Properties view on screen two (the ROM file, the
   // emulator and BIOS, the save slots). The focus moves there: screen two is
   // held only while it has the focus.
-  const openProperties = (anchor: HTMLElement | undefined) => {
-    globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "properties" } }));
+  const openProperties = (anchor: HTMLElement | undefined, pane: "properties" | "bios" = "properties") => {
+    globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: pane } }));
     if (anchor) openScreenTwoTab(anchor, "gameinfo");
   };
 
@@ -933,7 +934,8 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
   // played, Play time and Achievements, each with its icon, a small uppercase
   // label over its value (`stat`), styled by `corePageStyles.ts`. Everything
   // else the Deck row shows lives elsewhere there: offline on the Play button,
-  // the BIOS and save slots in Properties.
+  // the BIOS and save slots in Properties, except a quiet warning when a
+  // required BIOS is missing (`BiosWarning`, after the stats).
   const infoItems: ReactElement[] = [];
   const statParts: ReactElement[] = [];
   const native = nativeLook();
@@ -1002,9 +1004,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
       );
   }
 
-  // BIOS warning (only when files are actually missing — "ok" and "unmanaged"
-  // are non-actionable here and live in the BIOS pane (Game Info), not on the play section)
-  if (detail.biosNeeded && detail.biosStatus && detail.biosStatus !== "ok" && detail.biosStatus !== "unmanaged") {
+  if (biosWarningShown(detail)) {
     const biosColor = biosColorForLevel(detail.biosStatus);
     const openBios = () => {
       globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab: "bios" } }));
@@ -1058,6 +1058,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
         <ExeSelector appId={appId} />
         <VersionPicker appId={appId} />
         {statLine}
+        {biosWarningShown(detail) ? <BiosWarning onOpen={(anchor) => openProperties(anchor, "bios")} /> : null}
         <Focusable
           className={joinCls(basicAppDetailsSectionStylerClasses?.AppButtons, "romm-core-icons")}
           flow-children="row"

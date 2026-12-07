@@ -10,7 +10,7 @@
  * styleInjector.
  */
 
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode, Ref } from "react";
 import { DialogButton } from "@decky/ui";
 import { scrollFocusedToCenter } from "../utils/scrollHelpers";
 
@@ -27,8 +27,27 @@ export function infoRow(key: string, label: string, value: string): ReactElement
 /** A section with an optional title and children. */
 export function section(key: string, title: string | null, ...children: (ReactElement | null)[]): ReactElement {
   return (
+    <PanelSection key={key} title={title}>
+      {children.filter(Boolean)}
+    </PanelSection>
+  );
+}
+
+interface PanelSectionProps {
+  title: string | null;
+  children?: ReactNode;
+  /** The section's element, for a caller that gives it the gamepad focus. */
+  ref?: Ref<HTMLDivElement>;
+  /** Steam's navigation-node props (`useNavNode().props`), for the same. */
+  navProps?: Record<string, unknown>;
+}
+
+/** The section itself; `section` is the keyed shorthand. */
+export function PanelSection({ title, children, ref, navProps }: PanelSectionProps): ReactElement {
+  return (
     <DialogButton
-      key={key}
+      ref={ref}
+      {...navProps}
       className="romm-panel-section"
       style={{
         background: "transparent",
@@ -43,7 +62,7 @@ export function section(key: string, title: string | null, ...children: (ReactEl
       onFocus={scrollFocusedToCenter}
     >
       {title ? <div className="romm-panel-section-title">{title}</div> : null}
-      {children.filter(Boolean)}
+      {children}
     </DialogButton>
   );
 }

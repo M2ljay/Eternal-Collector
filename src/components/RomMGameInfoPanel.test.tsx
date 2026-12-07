@@ -4050,6 +4050,41 @@ describe("RomMGameInfoPanel", () => {
       expect(container.querySelector(".romm-properties")).toBeNull();
     });
 
+    it("opens at the BIOS section for the play bar's BIOS warning, at its way back otherwise", async () => {
+      installedDetail();
+      const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
+      await flushAsync();
+      const biosSection = () =>
+        Array.from(container.querySelectorAll<HTMLElement>(".romm-properties .romm-panel-section")).find((el) =>
+          el.textContent.includes("BIOS"),
+        );
+      const back = () =>
+        Array.from(container.querySelectorAll<HTMLElement>(".romm-properties button")).find(
+          (b) => b.textContent === "Back to Game Info",
+        );
+      const ask = async (tab: string) => {
+        await act(async () => {
+          globalThis.dispatchEvent(new CustomEvent("romm_tab_switch", { detail: { tab } }));
+        });
+        await flushAsync();
+      };
+
+      await ask("bios");
+      expect(biosSection()?.getAttribute("data-nav-focus")).toBe("true");
+      expect(back()?.getAttribute("data-nav-focus")).toBeNull();
+
+      // Asked again while Properties is still open: the BIOS section takes the focus again.
+      biosSection()?.removeAttribute("data-nav-focus");
+      await ask("bios");
+      expect(biosSection()?.getAttribute("data-nav-focus")).toBe("true");
+
+      // Opened any other way, Properties gives its way back the focus as before.
+      await pressTab("Your stuff");
+      await ask("properties");
+      expect(back()?.getAttribute("data-nav-focus")).toBe("true");
+      expect(biosSection()?.getAttribute("data-nav-focus")).toBeNull();
+    });
+
     it("shows Your stuff's saves as one console-style row that opens the details", async () => {
       installedDetail();
       const { container, queryByTestId } = render(<RomMGameInfoPanel appId={testAppId} />);

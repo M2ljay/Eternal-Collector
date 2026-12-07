@@ -68,6 +68,13 @@ export const HERO_TINT = {
 
 export const GAME_VIEW = { playbar: 80, footer: 40, logo: 120, brightness: 0.6 } as const;
 
+/**
+ * The play bar's missing-BIOS warning (`BiosWarning`), in Core 3.4.19's game page colours: a gunmetal chip with steel
+ * text and a small crimson dot. It sits after the stats and gives way first when the bar is short of room
+ * (`flex-shrink` far above the stats'), so Play and the stats never move for it.
+ */
+export const BIOS_WARNING = { fill: "#23282E", text: "#9AA3AE", accent: "#E0314A", heightPx: 36, dotPx: 6 } as const;
+
 /** The stylesheet text; class-map rules are left out when a map is missing. */
 export function corePageCss(): string {
   const view = `.${GAME_VIEW_CLASS}`;
@@ -153,6 +160,10 @@ ${view} .romm-core-playbar .romm-stat { display: flex; flex-direction: column; j
 ${view} .romm-core-playbar .romm-stat-label { font-size: ${px(ps.statLabelPx)}; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${ps.statLabelColor}; }
 ${view} .romm-core-playbar .romm-stat-value { font-size: ${px(ps.statValuePx)}; font-weight: ${ps.statValueWeight}; line-height: 20px; color: ${ps.statValueColor}; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; }
 ${view} .romm-core-playbar .romm-stat-icon { display: inline-flex; flex: 0 0 auto; color: ${ps.statValueColor}; }
+${view} .romm-core-playbar .romm-bios-warning { flex: 0 1000 auto !important; min-width: 0 !important; width: auto !important; height: ${px(BIOS_WARNING.heightPx)} !important; margin: 0 !important; padding: 0 14px !important; display: inline-flex !important; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; background: ${BIOS_WARNING.fill} !important; background-image: none !important; color: ${BIOS_WARNING.text} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; outline: none !important; font-size: 16px !important; font-weight: 500 !important; line-height: 20px; }
+${view} .romm-core-playbar .romm-bios-warning-dot { flex: 0 0 auto; width: ${px(BIOS_WARNING.dotPx)}; height: ${px(BIOS_WARNING.dotPx)}; border-radius: 50%; background: ${BIOS_WARNING.accent}; }
+${view} .romm-core-playbar .romm-bios-warning-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+${view} .romm-core-playbar .romm-bios-warning:is(.gpfocus, :focus-visible) { ${short}; }
 ${view} .romm-core-playbar .romm-core-icons { display: flex !important; align-items: center; gap: ${px(Math.max(0, ps.iconGapPx - 10))}; flex: 0 0 auto; ${pb.iconsAtEnd ? "margin-left: auto !important;" : ""} }
 ${view} .romm-core-playbar .romm-core-icons > * { margin-left: 10px; }
 ${view} .romm-core-playbar .romm-core-icons > :empty { display: none; }

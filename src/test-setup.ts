@@ -198,7 +198,13 @@ vi.mock("@decky/ui", () => {
           title: rest.title,
           "data-preferred-focus": preferredFocus ? "true" : undefined,
           ...dataAttrs(rest),
-          ref: navNode(navRef, domListener("decky-gamepad-focus", onGamepadFocus)),
+          // `ref` reaches the button, as Steam's DialogButton forwards it (React 19 hands it over as a prop).
+          ref: navNode(navRef, (el) => {
+            domListener("decky-gamepad-focus", onGamepadFocus)(el);
+            const outer = rest.ref as ((el: Element | null) => void) | { current: unknown } | undefined;
+            if (typeof outer === "function") outer(el);
+            else if (outer) outer.current = el;
+          }),
         },
         children as never,
       ),

@@ -119,6 +119,17 @@ Core rule for Steam's play bar reaches both pages. Left to right:
   and the BIOS are in [Properties](#properties) with the save slots, an offline server shows on Play ("Play
   (offline)"), and Space required is not shown. The Steam Deck row keeps its Space required, offline, legacy-slot and
   missing-BIOS cells.
+- The missing-BIOS warning (`BiosWarning`, `.romm-bios-warning`; Core 3.4.20 queue, X3), after the stats and outside
+  them, only when `biosWarningShown` (`utils/playSection.ts`) holds: the core needs a BIOS (`biosNeeded`) and the
+  backend's level is `missing` or `partial` (a required file is not on disk). It is hidden for `ok`, `unmanaged` and an
+  unknown level, and it reads the game-detail store's BIOS fields only: no request of its own. It reads **BIOS
+  missing** (title "This console needs its BIOS") and names no file. A quiet chip in Core 3.4.19's game page colours
+  (`BIOS_WARNING` in `utils/corePageStyles.ts`): gunmetal `#23282E`, steel text `#9AA3AE`, a 6px crimson `#E0314A` dot
+  as its only accent, 36px tall, 9px corners; focused, the `short` form ([Focus](#focus): the `#4B545D` plate and the
+  28 x 3 crimson line inside, no ring). It never moves Play or the stats: it comes after them, and its `flex-shrink`
+  (1000) is far above the stats' (1), so a bar short of room shortens the warning (its text ellipsised) before the
+  stats. Pressing it sends `romm_tab_switch` `bios` and moves to screen two (`openScreenTwoTab`), and Properties opens
+  with the BIOS section focused (below). The Steam Deck row keeps its BIOS cell, shown by the same predicate.
 - The icon group (`.romm-core-icons`), at the far end when `iconsAtEnd`, exactly Steam's three: Core's Favorite star
   (`.core-favorite-btn`, when Core is loaded, in the same `MenuButtonContainer` holder as the buttons after it),
   controller layout (`SteamClient.Apps.ShowControllerConfigurator`) and Properties (the cog), both
@@ -225,7 +236,10 @@ It opens from Game Info's **Properties** button, Your stuff's cloud saves row, t
 play bar's BIOS warning (`romm_tab_switch` `properties` / `bios`). **Back to Game Info**, or opening any tab (a press on
 Game Info's own tab included), returns to the main view. The button that opens a view is gone once it shows, so the
 first button of the new view takes Steam's gamepad focus on mount (`FocusOnMountButton`: Back to Game Info, and
-Properties on the way back). The save slots load when the saves are first shown, in Your stuff or in Properties
+Properties on the way back). A `bios` request opens Properties at its BIOS section instead: each one counts up
+`biosFocusRequest` in the panel state, and the BIOS section (`BiosTab`, through `PanelSection`) takes the focus for
+each new count, once (Back to Game Info then leaves it alone). Any other way of opening Properties, and leaving it,
+resets the count to 0. The save slots load when the saves are first shown, in Your stuff or in Properties
 (`useSaveSlotsLoad`).
 
 The RetroAchievements list loads when Activity first shows (Activity draws its digest): one `get_achievements` +

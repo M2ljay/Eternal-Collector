@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.34.7
+
+- ROM page (Windows, with Core 3.4.20): a quiet **BIOS missing** warning is back on the play bar, after Last played,
+  Play time and Achievements. It shows only when the console's emulator needs a BIOS file that is not on this PC (from
+  the BIOS status The Collector already has; nothing new is asked of RomM), names no file, and is hidden when the BIOS
+  is complete or its state is unknown. Pressing it opens Properties with the BIOS section selected. It is drawn in
+  Core's game page colours (a dark chip, grey text, a small crimson dot; selected, Core's grey plate and short crimson
+  line) and never moves Play or the stats.
+- Properties opened from a BIOS warning (the play bar's, or the Steam Deck's BIOS cell) now selects the BIOS section
+  instead of **Back to Game Info**.
+
 ## 0.34.6
 
 - Achievements from the game: Core's in-game menu can now open a RomM game's achievements. The Collector opens the

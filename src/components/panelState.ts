@@ -65,6 +65,9 @@ export interface PanelState {
   activeTab: string;
   /** Whether Game Info shows its Properties view (the technical details) instead of its main view. */
   propertiesOpen?: boolean;
+  /** Counts requests to open Properties at its BIOS section (`romm_tab_switch` with `bios`); 0 or absent when
+   *  Properties was opened any other way, so its way back takes the focus instead. */
+  biosFocusRequest?: number;
   /** The last outside request (`utils/romTabRequest.ts`) that chose `activeTab`; the panel brings that tab into view. */
   revealTab?: RomTabReveal | null;
   raId: number | null;

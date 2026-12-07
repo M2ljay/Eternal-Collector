@@ -50,6 +50,10 @@ entirely on the server — see
 [Platforms Without Plugin Coverage](#platforms-without-plugin-coverage-not-managed-by-the-plugin) — and that is where an
 unreachable server leaves the requirement unknown.
 
+On Windows, a game whose console still needs a required BIOS file shows a small **BIOS missing** on its play bar,
+after the play time and achievements. It names no file and is not shown when the BIOS is complete or its state is not
+known; press it to open the game's Properties at the BIOS section.
+
 Tap the BIOS status indicator to see a detailed list of individual files and which ones are present or missing. Each
 file lists the cores that use it (e.g. _Beetle PSX HW (required)_, _SwanStation (optional)_); the **active core**'s line
 is highlighted in crimson so you can spot at a glance which core's requirements the file applies to.

@@ -21,6 +21,14 @@ export interface BiosInfoFields {
   biosLabel: string;
 }
 
+/** Whether the play bar's quiet "BIOS missing" warning shows: the console's core
+ *  needs a BIOS and the backend's level says a required file is not on disk
+ *  (`missing`, or `partial`: some required files present, not all). Nothing
+ *  shows for `ok`, `unmanaged` (no readiness claim) or an unknown level. */
+export function biosWarningShown(fields: BiosInfoFields): boolean {
+  return fields.biosNeeded && (fields.biosStatus === "missing" || fields.biosStatus === "partial");
+}
+
 /** Core-selection fields for the play-section row, derived from the dedicated
  *  `get_platform_core_info` path (#923), decoupled from BIOS status. */
 export interface CoreInfoFields {

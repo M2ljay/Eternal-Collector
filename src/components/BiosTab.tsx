@@ -15,10 +15,11 @@
  * styleInjector.
  */
 
-import { FC, type ReactElement } from "react";
+import { FC, useEffect, useRef, type ReactElement } from "react";
 import type { BiosStatus, CoreInfo } from "../types";
 import { biosColorForLevel } from "../utils/biosColor";
-import { infoRow, section } from "./panelSection";
+import { PanelSection, infoRow } from "./panelSection";
+import { takeGamepadFocus, useNavNode } from "../utils/gamepadFocus";
 import { core } from "../theme/coreTokens";
 
 interface BiosTabProps {
@@ -32,6 +33,9 @@ interface BiosTabProps {
    *  path (#923) — never derived from `biosStatus`. */
   coreInfo: CoreInfo | null;
   isActive: boolean;
+  /** A count that, each time it changes to a non-zero value, gives this section the gamepad focus (Properties opened
+   *  at its BIOS section); 0 or absent leaves the focus alone. */
+  focusRequest?: number;
 }
 
 /** Render the per-core lines under a BIOS file — one row per core that uses it. */
@@ -183,8 +187,19 @@ function buildBiosFileList(bios: BiosStatus, coreInfo: CoreInfo | null): ReactEl
   return fileElements;
 }
 
-export const BiosTab: FC<BiosTabProps> = ({ biosStatus, biosLevel, coreInfo, isActive }) => {
-  if (!isActive || !biosStatus) return null;
+export const BiosTab: FC<BiosTabProps> = ({ biosStatus, biosLevel, coreInfo, isActive, focusRequest = 0 }) => {
+  const sectionRef = useRef<HTMLDivElement | null>(null);
+  const nav = useNavNode();
+  const shown = isActive && !!biosStatus;
+  // Each request is served once, so the section showing again later (a core switch) never pulls the focus back.
+  const served = useRef(0);
+  useEffect(() => {
+    if (focusRequest <= 0) served.current = 0;
+    if (focusRequest <= 0 || focusRequest === served.current || !shown) return;
+    served.current = focusRequest;
+    takeGamepadFocus(sectionRef.current, nav.node.current);
+  }, [focusRequest, shown, nav]);
+  if (!shown) return null;
 
   const biosColumn = buildBiosHeader(biosStatus, biosLevel);
 
@@ -206,14 +221,14 @@ export const BiosTab: FC<BiosTabProps> = ({ biosStatus, biosLevel, coreInfo, isA
     infoRow("core", "Active Core", coreInfo?.active_core_label ? coreInfo.active_core_label : "Default"),
   ];
 
-  return section(
-    "bios-core",
-    null,
-    <div key="bios-core-columns" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <div key="core-col">{coreColumn}</div>
-      <div key="bios-col" style={{ minWidth: 0 }}>
-        {biosColumn}
+  return (
+    <PanelSection key="bios-core" title={null} ref={sectionRef} navProps={nav.props}>
+      <div key="bios-core-columns" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+        <div key="core-col">{coreColumn}</div>
+        <div key="bios-col" style={{ minWidth: 0 }}>
+          {biosColumn}
+        </div>
       </div>
-    </div>,
+    </PanelSection>
   );
 };

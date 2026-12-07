@@ -26,11 +26,16 @@
 // the cog and a Properties button), the console-style cloud saves row, Steam's four-card Community grid and the
 // achievement row beside the latest unlock; the Save sync card and the save sync cloud icon went. About 5 KB,
 // from 883.58 KB to 888.55 KB. The margin is kept small so the next growth is a decision again.
+//
+// 890 KB -> 895 KB (0.34.7): the quiet missing-BIOS warning on the play bar (Core 3.4.20 queue, item X3): its chip
+// and focus rules, the component, and Properties opening at its BIOS section. About 3 KB, from 889.44 KB to
+// 892.46 KB (the bundle is not minified, so the comments count). The margin is kept small so the next growth is a
+// decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "890 KB",
+    limit: "895 KB",
   },
 ];

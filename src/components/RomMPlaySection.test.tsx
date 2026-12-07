@@ -82,7 +82,8 @@ vi.mock("../utils/formatters", () => ({
   // recognizable in assertions; null (unknown size) yields "" per the real impl.
   formatBytes: vi.fn((b: number | null) => (b == null ? "" : `${b}bytes`)),
 }));
-vi.mock("../utils/playSection", () => ({
+vi.mock("../utils/playSection", async (importActual) => ({
+  biosWarningShown: (await importActual<typeof import("../utils/playSection")>()).biosWarningShown,
   applySaveSyncDisplay: vi.fn(() => ({ status: null, label: "" })),
   // Must stay in sync with the beforeEach re-stub (resetAllMocks wipes this impl) —
   // a fixed return folds a BIOS need into every mount that resolves a rom.
@@ -176,10 +177,12 @@ vi.mock("@decky/ui", async () => {
       onClick,
       disabled,
       title,
+      className,
     }: AnyProps & {
       onClick?: (e: unknown) => void;
       disabled?: boolean;
       title?: string;
+      className?: string;
     }) =>
       ce(
         "button",
@@ -187,6 +190,7 @@ vi.mock("@decky/ui", async () => {
           onClick: (e: unknown) => onClick?.(e),
           disabled,
           title,
+          className,
           "data-testid": "dialog-button",
         },
         children as never,
@@ -598,8 +602,91 @@ describe("RomMPlaySection", () => {
         ["achievements", "Achievements", "12 / 40", 1],
       ]);
       // Offline, BIOS, space required and the legacy slot are not play bar stats under Core.
+      const statsText = container.querySelector(".romm-stats")?.textContent ?? "";
+      expect(statsText).not.toMatch(/RomM|BIOS|Space required|Legacy save slot|Emulator/);
+      // A missing BIOS is the quiet warning after the stats, never a stat, and it names no file.
       const bar = container.querySelector(".romm-core-playbar")?.textContent ?? "";
-      expect(bar).not.toMatch(/RomM|BIOS|Space required|Legacy save slot|Emulator/);
+      expect(bar).not.toMatch(/RomM|Space required|Legacy save slot|Emulator|0\/3/);
+    });
+
+    describe("missing-BIOS warning (Core 3.4.20)", () => {
+      const mountWithBios = async (level: "ok" | "partial" | "missing" | "unmanaged" | null, needed = true) => {
+        stubAppStore({ [testAppId]: { rt_last_time_played: 1234567890, minutes_playtime_forever: 90 } });
+        vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+          found: true,
+          rom_id: 42,
+          platform_slug: "psx",
+          installed: true,
+          ra_id: 7,
+          achievement_summary: { earned: 1, total: 2, earned_hardcore: 0 },
+          bios_status: { platform_slug: "psx", server_count: 3, local_count: 0, all_downloaded: false },
+          bios_level: level,
+          bios_label: "0/1",
+        });
+        vi.mocked(playSectionUtils.extractBiosInfo).mockReturnValue({
+          biosNeeded: needed,
+          biosStatus: level,
+          biosLabel: "scph5501.bin 0/1",
+        });
+        const view = render(<RomMPlaySection appId={testAppId} />);
+        await flushAsync();
+        return view;
+      };
+
+      it.each(["missing", "partial"] as const)(
+        "shows 'BIOS missing' after the stats and before the icons when the level is %s",
+        async (level) => {
+          const { container } = await mountWithBios(level);
+          const warning = container.querySelector<HTMLElement>(".romm-bios-warning");
+          expect(warning?.textContent).toBe("BIOS missing");
+          expect(warning?.getAttribute("title")).toBe("This console needs its BIOS");
+          expect(warning?.textContent).not.toContain("scph");
+          // Play, the stats and the icons keep their order; the warning sits between the stats and the icons.
+          const row = warning?.parentElement;
+          const order = Array.from(row?.children ?? []).map((el) =>
+            el.classList.contains("romm-stats")
+              ? "stats"
+              : el.classList.contains("romm-bios-warning")
+                ? "warning"
+                : el.classList.contains("romm-core-icons")
+                  ? "icons"
+                  : null,
+          );
+          expect(order.filter(Boolean)).toEqual(["stats", "warning", "icons"]);
+          expect(container.querySelectorAll(".romm-stats .romm-stat")).toHaveLength(3);
+          expect(container.querySelector(".romm-stats")?.contains(warning ?? null)).toBe(false);
+        },
+      );
+
+      it.each([
+        ["ok", true],
+        ["unmanaged", true],
+        [null, true],
+        [null, false],
+      ] as const)("is hidden when the level is %s (BIOS needed: %s)", async (level, needed) => {
+        const { container } = await mountWithBios(level, needed);
+        expect(container.querySelector(".romm-bios-warning")).toBeNull();
+        expect(container.querySelector(".romm-core-playbar")?.textContent).not.toContain("BIOS");
+      });
+
+      it("opens Properties at the BIOS section on screen two when pressed", async () => {
+        const { container } = await mountWithBios("missing");
+        const switches: unknown[] = [];
+        const onSwitch = (e: Event) => switches.push((e as CustomEvent).detail);
+        globalThis.addEventListener("romm_tab_switch", onSwitch);
+        try {
+          act(() => {
+            container.querySelector<HTMLElement>(".romm-bios-warning")?.click();
+          });
+        } finally {
+          globalThis.removeEventListener("romm_tab_switch", onSwitch);
+        }
+        expect(switches).toEqual([{ tab: "bios" }]);
+        expect(vi.mocked(scrollHelpers.openScreenTwoTab)).toHaveBeenCalledWith(
+          container.querySelector(".romm-bios-warning"),
+          "gameinfo",
+        );
+      });
     });
 
     it("shows exactly Favorite, Controller and Properties in the icon group: no Mods, no cloud", async () => {

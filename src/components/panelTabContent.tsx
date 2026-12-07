@@ -69,24 +69,33 @@ export function gameInfoPane(
  * Game Info's Properties view: the technical details a Steam game keeps in its
  * Properties — the ROM file, the emulator and its BIOS, the save-sync slots and
  * files (with versions and conflicts), and the updates and DLC — under a way
- * back to Game Info.
+ * back to Game Info. The way back takes the focus, except when Properties was
+ * asked for at its BIOS section (the play bar's BIOS warning): then the BIOS
+ * section does.
  */
 export function propertiesPane(ctx: TabContentContext, onClose: () => void): ReactElement {
   const { binding, state } = ctx;
   const emulator = state.biosStatus ? null : (state.coreInfo?.active_core_label ?? null);
+  const biosFocus = state.biosStatus ? (state.biosFocusRequest ?? 0) : 0;
   return (
     <div key="tab-properties" className="romm-properties" data-romm="true">
       <div className="romm-core-section">
         <div className="romm-core-heading">Properties</div>
         <Focusable className="romm-gi-buttons" flow-children="row">
-          <FocusOnMountButton takeFocus={true} onClick={onClose}>
+          <FocusOnMountButton takeFocus={biosFocus === 0} onClick={onClose}>
             Back to Game Info
           </FocusOnMountButton>
         </Focusable>
       </div>
       {romFileSection(state.installed, state.installedRom)}
       {emulator ? section("emulator", "Emulator", infoRow("active-core", "Active Core", emulator)) : null}
-      <BiosTab biosStatus={state.biosStatus} biosLevel={state.biosLevel} coreInfo={state.coreInfo} isActive={true} />
+      <BiosTab
+        biosStatus={state.biosStatus}
+        biosLevel={state.biosLevel}
+        coreInfo={state.coreInfo}
+        isActive={true}
+        focusRequest={biosFocus}
+      />
       {state.saveSyncEnabled ? (
         <div key="properties-saves" className="romm-core-section">
           <div className="romm-core-heading">Save sync with RomM</div>
