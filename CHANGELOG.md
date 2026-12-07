@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.8
+
+- ROM page (Windows, with Core 3.4.21): while a game downloads, the play button keeps Play's spot and size (126 x 42) in
+  Core's colours instead of turning into two blue halves with clipped text. It is dark grey with white text, a crimson
+  fill grows from the left with the progress, and the text always fits (**81%** while downloading, **Paused**, the
+  percentage while extracting). The download's menu (the chevron for Pause / Resume / Cancel, or the **X** for a
+  download that cannot pause) sits inside the button's right end behind a thin line. The same holds for every other
+  state of the button: Ready!, Uninstalling, Uninstalled, Launching, Syncing saves, Resolve Conflict and Resume (with
+  its game actions chevron). Selected, either part shows Core's grey plate and short crimson line, never a ring or glow;
+  Play and the facts beside it never move.
+- **Use Existing Files** on Install is shortened to **Use Files** so it fits Core's button.
+
 ## 0.34.7
 
 - ROM page (Windows, with Core 3.4.20): a quiet **BIOS missing** warning is back on the play bar, after Last played,

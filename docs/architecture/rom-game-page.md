@@ -104,13 +104,13 @@ Core rule for Steam's play bar reaches both pages. Left to right:
 
 - Play, compact: its box is Core's. Core 3.4.19 locks `.romm-native-play`, `.romm-btn-play`, `.romm-native-install` and
   `.romm-btn-download-idle` to 126 x 42 on both game pages, so no rule here sets their width, height, padding or
-  corners, and a container holding only one of them (Launching, Syncing saves, Download) has no size of its own on
-  Windows (the Deck keeps its 200 x 48 group). No ring or shadow; its icon and label (Install's too) are centred as one
-  group, 12px apart, not spread to the two ends. Play and Install are primary buttons ([Focus](#focus)): at rest the plain button's raised
-  gunmetal with steel text, no crimson; focused, Core's crimson with a short white line underneath, never a lift. Only
-  the button changes, never its container (`PlayButtonContainer` stays clear, as Core's rule has it). Or the Download /
-  progress / conflict states, then the disc, exe and version pickers when the game has them, drawn as Core's play bar
-  icon buttons (48px tall, transparent, steel, 9px corners, the short line on focus; `.romm-disc-btn` keeps its older
+  corners, and Install's container has no size of its own on Windows (the Deck keeps its 200 x 48 group). No ring or
+  shadow; its icon and label (Install's too) are centred as one group, 12px apart, not spread to the two ends. Play and
+  Install are primary buttons ([Focus](#focus)): at rest the plain button's raised gunmetal with steel text, no crimson;
+  focused, Core's crimson with a short white line underneath, never a lift. Only the button changes, never its container
+  (`PlayButtonContainer` stays clear, as Core's rule has it). Or one of the other states in the same slot ([The play
+  slot](#the-play-slot)), then the disc, exe and version pickers when the game has them, drawn as Core's play bar icon
+  buttons (48px tall, transparent, steel, 9px corners, the short line on focus; `.romm-disc-btn` keeps its older
   gunmetal box on the Deck look only). There is no "More" chevron beside Play any more: Steam's bar has none, and its
   one item (Uninstall) is in the Options menu (cog, and the Start button anywhere on the bar).
 - The stats (`.romm-stats`), each in Steam's stacked style (`.romm-stat-label` over `.romm-stat-value`), exactly Core
@@ -143,6 +143,35 @@ Core rule for Steam's play bar reaches both pages. Left to right:
 The stat separator and `iconsAtEnd` come from Core (`playBar` in `core.gameView`, below) when it publishes them, and
 from the same defaults otherwise (`DEFAULT_PLAY_BAR` in `utils/coreGameView.ts`), each checked. Play's measures in
 `playBar` (and in Core's fuller `playbar`) are not read: Core sizes Play itself. The Steam Deck keeps its older row (cells, label over value).
+
+#### The play slot
+
+Every state of the play button other than Play and Install draws on Windows in Core 3.4.19's Play slot (`PlaySlot`,
+`components/PlaySlot.tsx`; measures in `PLAY_SLOT`, `utils/playSlot.ts`; CSS `playSlotCss` in
+`utils/corePageStyles.ts`): downloading, paused, extracting, Ready!, uninstalling, Uninstalled, Launching, Syncing
+saves, Resolve Conflict and a running game's Resume. One box, 126 x 42 with 4px corners, so Play and the stats never
+move: gunmetal `#23282E`, white text, no glow, pulse or flash. Progress (a download, an extraction, a multi-file
+uninstall) is Core's crimson `#E0314A` filling from the left behind the text. A state with actions keeps its menu part
+inside the 126px: 36px at the right end behind a 1px black divider, a chevron (a resumable download, a running game), an
+X (a download that cannot pause) or a throbber that cannot be focused (extracting). Focus on either part is the `short`
+form's look ([Focus](#focus)): the `#4B545D` plate and the 28 x 3 crimson line 4px up, drawn by `::after` above the fill
+with a 1px gunmetal keyline so it reads over crimson; no ring or outline.
+
+The text always fits: each state offers its labels longest first and the first whose estimated width (`fitSlotLabel`,
+Motiva Sans 16px / 600 over-estimated per character) fits the room is drawn: 106px for the whole slot, 69px beside the
+menu part. A running download offers "800 / 993 MB" then "81%", so beside its menu part it reads as the percentage;
+paused reads "Paused", extracting "45%". Install keeps Core's own button (`.romm-native-install`); a longer idle label
+("Use Existing Files", "Starting…") drops the glyph and is shortened to Core's 18px label in 102px ("Use Files").
+
+Why its own parts and not `DialogButton`s: the earlier states were Decky `DialogButton`s with Steam's `PlayButton` class
+in a 200 x 48 `PlayButtonContainer`. They carried none of the four Play classes, so neither this page's primary rule nor
+Core's `.romm-game-view` Play rule styled them; what did reach them was Core's generic Play lock on Steam's panel
+(`ActionButtonAndStatusPanel > :first-child .DialogButton` and `PlayButtonContainer > * > .DialogButton`, rules
+"game-actions" and "game-play-parity"), which sized each half to 126 x 42 and cleared every descendant's background, so
+the download read as two blue 126px halves (Steam's button colour), the progress fill vanished and the centred text was
+clipped on both sides (Core 3.4.20 photo Y19). The slot's parts are Focusables with classes of their own
+(`.romm-play-slot`, `.romm-play-slot-main`, `.romm-play-slot-menu`), outside every Core Play selector and Steam's
+`PlayButtonContainer` / `AppActionButton`, which Core paints as a primary. The Steam Deck keeps its 200 x 48 group.
 
 ## Tabs
 
@@ -371,7 +400,8 @@ from `core.gameView.style.focus` when Core publishes it and from the same values
 | `row`   | grey `#4B545D` fill, a 3px crimson `#E0314A` bar 6px inside the left edge, 8px clear of the ends | panels (`.romm-panel-section`), cards (`.romm-core-card`), the cloud saves row |
 |         |                                                                                                  | (`.romm-cloud-row`), anything else focused                                     |
 | `short` | the same fill, a 28 x 3px crimson line, centred, 4px above the bottom, inside the box            | plain buttons (Game Info's row), the slot setup's buttons, play bar icons and  |
-|         |                                                                                                  | pickers, tabs, Community's cards (`.romm-community-card`)                      |
+|         |                                                                                                  | pickers, tabs, Community's cards (`.romm-community-card`),                     |
+|         |                                                                                                  | the [play slot](#the-play-slot)'s parts (drawn by `::after`, above its fill)   |
 | primary | at rest the plain button (`#2A2F36`, steel); focused `#E0314A` and a white 28 x 3px line, 4px up | Play, Install (`.romm-native-play`, `.romm-native-install`, and the Deck-look  |
 |         |                                                                                                  | `.romm-btn-play`, `.romm-btn-download-idle`)                                   |
 | `tile`  | a 2px black gap, then a 3px crimson ring following the corner                                    | achievement badges (`.romm-cheevo-icon`)                                       |

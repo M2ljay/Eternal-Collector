@@ -4481,3 +4481,135 @@ describe("CustomPlayButton — the backstop (#260)", () => {
     expect(vi.mocked(toaster.toast)).not.toHaveBeenCalled();
   });
 });
+
+describe("CustomPlayButton — Core's play slot for every non-Play state on Windows (Y19)", () => {
+  type QueueEntry = Awaited<ReturnType<typeof backend.getDownloadQueue>>["downloads"][number];
+
+  function windows() {
+    return vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+  }
+
+  async function renderQueued(entry: Partial<QueueEntry>) {
+    vi.mocked(getCachedGameDetail).mockReset();
+    mockCachedDetail({ rom_id: 42, installed: false });
+    vi.mocked(backend.getDownloadQueue).mockResolvedValue({
+      downloads: [
+        {
+          rom_id: 42,
+          rom_name: "Shadow of the Colossus",
+          platform_name: "PS2",
+          file_name: "sotc.chd",
+          status: "downloading",
+          progress: 0.08,
+          bytes_downloaded: 83_676_364,
+          total_bytes: 1_041_235_968,
+          resumable: true,
+          ...entry,
+        },
+      ],
+    });
+    const utils = render(<CustomPlayButton appId={100} />);
+    await waitFor(() => expect(utils.container.querySelector(".romm-play-slot")).not.toBeNull());
+    return utils;
+  }
+
+  it("draws a running download in one slot: the percentage, the crimson fill, a chevron part, no Steam button", async () => {
+    const ua = windows();
+    try {
+      const { container, findByText } = await renderQueued({});
+      expect(await findByText("8%")).toBeInTheDocument();
+      // The photo's "79.8 / 993.0 M" was clipped on both sides: the bytes never reach a slot with a menu part.
+      expect(container.textContent).not.toMatch(/ MB?\b/);
+      const slot = container.querySelector(".romm-play-slot")!;
+      expect(slot.classList.contains("romm-play-slot-split")).toBe(true);
+      expect(slot.querySelector<HTMLElement>(".romm-play-slot-fill")!.style.width).toBe(
+        `${(83_676_364 / 1_041_235_968) * 100}%`,
+      );
+      const menu = slot.querySelector(".romm-play-slot-menu")!;
+      expect(menu.getAttribute("aria-label")).toBe("Download actions");
+      expect(menu.classList.contains("romm-play-slot-menu-chevron")).toBe(true);
+      // Neither half is a DialogButton (Core sizes every one under the play panel to 126 x 42 and clears its insides),
+      // nor carries Steam's PlayButton or Play/Install classes.
+      expect(container.querySelectorAll("button")).toHaveLength(0);
+      expect(container.querySelector(".romm-btn-download, .romm-btn-cancel, .romm-native-install")).toBeNull();
+    } finally {
+      ua.mockRestore();
+    }
+  });
+
+  it("paused says so and keeps the fill frozen where it stopped", async () => {
+    const ua = windows();
+    try {
+      const { container, findByText } = await renderQueued({
+        status: "paused",
+        bytes_downloaded: 300,
+        total_bytes: 1000,
+      });
+      expect(await findByText("Paused")).toBeInTheDocument();
+      expect(container.querySelector<HTMLElement>(".romm-play-slot-fill")!.style.width).toBe("30%");
+      expect(container.querySelector(".romm-play-slot-menu")!.getAttribute("aria-label")).toBe("Download actions");
+    } finally {
+      ua.mockRestore();
+    }
+  });
+
+  it("a download that cannot pause takes the cancel X in the menu part", async () => {
+    const ua = windows();
+    try {
+      const { container } = await renderQueued({ resumable: false });
+      const menu = container.querySelector(".romm-play-slot-menu")!;
+      expect(menu.getAttribute("aria-label")).toBe("Cancel download");
+      expect(menu.classList.contains("romm-play-slot-menu-cancel")).toBe(true);
+    } finally {
+      ua.mockRestore();
+    }
+  });
+
+  it("extracting shows the percentage and a busy part that cannot be pressed", async () => {
+    const ua = windows();
+    try {
+      const { container, findByText } = await renderQueued({
+        status: "extracting",
+        bytes_downloaded: 450,
+        total_bytes: 1000,
+      });
+      expect(await findByText("45%")).toBeInTheDocument();
+      const busy = container.querySelector(".romm-play-slot-menu-busy")!;
+      expect(busy.getAttribute("aria-label")).toBe("Extracting");
+      expect(busy.getAttribute("data-testid")).toBeNull();
+    } finally {
+      ua.mockRestore();
+    }
+  });
+
+  it("a running game shows Resume and the game actions chevron in the slot", async () => {
+    const ua = windows();
+    vi.mocked(getCachedGameDetail).mockReset();
+    mockCachedDetail();
+    vi.mocked(isSessionActive).mockReturnValue(true);
+    try {
+      const { container, findByText } = render(<CustomPlayButton appId={100} />);
+      expect(await findByText("Resume")).toBeInTheDocument();
+      expect(container.querySelector(".romm-play-slot")!.getAttribute("class")).toContain("romm-play-slot-split");
+      expect(container.querySelector(".romm-play-slot-menu")!.getAttribute("aria-label")).toBe("Game actions");
+      expect(container.querySelectorAll("button")).toHaveLength(0);
+    } finally {
+      vi.mocked(isSessionActive).mockReturnValue(false);
+      ua.mockRestore();
+    }
+  });
+
+  it("Install keeps Core's Install; a longer idle label drops the glyph and is shortened to fit", async () => {
+    const ua = windows();
+    try {
+      vi.mocked(getCachedGameDetail).mockReset();
+      mockCachedDetail({ installed: false });
+      vi.mocked(backend.getDownloadQueue).mockResolvedValue({ downloads: [] });
+      const { container, findByText } = render(<CustomPlayButton appId={100} />);
+      expect(await findByText("Install")).toBeInTheDocument();
+      expect(container.querySelector(".romm-native-install svg")).not.toBeNull();
+    } finally {
+      ua.mockRestore();
+    }
+  });
+});

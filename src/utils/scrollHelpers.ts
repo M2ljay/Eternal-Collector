@@ -379,6 +379,10 @@ export function returnToPlayBar(from: HTMLElement): boolean {
 export function scrollToScreenOne(from: HTMLElement): void {
   const bar = playBarOf(from);
   if (!bar) return;
-  bar.querySelector<HTMLElement>(".romm-native-play, .romm-btn-play, .romm-btn-download, button")?.focus();
+  bar
+    .querySelector<HTMLElement>(
+      ".romm-native-play, .romm-native-install, .romm-play-slot-main, .romm-btn-play, .romm-btn-download, button",
+    )
+    ?.focus();
   if (!isHeld(from)) snapTo(bar, "one");
 }

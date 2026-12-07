@@ -92,6 +92,8 @@ import {
 import { reconfirmLaunchOptions } from "../utils/launchOptionsReconcile";
 import { saveSyncToastBody } from "../utils/saveSyncToast";
 import { core, tint } from "../theme/coreTokens";
+import { PlaySlot, type PlaySlotMenu } from "./PlaySlot";
+import { downloadLabels, extractingLabels, installLabel, pausedLabels, type SlotLabel } from "../utils/playSlot";
 
 type PlayButtonState =
   | "loading"
@@ -132,7 +134,7 @@ function formatProgress(downloaded: number, total: number): string {
 
 /** The control that holds the gamepad focus when the page opens: Play, Install / Download, or Resolve Conflict. */
 const MAIN_ACTION_SELECTOR =
-  ".romm-native-play, .romm-native-install, .romm-btn-play, .romm-btn-download, .romm-btn-conflict";
+  ".romm-native-play, .romm-native-install, .romm-play-slot-main, .romm-btn-play, .romm-btn-download, .romm-btn-conflict";
 
 interface CustomPlayButtonProps {
   appId: number;
@@ -1421,6 +1423,21 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   // the backend terminate the emulator. No Uninstall entry here — uninstalling a
   // running game is a footgun.
   if (isRunning) {
+    if (nativeLook()) {
+      return (
+        <PlaySlot
+          state="running"
+          labels={[{ text: "Resume" }]}
+          onPress={() => {
+            detach(handleResumeGame());
+          }}
+          menu={{ kind: "chevron", label: "Game actions", onPress: (e) => showRunningActionsMenu(e as MouseEvent) }}
+          nav={mainNav}
+          containerRef={containerRef}
+          onFocus={scrollToTop}
+        />
+      );
+    }
     return (
       <Focusable
         ref={containerRef}
@@ -1473,6 +1490,7 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   }
 
   if (state === "dl_complete") {
+    if (nativeLook()) return <PlaySlot state="ready" labels={[{ text: "Ready!" }]} disabled />;
     // "Ready!" state — must match the Play button exactly (same classes + Green tint)
     return (
       <Focusable
@@ -1601,9 +1619,38 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
       </DialogButton>
     );
 
+    if (downloading && nativeLook()) {
+      let labels: SlotLabel[];
+      let menu: PlaySlotMenu;
+      if (extracting) {
+        labels = extractingLabels(t);
+        menu = { kind: "busy", label: "Extracting" };
+      } else {
+        labels = paused ? pausedLabels(t) : downloadLabels(dlProgress.bytesDownloaded, dlProgress.totalBytes);
+        menu = resumable
+          ? { kind: "chevron", label: "Download actions", onPress: (e) => showDownloadActionsMenu(e as MouseEvent, paused) }
+          : { kind: "cancel", label: "Cancel download", onPress: handleCancelDownload };
+      }
+      let slotState = "downloading";
+      if (extracting) slotState = "extracting";
+      else if (paused) slotState = "paused";
+      return (
+        <PlaySlot
+          state={slotState}
+          labels={labels}
+          progress={t}
+          disabled
+          menu={menu}
+          nav={mainNav}
+          containerRef={containerRef}
+          onFocus={scrollToTop}
+        />
+      );
+    }
+
     if (!downloading && nativeLook()) {
       const blocked = actionPending || isOffline || downloadBlockedByVanished;
-      const label = dlLabel === "Download" ? "Install" : dlLabel;
+      const label = installLabel(dlLabel);
       const installPress = pressOnce(() => {
         if (!blocked) detach(handleDownload());
         // eslint-disable-next-line react-hooks/refs -- the ref object is only an identity key for pressOnce's debounce WeakMap; `.current` is never read during render.
@@ -1624,8 +1671,8 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
             onClick={installPress}
             onFocus={scrollToTop}
           >
-            <NativeInstallIcon />
-            <div className={appActionButtonClasses?.ButtonText}>{label}</div>
+            {label.glyph && <NativeInstallIcon />}
+            <div className={appActionButtonClasses?.ButtonText}>{label.text}</div>
           </Focusable>
         </Focusable>
       );
@@ -1744,6 +1791,21 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   }
 
   if (state === "uninstall_pending") {
+    if (nativeLook()) {
+      const { removed, total } = uninstallProgress ?? { removed: 0, total: 0 };
+      return (
+        <PlaySlot
+          state="uninstalling"
+          labels={
+            uninstallProgress
+              ? [{ text: `Uninstalling ${removed}/${total}` }, { text: `Removing ${removed}/${total}` }, { text: `${removed}/${total}` }]
+              : [{ text: "Uninstalling…" }, { text: "Removing…" }]
+          }
+          progress={uninstallProgress && total > 0 ? removed / total : null}
+          disabled
+        />
+      );
+    }
     return (
       <Focusable className={
           nativeLook()
@@ -1770,6 +1832,9 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   }
 
   if (state === "uninstalling") {
+    if (nativeLook()) {
+      return <PlaySlot state="uninstalled" labels={[{ text: "Uninstalled" }, { text: "Removed" }]} disabled />;
+    }
     return (
       <Focusable className={
           nativeLook()
@@ -1795,6 +1860,15 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   }
 
   if (state === "launching") {
+    if (nativeLook()) {
+      return (
+        <PlaySlot
+          state="launching"
+          labels={[{ text: "Launching…", throbber: true }, { text: "Launching…" }]}
+          disabled
+        />
+      );
+    }
     return (
       <Focusable className={
           nativeLook()
@@ -1827,6 +1901,19 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   }
 
   if (state === "syncing") {
+    if (nativeLook()) {
+      return (
+        <PlaySlot
+          state="syncing"
+          labels={[
+            { text: "Syncing saves…", throbber: true },
+            { text: "Syncing…", throbber: true },
+            { text: "Syncing…" },
+          ]}
+          disabled
+        />
+      );
+    }
     return (
       <Focusable className={
           nativeLook()
@@ -1859,6 +1946,20 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   }
 
   if (state === "conflict") {
+    if (nativeLook()) {
+      return (
+        <PlaySlot
+          state="conflict"
+          labels={[{ text: "Resolve Conflict" }, { text: "Fix Conflict" }, { text: "Conflict" }]}
+          onPress={() => {
+            detach(handleResolveConflict());
+          }}
+          nav={mainNav}
+          containerRef={containerRef}
+          onFocus={scrollToTop}
+        />
+      );
+    }
     return (
       <Focusable ref={containerRef} className={
           nativeLook()

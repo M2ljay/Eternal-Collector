@@ -37,7 +37,8 @@
 import { core, coreRadii, tint } from "../theme/coreTokens";
 import { appDetailsClasses, appDetailsHeaderClasses, findSP } from "./deckyUiInternals";
 import { coreGameView, currentFocusStyle, currentPageStyle, currentParity, currentPlayBarLayout } from "./coreGameView";
-import { focusCss, primaryButtonCss } from "./coreFocus";
+import { focusCss, PRIMARY_BOOST, primaryButtonCss } from "./coreFocus";
+import { PLAY_SLOT } from "./playSlot";
 
 export const CORE_PAGE_STYLE_ID = "romm-core-page-styles";
 /** The wrapper in place of Steam's overview panel: screen one's play bar, then screen two. */
@@ -74,6 +75,33 @@ export const GAME_VIEW = { playbar: 80, footer: 40, logo: 120, brightness: 0.6 }
  * (`flex-shrink` far above the stats'), so Play and the stats never move for it.
  */
 export const BIOS_WARNING = { fill: "#23282E", text: "#9AA3AE", accent: "#E0314A", heightPx: 36, dotPx: 6 } as const;
+
+/**
+ * The play slot (`PlaySlot`, `utils/playSlot.ts`): every non-Play state of the play button in Core's 126 x 42 Play slot.
+ * Gunmetal, white text, Core's crimson fill from the left for progress; the menu part inside the slot behind a 1px
+ * divider. Focus on either part is the `#4B545D` plate and the 28 x 3 crimson line inside it, drawn by `::after` so the
+ * progress fill cannot cover it, with a 1px gunmetal keyline so it reads over the crimson fill; no ring.
+ */
+export function playSlotCss(view: string, bar: string, fill: string): string {
+  const S = PLAY_SLOT;
+  const slot = `${view} .romm-play-slot${PRIMARY_BOOST}`;
+  const main = `${slot} > .romm-play-slot-main`;
+  const menu = `${slot} > .romm-play-slot-menu`;
+  const focused = (sel: string) => `${sel}:is(.gpfocus, :focus-visible)`;
+  return `
+${slot} { position: relative !important; display: flex !important; flex-direction: row !important; align-items: stretch !important; flex: 0 0 auto !important; box-sizing: border-box !important; width: ${S.widthPx}px !important; min-width: ${S.widthPx}px !important; max-width: ${S.widthPx}px !important; height: ${S.heightPx}px !important; min-height: ${S.heightPx}px !important; max-height: ${S.heightPx}px !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; border: 0 !important; border-radius: ${S.radiusPx}px !important; background: ${S.fill} !important; color: ${S.text} !important; box-shadow: none !important; outline: none !important; filter: none !important; transform: none !important; animation: none !important; }
+${main}, ${menu} { position: relative !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; color: ${S.text} !important; box-shadow: none !important; outline: none !important; filter: none !important; transform: none !important; animation: none !important; }
+${main} { flex: 1 1 auto !important; min-width: 0 !important; padding: 0 ${S.padXPx}px !important; gap: ${S.throbberGapPx}px !important; overflow: hidden !important; font-size: ${S.fontPx}px !important; font-weight: ${S.fontWeight} !important; line-height: 20px !important; letter-spacing: 0 !important; white-space: nowrap !important; }
+${menu} { flex: 0 0 ${S.menuPx}px !important; width: ${S.menuPx}px !important; min-width: ${S.menuPx}px !important; padding: 0 !important; border-left: ${S.dividerPx}px solid ${S.divider} !important; }
+${menu} svg { display: block; width: 12px; height: auto; color: ${S.text}; }
+${slot} .romm-play-slot-fill { position: absolute !important; z-index: 0 !important; left: 0 !important; top: 0 !important; bottom: 0 !important; height: auto !important; max-width: 100% !important; background: ${S.progress} !important; transition: width 0.4s ease-out; pointer-events: none !important; }
+${slot} .romm-play-slot-label { position: relative !important; z-index: 1 !important; min-width: 0 !important; overflow: hidden !important; text-overflow: clip !important; white-space: nowrap !important; color: ${S.text} !important; background: transparent !important; }
+${slot} .romm-play-slot-throbber { position: relative; z-index: 1; display: inline-block; flex: 0 0 auto; box-sizing: border-box; width: ${S.throbberPx}px; height: ${S.throbberPx}px; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: ${S.text}; border-radius: 50%; animation: romm-spin 0.8s linear infinite !important; }
+${focused(main)}, ${focused(menu)} { background: ${fill} !important; background-image: none !important; color: ${S.text} !important; outline: none !important; box-shadow: none !important; }
+${focused(main)}::after, ${focused(menu)}::after { content: "" !important; display: block !important; position: absolute !important; z-index: 2 !important; left: 50% !important; bottom: 4px !important; top: auto !important; width: 28px !important; height: 3px !important; margin-left: -14px !important; border-radius: 2px !important; background: ${bar} !important; box-shadow: 0 0 0 1px ${S.fill} !important; opacity: 1 !important; pointer-events: none !important; }
+${main}::before, ${menu}::before, ${main}:not(.gpfocus):not(:focus-visible)::after, ${menu}:not(.gpfocus):not(:focus-visible)::after { content: none !important; }
+`;
+}
 
 /** The stylesheet text; class-map rules are left out when a map is missing. */
 export function corePageCss(): string {
@@ -269,6 +297,7 @@ ${view} .romm-wizard-btn { background: ${core.gunmetalRaised} !important; color:
 ${view} .romm-wizard-btn-primary { color: ${core.white} !important; }
 ${view} .romm-wizard-btn:is(.gpfocus, :focus, :focus-visible, :hover) { ${short}; }
 ${view} .romm-ext-card :is(div, span) { white-space: normal !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+${playSlotCss(view, f.bar, f.fill)}
 ${button} { background: ${core.gunmetalRaised} !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; font-size: 16px !important; font-weight: 500 !important; }
 ${button}.gpfocus, ${button}:focus-visible { ${short}; }
 `);

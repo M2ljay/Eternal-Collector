@@ -81,9 +81,13 @@ On Windows a ROM's page is laid out like a Steam game page under Core (after the
 the bottom, above Steam's button hints, a see-through play bar holds:
 
 - **Play**, a compact button with its icon and name centred together: dark grey like the other buttons, turning crimson
-  with a short white line under its name when selected. **Install** looks and behaves the same way. While a game
-  downloads, the button shows the progress instead; then the disc, executable and version pickers when the game has
-  them, drawn like the icons at the right;
+  with a short white line under its name when selected. **Install** looks and behaves the same way. Every other state
+  (downloading, paused, extracting, uninstalling, launching, syncing saves, a save conflict, Resume) uses the same spot
+  and size, so Play and the facts never move: dark grey with white text, a crimson fill growing from the left while a
+  game downloads, and the text shortened to fit (the percentage, such as **81%**, while downloading). The download's
+  menu (the chevron, or the **X** for a download that cannot pause) sits inside the button's right end, behind a thin
+  line. Selected, either part turns a lighter grey with a short crimson line. Then the disc, executable and version
+  pickers when the game has them, drawn like the icons at the right;
 - the facts as Steam shows them, a small label over each value: last played, play time and achievements (when RomM knows
   the game). On the Steam Deck a warning joins them only when something needs you (RomM offline, a legacy save slot,
   missing BIOS). On Windows the only warning is a quiet **BIOS missing** after the facts, shown only when the
@@ -291,7 +295,7 @@ Games appear as shortcuts in your library even before the ROM file is downloaded
 
 1. Open the game's detail page in the Steam Library
 2. In The Collector's panel, tap **Download**
-3. A progress bar shows download status with bytes transferred
+3. A progress bar shows download status with bytes transferred (on Windows, the percentage in the Play button's spot)
 4. When complete, the status changes to "Installed" and the game is ready to play
 
 <!-- Screenshot: Game detail page during a download with progress bar -->

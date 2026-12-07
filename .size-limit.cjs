@@ -31,11 +31,16 @@
 // and focus rules, the component, and Properties opening at its BIOS section. About 3 KB, from 889.44 KB to
 // 892.46 KB (the bundle is not minified, so the comments count). The margin is kept small so the next growth is a
 // decision again.
+//
+// 895 KB -> 910 KB (0.34.8): every non-Play state of the ROM page's play button in Core's 126 x 42 Play slot (Core
+// 3.4.20 photo Y19): the PlaySlot component, its label fitting (utils/playSlot.ts), its stylesheet, and a Windows
+// branch for each of the button's ten other states. About 12.6 KB, from 892.46 KB to 905.03 KB (not minified: the
+// comments count). The margin is kept small so the next growth is a decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "895 KB",
+    limit: "910 KB",
   },
 ];

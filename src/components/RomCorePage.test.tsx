@@ -161,6 +161,39 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-core-playbar \.romm-stats \{ flex: 0 1 auto;/);
   });
 
+  it("draws every non-Play state in Core's 126 x 42 Play slot, in Core's colours (Y19)", () => {
+    const css = corePageCss();
+    const rule = (re: RegExp) => re.exec(css)?.[1] ?? "";
+    const slot = rule(/\.romm-play-slot:not\(#romm-primary-a\):not\(#romm-primary-b\) \{([^}]*)\}/);
+    for (const decl of [
+      "width: 126px",
+      "max-width: 126px",
+      "height: 42px",
+      "max-height: 42px",
+      "border-radius: 4px",
+      "background: #23282E",
+      "color: #FFFFFF",
+      "box-shadow: none",
+      "animation: none",
+    ]) {
+      expect(slot).toContain(`${decl} !important`);
+    }
+    expect(rule(/\.romm-play-slot-fill \{([^}]*)\}/)).toContain("background: #E0314A !important");
+    expect(rule(/> \.romm-play-slot-menu \{ flex([^}]*)\}/)).toContain("border-left: 1px solid #000000 !important");
+    const focus = rule(/> \.romm-play-slot-main:is\(\.gpfocus, :focus-visible\), [^{]*\{([^}]*)\}/);
+    expect(focus).toContain("background: #4B545D !important");
+    expect(focus).toContain("outline: none !important");
+    expect(focus).toContain("box-shadow: none !important");
+    const line = rule(/:is\(\.gpfocus, :focus-visible\)::after[^{]*\{([^}]*)\}/);
+    expect(line).toContain("width: 28px !important");
+    expect(line).toContain("height: 3px !important");
+    expect(line).toContain("bottom: 4px !important");
+    expect(line).toContain("background: #E0314A !important");
+    // No Steam blue, and nothing here reaches a DialogButton or Steam's PlayButton.
+    const slotRules = css.split("\n").filter((l) => l.includes("romm-play-slot"));
+    expect(slotRules.join("\n")).not.toMatch(/#1a9fff|#3d6ad6|DialogButton|PlayButton/i);
+  });
+
   it("draws Core's play bar: compact Play, plain icons at the far end, no chip", () => {
     const css = corePageCss();
     // Core 3.4.19 locks Play / Install to 126 x 42: no rule here sizes the box itself.
@@ -211,7 +244,11 @@ describe("corePageCss", () => {
       playBar: { playMinWidth: 126, playHeight: 42, iconsAtEnd: false },
     };
     try {
-      const css = corePageCss();
+      // The play slot (Y19) is the only thing here at Play's size: its own constant, not Core's published one.
+      const css = corePageCss()
+        .split("\n")
+        .filter((line) => !line.includes("romm-play-slot"))
+        .join("\n");
       expect(css).not.toMatch(/min-width: 126|height: 42/);
       expect(css).not.toMatch(/\.romm-core-icons \{[^}]*margin-left: auto/);
     } finally {
