@@ -36,11 +36,17 @@
 // 3.4.20 photo Y19): the PlaySlot component, its label fitting (utils/playSlot.ts), its stylesheet, and a Windows
 // branch for each of the button's ten other states. About 12.6 KB, from 892.46 KB to 905.03 KB (not minified: the
 // comments count). The margin is kept small so the next growth is a decision again.
+//
+// 910 KB -> 930 KB (0.34.9): Core 3.4.23's review (queue AA4, AA5, AC4): the Quick Access panel in Core's rows on
+// Windows (QamRows, its stylesheet, and a Windows branch beside each Decky row so the Deck keeps its look), The
+// Collector's own Mods tab (count, Browse mods, Option B rows and built-in toggles), the console page's title strip and
+// cover focus, and the running game's separate stop X. About 18.7 KB, from 905.03 KB to 923.72 KB (not minified: the
+// comments count). The margin is kept small so the next growth is a decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "910 KB",
+    limit: "930 KB",
   },
 ];

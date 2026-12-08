@@ -28,8 +28,8 @@ The screenshots on this page show the Steam Deck layout. On Windows the same pag
 ### Tabs
 
 Below the play bar the page has the same tabs as a Steam game page, in the same order: Activity, Your stuff, Community
-and Game Info, then Mods when Forge is installed. Switch tabs with **LB** / **RB** from anywhere below the play bar, or
-move along the tabs with the stick or D-pad: as on a Steam game page, the tab you move to opens, so the selected tab and
+and Game Info, then Mods (Forge's, or on Windows The Collector's own for an installed game). Switch tabs with **LB** /
+**RB** from anywhere below the play bar, or move along the tabs with the stick or D-pad: as on a Steam game page, the tab you move to opens, so the selected tab and
 the open tab are always the same one. The page opens with Play selected, so one **Down** reaches the open tab. The open
 tab is underlined. Each tab holds what Steam's holds for a Steam game:
 
@@ -39,7 +39,7 @@ tab is underlined. Each tab holds what Steam's holds for a Steam game:
 | Your stuff | **Achievements** (how many you've unlocked with a crimson progress bar, your latest unlock with your other unlocks beside it, the locked badges, **View all** for the full list, goals and notes), **Saves**, **Artwork** (cover, **Choose artwork…**)           |
 | Community  | Four cards: **Walkthrough & Guides** (GameFAQs), **Video Walkthrough** (YouTube, for the game and its console), **Achievements Hub** (the game's RetroAchievements page) and **Enhancements** (the game's mods). The one place the page offers guides            |
 | Game Info  | The cover, name and description, the facts (developer, release date, genres, modes, rating, region, languages), features (platform, players, achievements, cloud saves, controller support), **Guides**, **Controller layout**, **Properties**, How long to beat |
-| Mods       | Forge's tab, when Forge is installed                                                                                                                                                                                                                             |
+| Mods       | Forge's tab, when Forge is installed. Without Forge, on Windows, an installed game gets The Collector's own: how many mods are installed and **Browse mods** first, then the installed mods and the game's built-in codes and patches with on/off switches       |
 
 What a Steam game has there and a ROM cannot (friends' posts and news, trading cards, reviews, discussions, the
 Workshop, the store page) is left out. A plugin such as Forge can add its own tab and Activity cards (Forge's own Mods
@@ -725,8 +725,9 @@ shortcut's command is filled in automatically when the download completes.
 ### Stopping a running game
 
 While a game is running, its detail panel shows **Resume** instead of Play, with a small chevron beside it. The
-chevron's menu holds one action: **Stop Game**. It asks you to confirm first, because any progress since your last
-in-game save may be lost.
+chevron's menu holds one action: **Stop Game**. On Windows (with Core) there is no menu: an **X** button of its own sits
+just right of Resume, the same height, and pressing it is Stop Game. Either way it asks you to confirm first, because any
+progress since your last in-game save may be lost.
 
 Steam's own "Stop Game" cannot end these games. Your shortcut starts RetroDECK through Flatpak, and Flatpak launches the
 emulator outside the process tree Steam watches — so Steam has nothing to stop, and pressing its button does nothing at

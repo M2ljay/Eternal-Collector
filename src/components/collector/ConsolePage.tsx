@@ -36,7 +36,8 @@ export function snapshotIsStale(fetchedAt: string | null, now: number = Date.now
 /**
  * The console page route: the console's games in its media style, "Continue" (the
  * most recently played game) first, each with its save-sync and RetroAchievements
- * chips. Selecting a game opens the game page, which owns Play.
+ * chips. Selecting a game opens the game page, which owns Play. A strip over the
+ * grid names the focused game and the console's game count, as Core's Library does.
  *
  * Every answer is bound to the slug and the read that asked for it: a reply for a
  * console the page has since left, or an older read for the same console, is dropped.
@@ -49,6 +50,8 @@ export const ConsolePage: FC = () => {
 
 const ConsolePageBody: FC<{ slug: string }> = ({ slug }) => {
   const [state, setState] = useState<PageState>(LOADING);
+  const [focusedId, setFocusedId] = useState<number | null>(null);
+  const onFocusGame = useCallback((g: ConsoleGame) => setFocusedId(g.rom_id), []);
   const seq = useRef(0);
   const refreshTried = useRef<string | null>(null);
 
@@ -106,12 +109,17 @@ const ConsolePageBody: FC<{ slug: string }> = ({ slug }) => {
   const continueGame = meta?.continue_rom_id != null && games[0]?.rom_id === meta.continue_rom_id ? games[0] : null;
   const rest = continueGame ? games.slice(1) : games;
   const saveSyncEnabled = meta?.save_sync_enabled ?? false;
+  // The strip names the focused game; before the first focus move, the game the page puts the focus on.
+  const stripGame = games.find((g) => g.rom_id === focusedId) ?? games[0] ?? null;
 
   return (
     <div className="tc-page" data-collector-page={slug}>
       <style>{COLLECTOR_CSS}</style>
       <div className="tc-page__head">
         <h1 className="tc-page__title">{meta?.name ?? slug}</h1>
+      </div>
+      <div className="tc-strip" data-testid="console-strip">
+        <span className="tc-strip__title">{stripGame?.name ?? ""}</span>
         {meta && <span className="tc-page__count">{pluralize(meta.total, "game")}</span>}
       </div>
       {state.status === "loading" && <div className="tc-page__status">Loading…</div>}
@@ -129,7 +137,14 @@ const ConsolePageBody: FC<{ slug: string }> = ({ slug }) => {
         <>
           <div className="tc-page__section">Continue</div>
           <Focusable flow-children="row" className="tc-grid__row">
-            <GameCase game={continueGame} kind={kind} saveSyncEnabled={saveSyncEnabled} continueCase preferredFocus />
+            <GameCase
+              game={continueGame}
+              kind={kind}
+              saveSyncEnabled={saveSyncEnabled}
+              continueCase
+              preferredFocus
+              onFocusGame={onFocusGame}
+            />
           </Focusable>
         </>
       )}
@@ -146,6 +161,7 @@ const ConsolePageBody: FC<{ slug: string }> = ({ slug }) => {
                     kind={kind}
                     saveSyncEnabled={saveSyncEnabled}
                     preferredFocus={!continueGame && index === 0 && column === 0}
+                    onFocusGame={onFocusGame}
                   />
                 ))}
               </Focusable>

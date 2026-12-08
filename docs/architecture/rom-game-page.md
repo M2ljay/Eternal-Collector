@@ -134,7 +134,7 @@ Core rule for Steam's play bar reaches both pages. Left to right:
   (`.core-favorite-btn`, when Core is loaded, in the same `MenuButtonContainer` holder as the buttons after it),
   controller layout (`SteamClient.Apps.ShowControllerConfigurator`) and Properties (the cog), both
   `.romm-native-menu-btn`. There is no Mods icon: without Forge, Community's Enhancements card opens The Collector's
-  Mods panel. The save sync cloud and the emulator chip are gone (W19): the saves are in Your stuff and Properties, the
+  own Mods tab ([Tabs](#tabs)). The save sync cloud and the emulator chip are gone (W19): the saves are in Your stuff and Properties, the
   emulator picker is the cog menu's **Emulator…**. The cog's menu (titled Properties; the
   Start button opens it anywhere on the bar) starts with **Properties…**, which sends `romm_tab_switch` `properties` and
   moves the focus to the Game Info tab (`openScreenTwoTab`), then **Emulator…** (with more than one emulator), then the
@@ -152,10 +152,19 @@ Every state of the play button other than Play and Install draws on Windows in C
 saves, Resolve Conflict and a running game's Resume. One box, 126 x 42 with 4px corners, so Play and the stats never
 move: gunmetal `#23282E`, white text, no glow, pulse or flash. Progress (a download, an extraction, a multi-file
 uninstall) is Core's crimson `#E0314A` filling from the left behind the text. A state with actions keeps its menu part
-inside the 126px: 36px at the right end behind a 1px black divider, a chevron (a resumable download, a running game), an
-X (a download that cannot pause) or a throbber that cannot be focused (extracting). Focus on either part is the `short`
-form's look ([Focus](#focus)): the `#4B545D` plate and the 28 x 3 crimson line 4px up, drawn by `::after` above the fill
-with a 1px gunmetal keyline so it reads over crimson; no ring or outline.
+inside the 126px: 36px at the right end behind a 1px black divider, a chevron (a resumable download), an X (a download
+that cannot pause) or a throbber that cannot be focused (extracting). Focus on either part is the `short` form's look
+([Focus](#focus)): the `#4B545D` plate and the 28 x 3 crimson line 4px up, drawn by `::after` above the fill with a 1px
+gunmetal keyline so it reads over crimson; no ring or outline.
+
+A running game (Core 3.4.23's decision, queue AC3 / AC4) is Resume and a stop X. Resume fills the whole 126 x 42 slot
+and is a primary (`.romm-play-slot-primary`): gunmetal `#23282E` at rest, flat crimson `#E0314A` with the white 28 x 3
+line when focused, as Play. The stop X is a button of its own (`.romm-play-stop`), outside the slot: square, 42 x 42 (the
+slot's height), 8px to its right (`stopPx`, `stopGapPx` in `PLAY_SLOT`), the two in one row (`.romm-play-group`, which
+takes the play container's ref). Gunmetal at rest; focused, the `short` form. It runs Stop Game (the confirmation, then
+`stop_running_game` for this ROM); while a stop is in flight it shows a throbber and reads "Stopping...". The row is
+50px wider than Play, so the stats sit that much further right while the game runs, as on Steam's page. The Steam Deck
+keeps Resume with its Game Actions chevron.
 
 The text always fits: each state offers its labels longest first and the first whose estimated width (`fitSlotLabel`,
 Motiva Sans 16px / 600 over-estimated per character) fits the room is drawn: 106px for the whole slot, 69px beside the
@@ -176,7 +185,8 @@ clipped on both sides (Core 3.4.20 photo Y19). The slot's parts are Focusables w
 ## Tabs
 
 Screen two reads like a Steam game page's: Activity, Your stuff, Community, Game Info, then the tabs other plugins
-register (Forge's Mods), in that order and with Steam's English words. The four are there for every ROM, so a setting or
+register (Forge's Mods), in that order and with Steam's English words. Without Forge's tab, the Windows page of an
+installed game ends with The Collector's own **Mods** tab (`COLLECTOR_MODS_TAB`, below). The four are there for every ROM, so a setting or
 a version switch never removes the tab the user is on; a pane inside it comes and goes instead. LB and RB switch tabs
 from anywhere on screen two (`tabSwitchHandler` on the `Focusable` that holds the tab row and the content, a held
 bumper's repeats ignored, stopping at either end as Steam's tabbed page does; the footer names them). The handler acts
@@ -231,9 +241,23 @@ Each tab holds what Steam's holds, read from the TV photos of 2026-11-29 (Person
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Activity   | Post-Game Summary (last session, recording); Activity (friend post box, news, feed)                                                                     | Registered cards (Core's How long to beat always first, a Club card; not Forge's Mods card, and no card of The Collector's own); Post-Game Summary (last played and play time, from Steam's overview of the shortcut); Activity (the achievements count and bar with View all, then the latest unlocks and the cloud saves line as feed rows)                                                                  |
 | Your stuff | Achievements ("You've unlocked X/Y (Z%)", the latest unlock as a card, locked badges); Trading Cards; DLC; Media; My Review; Notes                      | Achievements as Steam's (count and full-width crimson bar, the latest unlock as a card with the next unlocks as badges beside it, locked badges, View all for the full rows; goals and notes); Saves (the setup wizard until it is done, then one cloud saves row that opens the save details in Properties); Artwork (the cover and the picker)                                                               |
-| Community  | Community Content (screenshots, artwork), Community Guide cards, discussions                                                                            | Four cards: Walkthrough & Guides (GameFAQs), Video Walkthrough (YouTube for the game and console, Core's `openWalkthrough` when published), Achievements Hub (the RetroAchievements game page), Enhancements (Forge's Mods tab, else The Collector's Mods panel). The one place the page offers guides                                                                                                         |
+| Community  | Community Content (screenshots, artwork), Community Guide cards, discussions                                                                            | Four cards: Walkthrough & Guides (GameFAQs), Video Walkthrough (YouTube for the game and console, Core's `openWalkthrough` when published), Achievements Hub (the RetroAchievements game page), Enhancements (Forge's Mods tab, else The Collector's Mods tab). The one place the page offers guides                                                                                                           |
 | Game Info  | Cover and description, Developer / Publisher / Franchise / Release Date, the feature list on the right, buttons (Store Page, DLC, Guides…), collections | One panel: cover, name, description, the facts (Developer / Publisher, Release Date, Genres, Game Modes, Rating, Region, Languages) and a feature list (platform, players, Achievements, Cloud Saves, Full Controller Support); buttons (Guides, which opens Community, Controller layout, Properties); Core's How long to beat. Properties replaces it with the technical details ([Properties](#properties)) |
-| Mods       | Forge's tab                                                                                                                                             | Forge's tab (`ext:forge.mods`), and any other extension tab after it, by `order`                                                                                                                                                                                                                                                                                                                               |
+| Mods       | Forge's tab                                                                                                                                             | Forge's tab (`ext:forge.mods`), and any other extension tab after it, by `order`; without Forge's, The Collector's own (`mods`, [The Collector's Mods tab](#the-collectors-mods-tab))                                                                                                                                                                                                                          |
+
+### The Collector's Mods tab
+
+`ModsTab` (`components/ModsTab.tsx`; Core 3.4.23 queue AC4) is drawn on the Windows page for an installed game when no
+extension with id `forge.mods` is on the page, as the last tab (`mods`; `romTabFor` keeps it as is, and a page that
+loses it, Forge registering or the game being uninstalled, falls back to Activity). Its order is Core's Steam Mods tab's:
+first a head row over a hairline, the installed-mods count ("2 mods installed", every target's installed entries but a
+built-in-toggle target's) and **Browse mods**, which opens the Mods panel (`ModsModal`: installing from Downloads,
+removing, the emulator's setting, all behind their confirmations); then Option B rows straight on the starfield, a grey
+caps kicker per target (its label) over its rows, a hairline under each row, Core's `row` focus. An installed entry's
+row reads its name on the left and its size and date on the right, and opens the Mods panel. A built-in-toggle
+target's codes and patches are Steam's ToggleField (Core paints it as its pill), each switch the same `set_mod_builtin`
+edit the panel makes, re-read after every change. No path or emulator folder is shown. With Forge on the page, its
+Mods tab is the page's and its layout is Forge's (`docs/architecture/game-mods.md`, Forge bridge).
 
 What Steam shows and a ROM cannot have is left out rather than imitated: the friend post box and news (Activity),
 trading cards, reviews and recordings (Your stuff), community content and discussions, the Workshop (Community), the
@@ -395,16 +419,17 @@ The page draws focus with Core's one focus standard (Core 3.4.10, `coreFocus.ts`
 from `core.gameView.style.focus` when Core publishes it and from the same values otherwise (`utils/coreFocus.ts`:
 `DEFAULT_FOCUS`, `focusStyle` checks each colour as `#rrggbb` and each measure within 0..64px):
 
-| Form    | Look                                                                                             | On the ROM page                                                                |
-| ------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `row`   | grey `#4B545D` fill, a 3px crimson `#E0314A` bar 6px inside the left edge, 8px clear of the ends | panels (`.romm-panel-section`), cards (`.romm-core-card`), the cloud saves row |
-|         |                                                                                                  | (`.romm-cloud-row`), anything else focused                                     |
-| `short` | the same fill, a 28 x 3px crimson line, centred, 4px above the bottom, inside the box            | plain buttons (Game Info's row), the slot setup's buttons, play bar icons and  |
-|         |                                                                                                  | pickers, tabs, Community's cards (`.romm-community-card`),                     |
-|         |                                                                                                  | the [play slot](#the-play-slot)'s parts (drawn by `::after`, above its fill)   |
-| primary | at rest the plain button (`#2A2F36`, steel); focused `#E0314A` and a white 28 x 3px line, 4px up | Play, Install (`.romm-native-play`, `.romm-native-install`, and the Deck-look  |
-|         |                                                                                                  | `.romm-btn-play`, `.romm-btn-download-idle`)                                   |
-| `tile`  | a 2px black gap, then a 3px crimson ring following the corner                                    | achievement badges (`.romm-cheevo-icon`)                                       |
+| Form    | Look                                                                                             | On the ROM page                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `row`   | grey `#4B545D` fill, a 3px crimson `#E0314A` bar 6px inside the left edge, 8px clear of the ends | panels (`.romm-panel-section`), cards (`.romm-core-card`), the cloud saves row   |
+|         |                                                                                                  | (`.romm-cloud-row`), anything else focused                                       |
+| `short` | the same fill, a 28 x 3px crimson line, centred, 4px above the bottom, inside the box            | plain buttons (Game Info's row), the slot setup's buttons, play bar icons and    |
+|         |                                                                                                  | pickers, tabs, Community's cards (`.romm-community-card`),                       |
+|         |                                                                                                  | the [play slot](#the-play-slot)'s parts (drawn by `::after`, above its fill),    |
+|         |                                                                                                  | the stop X (`.romm-play-stop`), the Mods tab's Browse mods                       |
+| primary | at rest gunmetal `#23282E`, white; focused `#E0314A` and a white 28 x 3px line, 4px up           | Play, Install (`.romm-native-play`, `.romm-native-install`, and the Deck-look    |
+|         |                                                                                                  | `.romm-btn-play`, `.romm-btn-download-idle`), Resume (`.romm-play-slot-primary`) |
+| `tile`  | a 2px black gap, then a 3px crimson ring following the corner                                    | achievement badges (`.romm-cheevo-icon`)                                         |
 
 The primary form (owner decision for Core's plugins, 0.34.4) is `primaryButtonCss` in `utils/coreFocus.ts`. Its white
 line is a solid `::after` (`PRIMARY_LINE`), not background layers: no gradient, no ring. Core UI paints Steam's

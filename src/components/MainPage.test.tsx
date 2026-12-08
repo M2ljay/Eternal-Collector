@@ -5903,4 +5903,54 @@ describe("MainPage", () => {
       });
     });
   });
+
+  describe("Core's Quick Access look on Windows (AA5)", () => {
+    async function renderWindows(): Promise<HTMLElement> {
+      vi.mocked(backend.getSyncStats).mockResolvedValue({
+        ...defaultStats(),
+        last_sync: "2026-12-01T10:00:00",
+        roms: 12,
+        platforms: 2,
+        total_shortcuts: 12,
+      });
+      const { container } = render(<MainPage onNavigate={vi.fn()} />);
+      await flushAsync();
+      return container;
+    }
+
+    it("keeps every control, as Core rows and one primary instead of Decky's boxed buttons", async () => {
+      const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+      try {
+        const container = await renderWindows();
+        const q = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+        expect(container.querySelector("style[data-romm-qam-styles]")).not.toBeNull();
+        expect(q("qam-connection")).not.toBeNull();
+        expect(q("qam-last-sync")).not.toBeNull();
+        expect(q("qam-library-line")).not.toBeNull();
+        expect(q("qam-sync")!.textContent).toBe("Sync Library");
+        expect(q("qam-force-full-sync")!.textContent).toContain("Force Full Sync");
+        // Force Full Sync is the quieter row under the primary Sync Library, Skip Preview's pill between them.
+        const order = ["qam-sync", "toggle", "qam-force-full-sync"].map((id) => q(id)!);
+        for (let i = 1; i < order.length; i++) {
+          expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        }
+        expect(q("toggle")!.textContent).toContain("Skip Preview");
+        for (const page of ["library", "achievements", "system", "settings", "data"]) {
+          expect(q(`qam-nav-${page}`)).not.toBeNull();
+        }
+        expect(q("qam-nav-data")!.textContent).toBe("Data Management");
+        // None of Decky's boxed buttons is left on the idle panel.
+        expect(container.querySelectorAll("button")).toHaveLength(0);
+      } finally {
+        ua.mockRestore();
+      }
+    });
+
+    it("keeps Decky's buttons on the Deck", async () => {
+      const container = await renderWindows();
+      expect(container.querySelector("style[data-romm-qam-styles]")).toBeNull();
+      expect(buttonByExactText(container, "Sync Library")).not.toBeNull();
+      expect(buttonByExactText(container, "Data Management")).not.toBeNull();
+    });
+  });
 });

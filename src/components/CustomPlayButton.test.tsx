@@ -4582,7 +4582,7 @@ describe("CustomPlayButton — Core's play slot for every non-Play state on Wind
     }
   });
 
-  it("a running game shows Resume and the game actions chevron in the slot", async () => {
+  it("a running game shows Resume as a primary filling the slot, with the stop X as its own button beside it", async () => {
     const ua = windows();
     vi.mocked(getCachedGameDetail).mockReset();
     mockCachedDetail();
@@ -4590,11 +4590,46 @@ describe("CustomPlayButton — Core's play slot for every non-Play state on Wind
     try {
       const { container, findByText } = render(<CustomPlayButton appId={100} />);
       expect(await findByText("Resume")).toBeInTheDocument();
-      expect(container.querySelector(".romm-play-slot")!.getAttribute("class")).toContain("romm-play-slot-split");
-      expect(container.querySelector(".romm-play-slot-menu")!.getAttribute("aria-label")).toBe("Game actions");
+      const slot = container.querySelector(".romm-play-slot")!;
+      // Resume has the whole 126px: no menu part inside the slot any more.
+      expect(slot.getAttribute("class")).not.toContain("romm-play-slot-split");
+      expect(slot.querySelector(".romm-play-slot-menu")).toBeNull();
+      expect(slot.querySelector(".romm-play-slot-main")!.classList.contains("romm-play-slot-primary")).toBe(true);
+      // The stop X sits beside the slot, outside it, in the same row.
+      const group = container.querySelector(".romm-play-group")!;
+      const stop = group.querySelector(".romm-play-stop")!;
+      expect(stop.getAttribute("aria-label")).toBe("Stop game");
+      expect(slot.contains(stop)).toBe(false);
+      expect(group.firstElementChild).toBe(slot);
       expect(container.querySelectorAll("button")).toHaveLength(0);
     } finally {
       vi.mocked(isSessionActive).mockReturnValue(false);
+      ua.mockRestore();
+    }
+  });
+
+  it("the stop X confirms, then stops this rom's game", async () => {
+    const ua = windows();
+    vi.mocked(getCachedGameDetail).mockReset();
+    mockCachedDetail({ rom_id: 42 });
+    vi.mocked(isSessionActive).mockReturnValue(true);
+    vi.mocked(isAppRunning).mockReturnValue(true);
+    vi.mocked(showStopGameModal).mockResolvedValue(true);
+    vi.mocked(backend.stopRunningGame).mockResolvedValue({ success: true, stopped: 1, force_killed: 0 });
+    try {
+      const { container, findByText } = render(<CustomPlayButton appId={100} />);
+      expect(await findByText("Resume")).toBeInTheDocument();
+      await waitFor(() => expect(getCachedGameDetail).toHaveBeenCalled());
+      await act(async () => {
+        container.querySelector<HTMLElement>(".romm-play-stop")!.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(showStopGameModal).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(backend.stopRunningGame).toHaveBeenCalledWith(42));
+    } finally {
+      vi.mocked(isSessionActive).mockReturnValue(false);
+      vi.mocked(isAppRunning).mockReturnValue(false);
       ua.mockRestore();
     }
   });

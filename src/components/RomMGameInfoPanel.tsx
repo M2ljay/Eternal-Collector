@@ -50,12 +50,12 @@ import { ExtensionOverviewCards, ExtensionTabPane } from "./GamePageExtensions";
 import { CoreHltbGameInfo } from "./CoreGameViewParts";
 import { CommunityPane } from "./CommunityPane";
 import { ActivityFeed } from "./ActivityFeed";
-import { DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
+import { COLLECTOR_MODS_TAB, DEFAULT_ROM_TAB, romTabFor } from "../utils/coreGameView";
 import { nativeLook } from "../utils/nativeLook";
 import { holdScreens, openScreenTwoTab, returnToPlayBar, scrollToScreenOne } from "../utils/scrollHelpers";
 import { onRomTabRequest, takeRomTabRequest } from "../utils/romTabRequest";
 import { CoreStars } from "./CoreStars";
-import { showModsModal } from "./ModsModal";
+import { ModsTab } from "./ModsTab";
 
 function pageLocale(): string {
   return globalThis.navigator.language || "en";
@@ -261,9 +261,15 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
   const corePage = nativeLook();
   const extensionTabs = visibleExtensions(extensions, "tab", ctx);
   const activeExtension = extensionTabs.find((e) => extensionTabKey(e.extension.id) === state.activeTab) ?? null;
-  // An extension tab that unregistered or stopped being available leaves the
-  // user on Activity, the first tab, instead of an empty body.
-  const activeTab = state.activeTab.startsWith("ext:") && !activeExtension ? DEFAULT_ROM_TAB : state.activeTab;
+  const forgeTab = extensionTabs.some((e) => e.extension.id === FORGE_MODS_EXTENSION_ID);
+  const ownModsTab = corePage && !!state.installed && !forgeTab;
+  // An extension tab that unregistered or stopped being available (or the own
+  // Mods tab once Forge's takes over) leaves the user on Activity, the first
+  // tab, instead of an empty body.
+  const activeTab =
+    (state.activeTab.startsWith("ext:") && !activeExtension) || (state.activeTab === COLLECTOR_MODS_TAB && !ownModsTab)
+      ? DEFAULT_ROM_TAB
+      : state.activeTab;
   const tabState = activeTab === state.activeTab ? state : { ...state, activeTab };
   const openTab = (tabId: string) => {
     const tab = romTabFor(tabId);
@@ -283,19 +289,21 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
     setState((prev) => ({ ...prev, propertiesOpen: false, biosFocusRequest: 0 }));
   };
   const propertiesOpen = activeTab === "gameinfo" && !!state.propertiesOpen;
-  // Enhancements (Community) opens Forge's Mods tab when Forge is on the page, else The Collector's own Mods panel.
-  const forgeTab = extensionTabs.some((e) => e.extension.id === FORGE_MODS_EXTENSION_ID);
+  // Enhancements (Community) opens Forge's Mods tab when Forge is on the page, else The Collector's own Mods tab.
   const openEnhancements = forgeTab
     ? () => openExtensionTab(FORGE_MODS_EXTENSION_ID)
-    : corePage && state.installed
-      ? () => showModsModal(romId, state.romName)
+    : ownModsTab
+      ? () => openTab(COLLECTOR_MODS_TAB)
       : null;
   const paneCtx = { appId, binding: bindRomInState(romId, setState), state: tabState };
-  const extensionTabItems = extensionTabs.map((e) => ({
-    id: extensionTabKey(e.extension.id),
-    label: extensionLabel(e.extension, ctx.locale),
-    order: e.extension.order ?? DEFAULT_EXTENSION_ORDER,
-  }));
+  const extensionTabItems = [
+    ...extensionTabs.map((e) => ({
+      id: extensionTabKey(e.extension.id),
+      label: extensionLabel(e.extension, ctx.locale),
+      order: e.extension.order ?? DEFAULT_EXTENSION_ORDER,
+    })),
+    ...(ownModsTab ? [{ id: COLLECTOR_MODS_TAB, label: "Mods", order: Number.MAX_SAFE_INTEGER }] : []),
+  ];
   // LB / RB switch tabs from anywhere on screen two: the handler sits on the
   // Focusable holding both the tab bar and the content, as Steam's tabbed page
   // does. Not @decky/ui's Tabs: Core and Forge wrap that component for Steam's
@@ -335,6 +343,9 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
       >
         {activeTab === "activity" ? <ExtensionOverviewCards key="ext-cards" entries={extensions} ctx={ctx} /> : null}
         {activeExtension ? <ExtensionTabPane key="ext-tab" entry={activeExtension} ctx={ctx} /> : null}
+        {activeTab === COLLECTOR_MODS_TAB ? (
+          <ModsTab key={`mods-${romId}`} romId={romId} gameName={state.romName} />
+        ) : null}
         {/* Mounted for every ROM and rendering nothing unless Activity (where it
             draws the activity feed with its digest) or Your stuff (the achievements
             section) is open. That is load-bearing:

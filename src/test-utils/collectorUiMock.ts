@@ -13,6 +13,7 @@ type FocusableProps = {
   className?: string;
   onActivate?: () => void;
   onClick?: () => void;
+  onGamepadFocus?: (e: { currentTarget: EventTarget | null }) => void;
   preferredFocus?: boolean;
   "flow-children"?: string;
   "aria-label"?: string;
@@ -36,6 +37,7 @@ export function collectorUiMock() {
           "data-flow": p["flow-children"],
           "data-preferred-focus": p.preferredFocus ? "true" : undefined,
           onClick: p.onActivate ?? p.onClick,
+          onFocus: p.onGamepadFocus,
         },
         p.children,
       );

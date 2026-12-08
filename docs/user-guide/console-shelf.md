@@ -18,6 +18,8 @@ cover from Steam when it has one. The page is titled with the console's name as 
 PlayStation, which is **PlayStation 1**, and the original Xbox, which is **Xbox (Original)** (RomM calls them just
 "PlayStation" and "Xbox", the families' names).
 
+- A line above the games names the game you are on, with the console's game count on the right (**48 GAMES**). A
+  selected game lifts slightly with a short red line along the bottom of its cover, as Core's Library does.
 - **Continue** comes first: the game from this console you played most recently.
 - **All games** follows, alphabetically, in rows of six. Long lists load 100 games at a time; **Show more** at the
   bottom loads the next ones.

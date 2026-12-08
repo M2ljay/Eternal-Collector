@@ -73,6 +73,8 @@ import { VersionErrorCard, useVersionError } from "./VersionErrorCard";
 import { WarningCard } from "./WarningCard";
 import { DownloadProgressRow } from "./DownloadProgressRow";
 import { GoalsQamSection } from "./achievements/GoalsQamSection";
+import { QamPrimary, QamRow, QamStyles } from "./QamRows";
+import { nativeLook } from "../utils/nativePress";
 import { MigrationBlockedPage } from "./MigrationBlockedPage";
 import { SettingsResetBanner } from "./SettingsResetBanner";
 import { PlaytimeScopeBanner } from "./PlaytimeScopeBanner";
@@ -81,6 +83,18 @@ import type { SyncProgress, SyncStage, SyncStats, SyncPreview, SyncPreviewSummar
 import { detach } from "../utils/detach";
 import { wrapText } from "../utils/textStyles";
 import { core, tint } from "../theme/coreTokens";
+
+/** The panel's sub-pages, in their order at its foot. */
+const SUB_PAGES: readonly [Exclude<Page, "main">, string][] = [
+  ["library", "Library"],
+  ["achievements", "Achievements"],
+  ["system", "System"],
+  ["settings", "Settings"],
+  ["data", "Data Management"],
+];
+
+const BACKEND_FAILED_NOTE = "Plugin backend failed to start — check Decky logs.";
+const FORCE_FULL_SYNC_NOTE = "Next sync checks every game again, not just what changed";
 
 interface MainPageProps {
   onNavigate: (page: Exclude<Page, "main">) => void;
@@ -464,6 +478,7 @@ function endsWatchedRun(watched: string | null, runId: string): boolean {
 }
 
 export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
+  const coreQam = nativeLook();
   // Both facts are owned by `utils/syncStatsStore.ts`: seven refresh sites in
   // this file ask for them, and the store is what keeps an older answer from
   // landing last and overwriting a newer one. What stays here is the SCHEDULE —
@@ -1175,6 +1190,22 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
   // written starts from the beginning and must read "Sync Library".
   const canResume = incompleteAttempt && stats.roms > 0 && skipAuthoritySurvives;
   const syncButtonLabel = canResume ? "Resume Sync" : "Sync Library";
+  const forceFullSync = () => {
+    detach(
+      (async () => {
+        try {
+          const result = await clearSyncCache();
+          showTransientStatus(result.message);
+        } catch {
+          showTransientStatus("Failed to clear sync cache");
+        }
+        // The clear just CHANGED the stats, so this re-read must
+        // not join one issued before it — see
+        // refreshSyncStatsAfterChange.
+        detach(refreshSyncStatsAfterChange());
+      })(),
+    );
+  };
   const resumeScopeText = canResume && resumableGames > 0 ? formatResumeScope(resumableGames) : null;
 
   if (versionError) {
@@ -1441,25 +1472,39 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
           runTotalItems={budgetStatus?.run_total_items ?? null}
         />
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
-            bottomSeparator="none"
-            onClick={() => {
-              detach(handleSync());
-            }}
-            disabled={connectionUnavailable}
-            description={resumeScopeText ?? undefined}
-          >
-            {syncButtonLabel}
-          </ButtonItem>
+          {coreQam ? (
+            <QamPrimary
+              label={syncButtonLabel}
+              onPress={() => {
+                detach(handleSync());
+              }}
+              disabled={connectionUnavailable}
+              note={resumeScopeText ?? undefined}
+              testId="qam-sync"
+            />
+          ) : (
+            <ButtonItem
+              layout="below"
+              bottomSeparator="none"
+              onClick={() => {
+                detach(handleSync());
+              }}
+              disabled={connectionUnavailable}
+              description={resumeScopeText ?? undefined}
+            >
+              {syncButtonLabel}
+            </ButtonItem>
+          )}
         </PanelSectionRow>
         <PanelSectionRow>
-          <ToggleField
-            label="Skip Preview"
-            checked={skipPreview}
-            onChange={onSkipPreviewChange}
-            bottomSeparator="none"
-          />
+          <div className={coreQam ? "romm-qam-toggle" : undefined}>
+            <ToggleField
+              label="Skip Preview"
+              checked={skipPreview}
+              onChange={onSkipPreviewChange}
+              bottomSeparator="none"
+            />
+          </div>
         </PanelSectionRow>
         {/* Visible whenever ANY terminal run is recorded — a completed run OR a
             cancelled/interrupted/errored attempt. A resume (last_attempt set,
@@ -1474,30 +1519,26 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             truthful rather than blanking it to "Never". */}
         {(stats?.last_sync || stats?.last_attempt) && (
           <PanelSectionRow>
-            <ButtonItem
-              layout="below"
-              bottomSeparator="none"
-              description="Next sync checks every game again, not just what changed"
-              onClick={() => {
-                detach(
-                  (async () => {
-                    try {
-                      const result = await clearSyncCache();
-                      showTransientStatus(result.message);
-                    } catch {
-                      showTransientStatus("Failed to clear sync cache");
-                    }
-                    // The clear just CHANGED the stats, so this re-read must
-                    // not join one issued before it — see
-                    // refreshSyncStatsAfterChange.
-                    detach(refreshSyncStatsAfterChange());
-                  })(),
-                );
-              }}
-              disabled={connectionUnavailable}
-            >
-              Force Full Sync
-            </ButtonItem>
+            {coreQam ? (
+              <QamRow
+                quiet
+                label="Force Full Sync"
+                note={FORCE_FULL_SYNC_NOTE}
+                onPress={forceFullSync}
+                disabled={connectionUnavailable}
+                testId="qam-force-full-sync"
+              />
+            ) : (
+              <ButtonItem
+                layout="below"
+                bottomSeparator="none"
+                description={FORCE_FULL_SYNC_NOTE}
+                onClick={forceFullSync}
+                disabled={connectionUnavailable}
+              >
+                Force Full Sync
+              </ButtonItem>
+            )}
           </PanelSectionRow>
         )}
       </>
@@ -1506,6 +1547,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
 
   return (
     <>
+      {coreQam && <QamStyles />}
       {settingsReset.pending && <SettingsResetBanner backedUpTo={settingsReset.backedUpTo} />}
       {playtimeScope.pending && <PlaytimeScopeBanner />}
       {/* Untitled status block (Connection / Last sync / Library / Steam memory)
@@ -1523,31 +1565,46 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
           </PanelSectionRow>
         )}
         <PanelSectionRow>
-          <Field
-            label="Connection"
-            focusable={true}
-            bottomSeparator="none"
-            description={
-              connected === "backend_failed" ? "Plugin backend failed to start — check Decky logs." : undefined
-            }
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <ConnectionIndicator connected={connected} failure={connectionFailure} />
-            </div>
-          </Field>
+          {coreQam ? (
+            <QamRow
+              label="Connection"
+              note={connected === "backend_failed" ? BACKEND_FAILED_NOTE : undefined}
+              value={<ConnectionIndicator connected={connected} failure={connectionFailure} />}
+              testId="qam-connection"
+            />
+          ) : (
+            <Field
+              label="Connection"
+              focusable={true}
+              bottomSeparator="none"
+              description={connected === "backend_failed" ? BACKEND_FAILED_NOTE : undefined}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <ConnectionIndicator connected={connected} failure={connectionFailure} />
+              </div>
+            </Field>
+          )}
         </PanelSectionRow>
         {stats && (
           <>
             <PanelSectionRow>
-              <Field label="Last sync" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
-                {lastSyncValue(stats)}
-              </Field>
+              {coreQam ? (
+                <QamRow label="Last sync" value={lastSyncValue(stats)} testId="qam-last-sync" />
+              ) : (
+                <Field label="Last sync" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
+                  {lastSyncValue(stats)}
+                </Field>
+              )}
             </PanelSectionRow>
             {stats.roms > 0 && (
               <PanelSectionRow>
-                <Field label="Library" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
-                  <span style={{ fontSize: "12px", whiteSpace: "nowrap" }}>{formatLibraryLine(stats)}</span>
-                </Field>
+                {coreQam ? (
+                  <QamRow label="Library" value={formatLibraryLine(stats)} testId="qam-library-line" />
+                ) : (
+                  <Field label="Library" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
+                    <span style={{ fontSize: "12px", whiteSpace: "nowrap" }}>{formatLibraryLine(stats)}</span>
+                  </Field>
+                )}
               </PanelSectionRow>
             )}
           </>
@@ -1709,9 +1766,13 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             </PanelSectionRow>
           )}
           <PanelSectionRow>
-            <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("downloads")}>
-              View All
-            </ButtonItem>
+            {coreQam ? (
+              <QamRow label="View All" onPress={() => onNavigate("downloads")} testId="qam-nav-downloads" />
+            ) : (
+              <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("downloads")}>
+                View All
+              </ButtonItem>
+            )}
           </PanelSectionRow>
           <BlockSeparator />
         </PanelSection>
@@ -1720,31 +1781,17 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
       <GoalsQamSection onOpen={() => onNavigate("achievements")} />
 
       <PanelSection>
-        <PanelSectionRow>
-          <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("library")}>
-            Library
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("achievements")}>
-            Achievements
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("system")}>
-            System
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("settings")}>
-            Settings
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("data")}>
-            Data Management
-          </ButtonItem>
-        </PanelSectionRow>
+        {SUB_PAGES.map(([page, label]) => (
+          <PanelSectionRow key={page}>
+            {coreQam ? (
+              <QamRow label={label} onPress={() => onNavigate(page)} testId={`qam-nav-${page}`} />
+            ) : (
+              <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate(page)}>
+                {label}
+              </ButtonItem>
+            )}
+          </PanelSectionRow>
+        ))}
       </PanelSection>
     </>
   );

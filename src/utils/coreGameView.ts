@@ -295,6 +295,12 @@ export type RomTabId = (typeof ROM_TABS)[number]["id"];
 export const DEFAULT_ROM_TAB: RomTabId = "activity";
 
 /**
+ * The Collector's own Mods tab: the Windows page's last tab for an installed game when no other plugin (Forge)
+ * registered a Mods tab. Not one of `ROM_TABS`, which every ROM shows.
+ */
+export const COLLECTOR_MODS_TAB = "mods";
+
+/**
  * Where a pane lives among the five tabs. The pane names are the tabs of
  * earlier builds (still sent by `romm_tab_switch` and the Overview cards), so a
  * request for one opens the tab that holds it now.
@@ -334,10 +340,13 @@ export function adjacentTab(tabs: readonly string[], active: string, step: -1 | 
   return tabs[at + step] ?? null;
 }
 
-/** The tab to open for *id*: a tab id as is, a pane name mapped, an extension key as is; anything else is null. */
+/**
+ * The tab to open for *id*: a tab id as is (The Collector's Mods tab included), a pane name mapped, an extension key
+ * as is; anything else is null.
+ */
 export function romTabFor(id: unknown): string | null {
   if (typeof id !== "string" || id === "") return null;
-  if (id.startsWith("ext:")) return id;
+  if (id.startsWith("ext:") || id === COLLECTOR_MODS_TAB) return id;
   if (ROM_TABS.some((t) => t.id === id)) return id;
   return PANE_TAB[id] ?? null;
 }

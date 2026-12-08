@@ -303,7 +303,9 @@ type RomPageContext = {
   `@decky/ui` (`Focusable`, `DialogButton`); the tab body and the card stack sit inside the panel's `Focusable`.
 - **Mods panel.** The play bar has no Mods button (Core 3.4.19's play bar: Favorite, controller layout, Properties).
   Community's **Enhancements** card opens Forge's tab when an extension with id `forge.mods` is registered, else The
-  Collector's Mods panel (Windows look, installed games), and is left out when neither can open.
+  Collector's own Mods tab (Windows look, installed games; its count, Browse mods into the Mods panel, and Option B rows
+  with the built-in toggles: [ROM Game Page](rom-game-page.md#the-collectors-mods-tab)), and is left out when neither
+  can open. The own tab is never drawn beside Forge's: a registered `forge.mods` tab replaces it.
 
 ### Mods bridge
 

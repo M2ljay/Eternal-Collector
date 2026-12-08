@@ -22,6 +22,9 @@ export const PLAY_SLOT = {
   fontWeight: 600,
   throbberPx: 16,
   throbberGapPx: 6,
+  /** The stop button beside a running game's Resume: square, the slot's height, this far from the slot. */
+  stopPx: 42,
+  stopGapPx: 8,
 } as const;
 
 /** One way to say a state: its text, and whether the throbber is drawn before it. */

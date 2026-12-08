@@ -67,6 +67,12 @@ export const HERO_TINT = {
   gradient: "linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0.72) 100%)",
 } as const;
 
+/**
+ * The Collector's own Mods tab (`ModsTab`, Core 3.4.23 queue AC4): the count and Browse mods over a hairline, then
+ * Option B rows straight on the starfield, a hairline under each, Core's row focus; toggles are Steam's, in Core's pill.
+ */
+export const MODS_TAB = { hairline: "rgba(255, 255, 255, 0.08)" } as const;
+
 export const GAME_VIEW = { playbar: 80, footer: 40, logo: 120, brightness: 0.6 } as const;
 
 /**
@@ -81,12 +87,17 @@ export const BIOS_WARNING = { fill: "#23282E", text: "#9AA3AE", accent: "#E0314A
  * Gunmetal, white text, Core's crimson fill from the left for progress; the menu part inside the slot behind a 1px
  * divider. Focus on either part is the `#4B545D` plate and the 28 x 3 crimson line inside it, drawn by `::after` so the
  * progress fill cannot cover it, with a 1px gunmetal keyline so it reads over the crimson fill; no ring.
+ * Resume (`.romm-play-slot-primary`) is Core's primary instead: flat crimson with the white short line. A running game's
+ * stop X (`.romm-play-stop`) is its own square button beside the slot in a row (`.romm-play-group`), the slot's height,
+ * 8px away; gunmetal at rest, the grey plate and the crimson short line when focused.
  */
 export function playSlotCss(view: string, bar: string, fill: string): string {
   const S = PLAY_SLOT;
   const slot = `${view} .romm-play-slot${PRIMARY_BOOST}`;
   const main = `${slot} > .romm-play-slot-main`;
   const menu = `${slot} > .romm-play-slot-menu`;
+  const group = `${view} .romm-play-group${PRIMARY_BOOST}`;
+  const stop = `${group} > .romm-play-stop`;
   const focused = (sel: string) => `${sel}:is(.gpfocus, :focus-visible)`;
   return `
 ${slot} { position: relative !important; display: flex !important; flex-direction: row !important; align-items: stretch !important; flex: 0 0 auto !important; box-sizing: border-box !important; width: ${S.widthPx}px !important; min-width: ${S.widthPx}px !important; max-width: ${S.widthPx}px !important; height: ${S.heightPx}px !important; min-height: ${S.heightPx}px !important; max-height: ${S.heightPx}px !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; border: 0 !important; border-radius: ${S.radiusPx}px !important; background: ${S.fill} !important; color: ${S.text} !important; box-shadow: none !important; outline: none !important; filter: none !important; transform: none !important; animation: none !important; }
@@ -100,6 +111,14 @@ ${slot} .romm-play-slot-throbber { position: relative; z-index: 1; display: inli
 ${focused(main)}, ${focused(menu)} { background: ${fill} !important; background-image: none !important; color: ${S.text} !important; outline: none !important; box-shadow: none !important; }
 ${focused(main)}::after, ${focused(menu)}::after { content: "" !important; display: block !important; position: absolute !important; z-index: 2 !important; left: 50% !important; bottom: 4px !important; top: auto !important; width: 28px !important; height: 3px !important; margin-left: -14px !important; border-radius: 2px !important; background: ${bar} !important; box-shadow: 0 0 0 1px ${S.fill} !important; opacity: 1 !important; pointer-events: none !important; }
 ${main}::before, ${menu}::before, ${main}:not(.gpfocus):not(:focus-visible)::after, ${menu}:not(.gpfocus):not(:focus-visible)::after { content: none !important; }
+${focused(`${main}.romm-play-slot-primary`)} { background: ${S.progress} !important; }
+${focused(`${main}.romm-play-slot-primary`)}::after { background: ${S.text} !important; box-shadow: none !important; }
+${group} { display: flex !important; flex-direction: row !important; align-items: center !important; flex: 0 0 auto !important; gap: ${S.stopGapPx}px !important; margin: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; }
+${stop} { position: relative !important; display: flex !important; align-items: center !important; justify-content: center !important; flex: 0 0 ${S.stopPx}px !important; box-sizing: border-box !important; width: ${S.stopPx}px !important; min-width: ${S.stopPx}px !important; height: ${S.heightPx}px !important; min-height: ${S.heightPx}px !important; max-height: ${S.heightPx}px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: ${S.radiusPx}px !important; background: ${S.fill} !important; background-image: none !important; color: ${S.text} !important; box-shadow: none !important; outline: none !important; filter: none !important; transform: none !important; animation: none !important; }
+${stop} svg { display: block; width: 12px; height: auto; color: ${S.text}; }
+${focused(stop)} { background: ${fill} !important; }
+${focused(stop)}::after { content: "" !important; display: block !important; position: absolute !important; z-index: 2 !important; left: 50% !important; bottom: 4px !important; top: auto !important; width: 28px !important; height: 3px !important; margin-left: -14px !important; border-radius: 2px !important; background: ${bar} !important; opacity: 1 !important; pointer-events: none !important; }
+${stop}::before, ${stop}:not(.gpfocus):not(:focus-visible)::after { content: none !important; }
 `;
 }
 
@@ -178,7 +197,7 @@ ${page} > .${CORE_STARS_CLASS} { display: block; position: absolute; inset: 0; w
 ${page}[data-core-ui-host="1"] > .${CORE_STARS_CLASS} { display: none; }
 ${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: 0 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: center; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
 ${view} :is(.romm-native-play, .romm-btn-play) { box-shadow: none !important; outline: none !important; }
-${primaryButtonCss(primaryRest, primaryFocus, { restFill: core.gunmetalRaised, restText: core.steel })}
+${primaryButtonCss(primaryRest, primaryFocus, { restFill: PLAY_SLOT.fill, restText: core.white })}
 ${view} .romm-native-play svg { width: ${px(ps.playGlyphPx)}; height: ${px(ps.playGlyphPx)}; }
 ${view} :is(.romm-native-play, .romm-native-install) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 12px !important; box-sizing: border-box; }
 ${view} :is(.romm-native-play, .romm-native-install) > * { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; margin: 0 !important; position: static !important; }
@@ -297,6 +316,16 @@ ${view} .romm-wizard-btn { background: ${core.gunmetalRaised} !important; color:
 ${view} .romm-wizard-btn-primary { color: ${core.white} !important; }
 ${view} .romm-wizard-btn:is(.gpfocus, :focus, :focus-visible, :hover) { ${short}; }
 ${view} .romm-ext-card :is(div, span) { white-space: normal !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+${view} .romm-mods-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin: 0 0 ${px(ps.sectionGapPx)}; padding: 0 0 12px; border-bottom: 1px solid ${MODS_TAB.hairline}; }
+${view} .romm-mods-count { font-size: 18px; font-weight: 500; line-height: 32px; color: ${core.white}; font-variant-numeric: tabular-nums; }
+${view} .romm-mods-btn { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; height: 40px !important; padding: 0 20px !important; background: ${core.gunmetalRaised} !important; background-image: none !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; outline: none !important; font-size: 16px !important; font-weight: 500 !important; }
+${view} .romm-mods-btn:is(.gpfocus, :focus-visible) { ${short}; }
+${view} .romm-mods-section + .romm-mods-section { margin-top: ${px(ps.sectionGapPx)}; }
+${view} .romm-mods-row { display: flex !important; align-items: center; justify-content: space-between; gap: 20px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 20px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid ${MODS_TAB.hairline} !important; border-radius: ${r.control} !important; box-shadow: none !important; outline: none !important; color: ${core.steel}; }
+${view} .romm-mods-row.gpfocus { ${row}; }
+${view} .romm-mods-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; color: ${core.white}; }
+${view} .romm-mods-row-meta { flex: 0 0 auto; font-size: 14px; color: ${core.hint}; font-variant-numeric: tabular-nums; }
+${view} .romm-mods-toggle { border-bottom: 1px solid ${MODS_TAB.hairline}; }
 ${playSlotCss(view, f.bar, f.fill)}
 ${button} { background: ${core.gunmetalRaised} !important; color: ${core.steel} !important; border: 0 !important; border-radius: ${r.control} !important; box-shadow: none !important; font-size: 16px !important; font-weight: 500 !important; }
 ${button}.gpfocus, ${button}:focus-visible { ${short}; }

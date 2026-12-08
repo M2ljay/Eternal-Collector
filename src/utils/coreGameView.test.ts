@@ -155,6 +155,7 @@ describe("romTabFor", () => {
   it("keeps a tab id and an extension key as they are", () => {
     for (const t of ROM_TABS) expect(romTabFor(t.id)).toBe(t.id);
     expect(romTabFor("ext:forge.mods")).toBe("ext:forge.mods");
+    expect(romTabFor("mods")).toBe("mods");
   });
 
   it("opens the tab that holds a pane of an earlier build", () => {

@@ -50,7 +50,9 @@ export const GameCase: FC<{
   saveSyncEnabled: boolean;
   continueCase?: boolean;
   preferredFocus?: boolean;
-}> = ({ game, kind, saveSyncEnabled, continueCase = false, preferredFocus = false }) => {
+  /** Told when this case takes the gamepad focus (the page's title strip names the focused game). */
+  onFocusGame?: (game: ConsoleGame) => void;
+}> = ({ game, kind, saveSyncEnabled, continueCase = false, preferredFocus = false, onFocusGame }) => {
   const open = () => Navigation.Navigate(`/library/app/${game.app_id}`);
   const chips = [saveChip(game, saveSyncEnabled), ...achievementChips(game)].filter((c): c is Chip => c !== null);
   const classes = ["tc-case", `tc-case--${kind}`, continueCase ? "tc-case--continue" : ""].filter(Boolean).join(" ");
@@ -63,7 +65,10 @@ export const GameCase: FC<{
       aria-label={game.name}
       onActivate={open}
       onClick={open}
-      onGamepadFocus={(e) => scrollIntoPage(e.currentTarget)}
+      onGamepadFocus={(e) => {
+        onFocusGame?.(game);
+        scrollIntoPage(e.currentTarget);
+      }}
     >
       <div className="tc-case__shell">
         <CapsuleArt

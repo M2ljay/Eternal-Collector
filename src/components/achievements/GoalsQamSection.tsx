@@ -11,6 +11,8 @@ import { debugLog, getAchievementGoals } from "../../api/backend";
 import type { OverviewGoal } from "../../types";
 import { core } from "../../theme/coreTokens";
 import { detach } from "../../utils/detach";
+import { nativeLook } from "../../utils/nativePress";
+import { QamRow } from "../QamRows";
 
 export const QAM_GOAL_LIMIT = 3;
 
@@ -43,22 +45,32 @@ export const GoalsQamSection: FC<{ onOpen: () => void }> = ({ onOpen }) => {
     <PanelSection title={`Goals (${total})`}>
       {open.map((goal) => (
         <PanelSectionRow key={`${goal.ra_game_id}-${goal.achievement_id}`}>
-          <Field
-            label={
-              <span style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: "13px", color: core.text }}>{goal.title}</span>
-                <span style={{ fontSize: "11px", color: core.hint }}>{`${goal.game_title} · ${goal.points} pts`}</span>
-              </span>
-            }
-            focusable={true}
-            bottomSeparator="none"
-          />
+          {nativeLook() ? (
+            <QamRow label={goal.title} note={`${goal.game_title} · ${goal.points} pts`} />
+          ) : (
+            <Field
+              label={
+                <span style={{ display: "flex", flexDirection: "column" }}>
+                  <span style={{ fontSize: "13px", color: core.text }}>{goal.title}</span>
+                  <span
+                    style={{ fontSize: "11px", color: core.hint }}
+                  >{`${goal.game_title} · ${goal.points} pts`}</span>
+                </span>
+              }
+              focusable={true}
+              bottomSeparator="none"
+            />
+          )}
         </PanelSectionRow>
       ))}
       <PanelSectionRow>
-        <ButtonItem layout="below" bottomSeparator="none" onClick={onOpen}>
-          All goals and unlock timeline
-        </ButtonItem>
+        {nativeLook() ? (
+          <QamRow label="All goals and unlock timeline" onPress={onOpen} testId="qam-nav-goals" />
+        ) : (
+          <ButtonItem layout="below" bottomSeparator="none" onClick={onOpen}>
+            All goals and unlock timeline
+          </ButtonItem>
+        )}
       </PanelSectionRow>
     </PanelSection>
   );

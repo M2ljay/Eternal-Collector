@@ -11,10 +11,9 @@
 import type { ReactNode } from "react";
 import { DialogButton, Focusable } from "@decky/ui";
 import { appActionButtonClasses, findSP, playSectionClasses } from "./deckyUiInternals";
+import { nativeLook, pressOnce } from "./nativePress";
 
-export function nativeLook(): boolean {
-  return navigator.userAgent.includes("Windows");
-}
+export { nativeLook, pressOnce };
 
 export function joinCls(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
@@ -41,23 +40,6 @@ function nativeMenuKey(title: string | undefined): object | null | undefined {
   if (!title) return null;
   if (!nativeMenuKeys.has(title)) nativeMenuKeys.set(title, {});
   return nativeMenuKeys.get(title);
-}
-
-const nativePressAt = new WeakMap<object, number>();
-
-/** Wrap `fn` so presses sharing `key` (or `fn` itself) within 500ms run it only once. */
-export function pressOnce<A extends unknown[]>(
-  fn: ((...args: A) => unknown) | undefined,
-  key: object | null | undefined,
-): (...args: A) => unknown {
-  const k: object | null | undefined = key || fn;
-  return (...args: A) => {
-    if (!k) return fn?.(...args);
-    const now = Date.now();
-    if (now - (nativePressAt.get(k) || 0) < 500) return;
-    nativePressAt.set(k, now);
-    return fn?.(...args);
-  };
 }
 
 export function ensureNativeLookStyles(): void {

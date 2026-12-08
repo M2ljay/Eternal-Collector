@@ -1420,7 +1420,8 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
   // Running overlay (#1313) — top precedence over install/conflict/download. The
   // green Resume button brings the live session to front via `handleResumeGame`;
   // a chevron beside it opens the Stop Game action, which confirms and then has
-  // the backend terminate the emulator. No Uninstall entry here — uninstalling a
+  // the backend terminate the emulator. On Windows (Core 3.4.23) Stop Game is an
+  // X button of its own beside Resume instead of a one-item menu. No Uninstall entry here — uninstalling a
   // running game is a footgun.
   if (isRunning) {
     if (nativeLook()) {
@@ -1431,7 +1432,14 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
           onPress={() => {
             detach(handleResumeGame());
           }}
-          menu={{ kind: "chevron", label: "Game actions", onPress: (e) => showRunningActionsMenu(e as MouseEvent) }}
+          primary
+          stop={{
+            label: stopPending ? "Stopping..." : "Stop game",
+            busy: stopPending,
+            onPress: () => {
+              detach(handleStopGame());
+            },
+          }}
           nav={mainNav}
           containerRef={containerRef}
           onFocus={scrollToTop}

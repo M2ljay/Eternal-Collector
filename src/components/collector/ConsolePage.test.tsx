@@ -256,4 +256,26 @@ describe("chips", () => {
       ).map((c) => c.text),
     ).toEqual(["40 / 40", "Hardcore", "Mastered"]);
   });
+
+  it("names the focused game in the strip over the grid, with the game count on the right (AA4)", async () => {
+    vi.mocked(getConsoleGames).mockResolvedValue(
+      page([game(1, { name: "Okami" }), game(2, { name: "Ape Escape" })], { total: 48 }),
+    );
+    render(<ConsolePage />);
+    await settle();
+
+    const strip = screen.getByTestId("console-strip");
+    // Before any focus move: the game the page puts the focus on.
+    expect(strip.querySelector(".tc-strip__title")!.textContent).toBe("Okami");
+    expect(strip.querySelector(".tc-page__count")!.textContent).toBe("48 games");
+
+    fireEvent.focus(document.querySelector('.tc-case[data-rom-id="2"]')!);
+    expect(strip.querySelector(".tc-strip__title")!.textContent).toBe("Ape Escape");
+  });
+
+  it("keeps the strip's height from the first paint, before the games arrive", () => {
+    vi.mocked(getConsoleGames).mockReturnValue(new Promise(() => undefined));
+    render(<ConsolePage />);
+    expect(screen.getByTestId("console-strip").querySelector(".tc-strip__title")!.textContent).toBe("");
+  });
 });

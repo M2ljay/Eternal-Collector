@@ -15,6 +15,7 @@ import { render, act } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ComponentProps } from "react";
 import { GamepadButton, NavEntryPositionPreferences } from "@decky/ui";
 import { RomMGameInfoPanel } from "./RomMGameInfoPanel";
+import { _resetGamePageExtensionsForTests, registerGamePageExtension } from "../utils/gamePageExtensions";
 import * as backend from "../api/backend";
 import type { CachedGameDetail } from "../api/backend";
 import * as cachedStore from "../utils/cachedGameDetailStore";
@@ -5805,6 +5806,76 @@ describe("RomMGameInfoPanel", () => {
 
       expect(queryByTestId("saves-tab")).not.toBeNull();
       expect(queryByTestId("slot-setup-wizard")).toBeNull();
+    });
+  });
+
+  describe("The Collector's own Mods tab on Windows (AC4)", () => {
+    afterEach(() => {
+      act(() => {
+        _resetGamePageExtensionsForTests();
+      });
+    });
+
+    async function renderInstalled(installed: boolean) {
+      vi.mocked(cachedStore.getCachedGameDetail).mockResolvedValue({
+        found: true,
+        rom_id: 5,
+        rom_name: "Okami",
+        platform_slug: "ps2",
+        installed,
+        metadata: makeMetadata(),
+        stale_fields: [],
+      });
+      vi.mocked(backend.getGameMods).mockResolvedValue({
+        success: true,
+        emulator: null,
+        game_id: null,
+        targets: [],
+        omitted: [],
+        note: null,
+      });
+      const utils = render(
+        <div className="romm-game-view">
+          <RomMGameInfoPanel appId={testAppId} />
+        </div>,
+      );
+      await flushAsync();
+      await flushAsync();
+      return utils;
+    }
+
+    const tabLabels = () => Array.from(document.querySelectorAll(".romm-tab")).map((t) => t.textContent);
+
+    it("comes last for an installed game and opens the Mods tab in place", async () => {
+      const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+      vi.mocked(holdScreens).mockReturnValue(() => {});
+      try {
+        await renderInstalled(true);
+        expect(tabLabels()[tabLabels().length - 1]).toBe("Mods");
+        await pressTab("Mods");
+        await flushAsync();
+        expect(activeTabLabel()).toBe("Mods");
+        expect(document.querySelector('[data-testid="collector-mods-tab"]')).not.toBeNull();
+      } finally {
+        ua.mockRestore();
+      }
+    });
+
+    it("gives way to Forge's Mods tab, and is not offered for a game that is not installed", async () => {
+      const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+      vi.mocked(holdScreens).mockReturnValue(() => {});
+      try {
+        registerGamePageExtension({ id: "forge.mods", kind: "tab", label: "Mods", render: () => "FORGE" });
+        const first = await renderInstalled(true);
+        expect(tabLabels().filter((l) => l === "Mods")).toHaveLength(1);
+        expect(document.querySelector('.romm-tab[data-tab-id="mods"]')).toBeNull();
+        first.unmount();
+        _resetGamePageExtensionsForTests();
+        await renderInstalled(false);
+        expect(tabLabels()).not.toContain("Mods");
+      } finally {
+        ua.mockRestore();
+      }
     });
   });
 });

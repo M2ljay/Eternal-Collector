@@ -16,7 +16,9 @@ games appear in the Steam Library with cover art, metadata, and organized into c
 ## Starting a Sync
 
 1. Open the QAM and navigate to the plugin
-2. Tap **Sync Library** on the main page
+2. Tap **Sync Library** on the main page (on Windows the panel is drawn in Core's look: plain rows with their values on
+   the right, **Sync Library** as the one button, **Skip Preview** as a switch under it and **Force Full Sync** as a
+   quieter row below that; the pages at the bottom, Library to Data Management, are rows with an arrow)
 3. The plugin works out what would change and shows you a preview; tap **Apply Sync** to start the run, or **Cancel** to
    throw the preview away (with **Skip Preview** switched on, the run starts straight away instead)
 4. A progress bar shows the sync status

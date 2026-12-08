@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.34.9
+
+- ROM page (Windows, with Core 3.4.23): **Play** and **Resume** rest in dark gunmetal and turn flat crimson with a short
+  white line when selected. While a game runs, **Resume** fills Play's spot and the **X** that stops the game is a
+  button of its own just right of it, the same height, with a small gap, instead of a menu behind a chevron. Stopping
+  still asks you first.
+- ROM page (Windows): without Forge, an installed game gets a **Mods** tab of The Collector's own, laid out like Core's
+  Steam Mods tab: how many mods are installed and **Browse mods** first, then the installed mods and the game's built-in
+  codes and patches as plain rows on the stars, the codes with Core's on/off switches. Community's **Enhancements**
+  opens it. With Forge installed, the Mods tab stays Forge's.
+- Console pages: a line above the games names the game you are on, with the console's game count on the right
+  (**48 GAMES**). A selected cover lifts slightly with a short red line along its bottom, as in Core's Library; no
+  more red ring.
+- Quick Access (Windows): the panel is drawn in Core's look. Connection, Last sync and Library are plain rows with
+  their values on the right; **Sync Library** is the one button, **Skip Preview** a switch under it and **Force Full
+  Sync** a quieter row below; Goals, View All and the pages (Library, Achievements, System, Settings, Data Management)
+  are rows with an arrow. Every control is still there. The Steam Deck keeps its look.
+
 ## 0.34.8
 
 - ROM page (Windows, with Core 3.4.21): while a game downloads, the play button keeps Play's spot and size (126 x 42) in

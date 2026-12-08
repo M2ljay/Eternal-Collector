@@ -74,4 +74,38 @@ describe("PlaySlot", () => {
     rerender(<PlaySlot state="downloading" labels={[{ text: "100%" }]} progress={1.4} />);
     expect(container.querySelector<HTMLElement>(".romm-play-slot-fill")!.style.width).toBe("100%");
   });
+
+  it("draws a stop button beside the slot, outside its 126px, and presses it unless a stop is in flight", () => {
+    const onStop = vi.fn();
+    const { container, rerender } = render(
+      <PlaySlot state="running" labels={[{ text: "Resume" }]} primary stop={{ label: "Stop game", onPress: onStop }} />,
+    );
+    const group = container.querySelector(".romm-play-group")!;
+    const slot = group.querySelector(".romm-play-slot")!;
+    const stop = group.querySelector<HTMLElement>(".romm-play-stop")!;
+    expect(slot.contains(stop)).toBe(false);
+    expect(slot.querySelector(".romm-play-slot-main")!.classList.contains("romm-play-slot-primary")).toBe(true);
+    stop.click();
+    expect(onStop).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <PlaySlot
+        state="running"
+        labels={[{ text: "Resume" }]}
+        primary
+        stop={{ label: "Stopping...", onPress: onStop, busy: true }}
+      />,
+    );
+    const busy = container.querySelector<HTMLElement>(".romm-play-stop")!;
+    expect(busy.classList.contains("romm-play-stop-busy")).toBe(true);
+    expect(busy.querySelector(".romm-play-slot-throbber")).not.toBeNull();
+    busy.click();
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("without a stop button the slot is the outermost element (no group)", () => {
+    const { container } = render(<PlaySlot state="ready" labels={[{ text: "Ready!" }]} disabled />);
+    expect(container.querySelector(".romm-play-group")).toBeNull();
+    expect(container.firstElementChild!.classList.contains("romm-play-slot")).toBe(true);
+  });
 });

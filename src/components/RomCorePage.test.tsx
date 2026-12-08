@@ -3,7 +3,7 @@ import { fireEvent, render } from "@testing-library/react";
 import { showModal } from "@decky/ui";
 import { ExtensionOverviewCards, HIDDEN_CARDS } from "./GamePageExtensions";
 import { RomMediaTab } from "./RomMediaTab";
-import { consoleFamily, core } from "../theme/coreTokens";
+import { consoleFamily } from "../theme/coreTokens";
 import {
   corePageCss,
   BIOS_WARNING,
@@ -161,6 +161,19 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-core-playbar \.romm-stats \{ flex: 0 1 auto;/);
   });
 
+  it("draws The Collector's Mods tab as Option B: hairline rows on the starfield, Core's row focus (AC4)", () => {
+    const css = corePageCss();
+    const rule = (re: RegExp) => re.exec(css)?.[1] ?? "";
+    const rowRule = rule(/\.romm-mods-row \{([^}]*)\}/);
+    expect(rowRule).toContain("background: transparent !important");
+    expect(rowRule).toContain("border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important");
+    const focus = rule(/\.romm-mods-row\.gpfocus \{([^}]*)\}/);
+    expect(focus).toContain("background-color: #4B545D !important");
+    expect(focus).toContain("#E0314A");
+    expect(rule(/\.romm-mods-head \{([^}]*)\}/)).toContain("border-bottom: 1px solid rgba(255, 255, 255, 0.08)");
+    expect(rule(/\.romm-mods-btn:is\(\.gpfocus, :focus-visible\) \{([^}]*)\}/)).toContain("background-size");
+  });
+
   it("draws every non-Play state in Core's 126 x 42 Play slot, in Core's colours (Y19)", () => {
     const css = corePageCss();
     const rule = (re: RegExp) => re.exec(css)?.[1] ?? "";
@@ -189,6 +202,33 @@ describe("corePageCss", () => {
     expect(line).toContain("height: 3px !important");
     expect(line).toContain("bottom: 4px !important");
     expect(line).toContain("background: #E0314A !important");
+    // Resume is a primary: focused, flat crimson with the white short line.
+    expect(rule(/\.romm-play-slot-primary:is\(\.gpfocus, :focus-visible\) \{([^}]*)\}/)).toContain(
+      "background: #E0314A !important",
+    );
+    expect(rule(/\.romm-play-slot-primary:is\(\.gpfocus, :focus-visible\)::after \{([^}]*)\}/)).toContain(
+      "background: #FFFFFF !important",
+    );
+    // The stop X: its own square button, the slot's height, 8px beside it; gunmetal at rest, plate + short line on focus.
+    expect(rule(/\.romm-play-group:not\(#romm-primary-a\):not\(#romm-primary-b\) \{([^}]*)\}/)).toContain(
+      "gap: 8px !important",
+    );
+    const stop = rule(/> \.romm-play-stop \{([^}]*)\}/);
+    for (const decl of [
+      "width: 42px",
+      "height: 42px",
+      "max-height: 42px",
+      "background: #23282E",
+      "border-radius: 4px",
+    ]) {
+      expect(stop).toContain(`${decl} !important`);
+    }
+    expect(rule(/> \.romm-play-stop:is\(\.gpfocus, :focus-visible\) \{([^}]*)\}/)).toContain(
+      "background: #4B545D !important",
+    );
+    expect(rule(/> \.romm-play-stop:is\(\.gpfocus, :focus-visible\)::after \{([^}]*)\}/)).toContain(
+      "background: #E0314A !important",
+    );
     // No Steam blue, and nothing here reaches a DialogButton or Steam's PlayButton.
     const slotRules = css.split("\n").filter((l) => l.includes("romm-play-slot"));
     expect(slotRules.join("\n")).not.toMatch(/#1a9fff|#3d6ad6|DialogButton|PlayButton/i);
@@ -204,12 +244,12 @@ describe("corePageCss", () => {
     }
     expect(css).not.toContain("min-width: 140px");
     expect(css).not.toContain("max-width: 170px");
-    // Play and Install are primary buttons: gunmetal at rest, Core's crimson and a white short line only on focus.
+    // Play and Install are primary buttons: Core 3.4.23's gunmetal #23282E with white text at rest, Core's crimson and a white short line only on focus.
     const B = ":not\\(#romm-primary-a\\):not\\(#romm-primary-b\\)";
     for (const cls of ["romm-native-play", "romm-native-install"]) {
       expect(css).toMatch(
         new RegExp(
-          `\\.${cls}${B}[^{]*\\{ background-color: #2A2F36 !important; background-image: none !important; color: ${core.steel} !important;`,
+          `\\.${cls}${B}[^{]*\\{ background-color: #23282E !important; background-image: none !important; color: #FFFFFF !important;`,
         ),
       );
       expect(css).toMatch(
@@ -247,7 +287,7 @@ describe("corePageCss", () => {
       // The play slot (Y19) is the only thing here at Play's size: its own constant, not Core's published one.
       const css = corePageCss()
         .split("\n")
-        .filter((line) => !line.includes("romm-play-slot"))
+        .filter((line) => !/romm-play-(slot|group|stop)/.test(line))
         .join("\n");
       expect(css).not.toMatch(/min-width: 126|height: 42/);
       expect(css).not.toMatch(/\.romm-core-icons \{[^}]*margin-left: auto/);
