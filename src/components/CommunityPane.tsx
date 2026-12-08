@@ -1,60 +1,86 @@
 /**
- * The Community tab of a ROM game page, in the role Steam's Community tab has
- * (guides, discussions, the Workshop): one row of four cards, as Steam's
- * Community cards are laid out — Walkthrough & Guides (a GameFAQs search),
- * Video Walkthrough (a YouTube search for the game and console), Achievements
- * Hub (the RetroAchievements game page, for a game it knows) and Enhancements
- * (the Mods tab, or The Collector's Mods panel without Forge). The guides open
- * in Steam's browser. This tab is the one place the page offers guides (Game
- * Info's Guides button opens it). What Steam shows there and a ROM cannot have
- * (discussions, the Workshop) is left out.
+ * The Community tab of a ROM game page: the Walkthrough & Guides pane Core draws
+ * on Steam's Community tab (Core 3.4.23 AC3, 3.4.24 P0 #6), so both pages hold
+ * the same thing in the same place.
  *
- * The panel keys it by the ROM, so the RetroAchievements links it reads belong
- * to the ROM they were read for: a version switch remounts it.
+ * When Core publishes its pane (`core.gameView` `WalkthroughGuides`), that is
+ * what is drawn, inside its own error boundary keyed by the ROM (the rule every
+ * component Core publishes follows on this page): a throw is logged and the
+ * page's own pane is drawn in its place. Without Core's pane the page draws its
+ * own in Core's layout: the Walkthrough strip (Start / Resume Walkthrough, the
+ * game's walkthrough search), filter pills, and hairline guide rows (the YouTube
+ * walkthrough and boss guide for the game and console, GameFAQs, and the
+ * RetroAchievements game page for a game it knows). Under either, Enhancements
+ * opens the game's mods (Forge's Mods tab, or The Collector's own), as one more
+ * row. Guides open in Steam's browser. What Steam's Community has that a ROM
+ * cannot (discussions, the Workshop) is left out.
+ *
+ * The panel keys it by the ROM, so the RetroAchievements link it reads and the
+ * walkthrough it remembers belong to the ROM they were read for: a version
+ * switch remounts it.
  */
 
 import { useEffect, useState, type FC } from "react";
 import { DialogButton, Focusable } from "@decky/ui";
 import { debugLog, getAchievementGameLinks } from "../api/backend";
 import { openRetroAchievementsPage } from "../utils/achievementJournal";
-import { gameFaqsUrl, openGuide, openWalkthrough } from "../utils/romGuides";
+import { coreGameView } from "../utils/coreGameView";
+import {
+  markWalkthroughOpened,
+  openGuide,
+  openWalkthrough,
+  readWalkthroughOpened,
+  romGuideRows,
+  shownRomGuideFilters,
+  walkthroughStripState,
+  type RomGuideFilter,
+  type RomGuideRow,
+} from "../utils/romGuides";
 import { detach } from "../utils/detach";
+import { ExtensionBoundary } from "./GamePageExtensions";
 
 interface CommunityPaneProps {
+  appId: number;
   romId: number;
   raId: number | null;
   name: string;
   platformName: string;
-  /** Opens the game's mods; null hides the Enhancements card. */
+  /** Opens the game's mods; null hides the Enhancements row. */
   onOpenEnhancements?: (() => void) | null;
 }
 
-/** Each card's art: a dark gradient (the owner's choice for these cards), tinted per card. */
-export const CARD_ART = {
-  guides: "linear-gradient(135deg, #2B3440 0%, #151A20 60%, #0B0D10 100%)",
-  video: "linear-gradient(135deg, #3A2328 0%, #1A1215 60%, #0B0D10 100%)",
-  achievements: "linear-gradient(135deg, #3A3322 0%, #1B1812 60%, #0B0D10 100%)",
-  enhancements: "linear-gradient(135deg, #22333A 0%, #121A1D 60%, #0B0D10 100%)",
-} as const;
+const FILTER_LABEL: Record<RomGuideFilter, string> = {
+  all: "All",
+  walkthroughs: "Walkthroughs",
+  trophies: "Trophies & Bosses",
+};
 
-/** A card as Steam draws its Community cards: art, then a kicker over the title and a line about it; A opens it. */
-const CommunityCard: FC<{ art: string; kicker: string; title: string; note: string; onOpen: () => void }> = ({
-  art,
-  kicker,
+const GuideRowButton: FC<{ title: string; source: string; onOpen: () => void; id: string }> = ({
   title,
-  note,
+  source,
   onOpen,
+  id,
 }) => (
-  <DialogButton className="romm-community-card" onClick={onOpen}>
-    <div className="romm-community-art" style={{ background: art }} aria-hidden="true" />
-    <div className="romm-community-kicker">{kicker}</div>
-    <div className="romm-community-title">{title}</div>
-    <div className="romm-community-note">{note}</div>
+  <DialogButton className="romm-guide-row" data-romm-guide-row={id} onClick={onOpen}>
+    <span className="romm-guide-title">{title}</span>
+    <span className="romm-guide-source">{source}</span>
   </DialogButton>
 );
 
-export const CommunityPane: FC<CommunityPaneProps> = ({ romId, raId, name, platformName, onOpenEnhancements }) => {
+/** The page's own Walkthrough & Guides pane, in the layout of Core's. */
+export const RomWalkthroughGuides: FC<{ romId: number; raId: number | null; name: string; platformName: string }> = ({
+  romId,
+  raId,
+  name,
+  platformName,
+}) => {
   const [gameUrl, setGameUrl] = useState<string | null>(null);
+  const [filter, setFilter] = useState<RomGuideFilter>("all");
+  const [clock, setClock] = useState(() => ({ opened: readWalkthroughOpened(romId), now: Date.now() }));
+  const remember = () => {
+    const at = markWalkthroughOpened(romId);
+    setClock({ opened: at, now: at });
+  };
 
   useEffect(() => {
     if (!raId) return;
@@ -73,53 +99,92 @@ export const CommunityPane: FC<CommunityPaneProps> = ({ romId, raId, name, platf
     };
   }, [romId, raId]);
 
-  const faqs = gameFaqsUrl(name);
-  const game = platformName ? `${name} (${platformName})` : name;
+  const rows = romGuideRows(name, platformName, gameUrl);
+  const filters = shownRomGuideFilters(rows);
+  const strip = walkthroughStripState(clock.opened, clock.now);
+  const resume = () => {
+    if (openWalkthrough(name, platformName)) remember();
+  };
+  const open = (row: RomGuideRow) => {
+    const done = row.kind === "retroachievements" ? openRetroAchievementsPage(row.url) : openGuide(row.url);
+    if (done && row.id === "walkthrough") remember();
+  };
+  const lastOpened =
+    strip.state === "continue"
+      ? strip.days === 0
+        ? "Last opened today"
+        : `Last opened ${strip.days} ${strip.days === 1 ? "day" : "days"} ago`
+      : "Video · YouTube";
 
+  if (!name) return <div className="romm-core-empty">{"No guides without the game's name."}</div>;
   return (
-    <div data-romm="true">
-      <div className="romm-core-section">
-        <div className="romm-core-heading">Guides & Enhancements</div>
-        <Focusable className="romm-community-cards" flow-children="row">
-          {faqs ? (
-            <CommunityCard
-              art={CARD_ART.guides}
-              kicker="GameFAQs"
-              title="Walkthrough & Guides"
-              note={`Walkthroughs, FAQs and maps for ${game}`}
-              onOpen={() => openGuide(faqs)}
-            />
-          ) : null}
-          {name ? (
-            <CommunityCard
-              art={CARD_ART.video}
-              kicker="YouTube"
-              title="Video Walkthrough"
-              note={`Watch ${game} played through`}
-              onOpen={() => openWalkthrough(name, platformName)}
-            />
-          ) : null}
-          {gameUrl ? (
-            <CommunityCard
-              art={CARD_ART.achievements}
-              kicker="RetroAchievements"
-              title="Achievements Hub"
-              note="Achievements, leaderboards and players"
-              onOpen={() => openRetroAchievementsPage(gameUrl)}
-            />
-          ) : null}
-          {onOpenEnhancements ? (
-            <CommunityCard
-              art={CARD_ART.enhancements}
-              kicker="Mods"
-              title="Enhancements"
-              note="Texture packs, cheats and patches"
-              onOpen={onOpenEnhancements}
-            />
-          ) : null}
+    <>
+      <Focusable className="romm-walkthrough-strip" data-romm-walkthrough-strip={strip.state} flow-children="row">
+        <div className="romm-walkthrough-text">
+          <span className="romm-walkthrough-kicker">
+            {strip.state === "continue" ? "Continue Walkthrough" : "Walkthrough"}
+          </span>
+          <b className="romm-walkthrough-name">{name}</b>
+          <small className="romm-walkthrough-note">{lastOpened}</small>
+        </div>
+        <DialogButton className="romm-walkthrough-btn" onClick={resume}>
+          {strip.state === "continue" ? "Resume Walkthrough" : "Start Walkthrough"}
+        </DialogButton>
+      </Focusable>
+      {filters.length ? (
+        <Focusable className="romm-guide-filters" data-romm-guide-filter={filter} flow-children="row">
+          {filters.map((id) => (
+            <DialogButton
+              key={id}
+              className="romm-guide-pill"
+              data-romm-guide-pill={id}
+              aria-pressed={filter === id}
+              data-pressed={filter === id ? "true" : undefined}
+              onClick={() => setFilter(id)}
+              onGamepadFocus={() => setFilter(id)}
+            >
+              {FILTER_LABEL[id]}
+            </DialogButton>
+          ))}
         </Focusable>
-        {name ? null : <div className="romm-core-empty">{"No guides without the game's name."}</div>}
-      </div>
-    </div>
+      ) : null}
+      <Focusable className="romm-guide-rows" flow-children="column">
+        {rows
+          .filter((row) => filter === "all" || row.filter === filter)
+          .map((row) => (
+            <GuideRowButton key={row.id} id={row.id} title={row.title} source={row.source} onOpen={() => open(row)} />
+          ))}
+      </Focusable>
+    </>
+  );
+};
+
+export const CommunityPane: FC<CommunityPaneProps> = ({
+  appId,
+  romId,
+  raId,
+  name,
+  platformName,
+  onOpenEnhancements,
+}) => {
+  const own = <RomWalkthroughGuides romId={romId} raId={raId} name={name} platformName={platformName} />;
+  const CoreGuides = name ? coreGameView()?.WalkthroughGuides : null;
+  return (
+    <Focusable className="romm-community-guides" data-romm="true" flow-children="column">
+      {CoreGuides ? (
+        <div className="romm-core-guides" data-core-guides="1">
+          <ExtensionBoundary key={`core.walkthrough:${romId}`} extensionId="core.walkthrough" fallback={own}>
+            <CoreGuides appId={appId} name={name} platform={platformName} rom={true} />
+          </ExtensionBoundary>
+        </div>
+      ) : (
+        own
+      )}
+      {onOpenEnhancements ? (
+        <Focusable className="romm-guide-rows romm-guide-extra" flow-children="column">
+          <GuideRowButton id="enhancements" title="Enhancements" source="Mods" onOpen={onOpenEnhancements} />
+        </Focusable>
+      ) : null}
+    </Focusable>
   );
 };

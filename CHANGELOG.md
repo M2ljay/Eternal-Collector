@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.34.10
+
+- ROM page (Windows, with Core 3.4.24): **Play** sits at the same height as Play on a Steam game's page, and when it is
+  selected it shows its short white line under the label again (only the crimson showed on the TV).
+- ROM page: the **Community** tab holds **Walkthrough & Guides**, as on a Steam game's page, instead of four empty
+  cards: a walkthrough strip with **Start Walkthrough** (later **Resume Walkthrough** and when you last opened it),
+  filters, and guide rows: a full walkthrough and a boss guide on YouTube, GameFAQs, and the game's RetroAchievements
+  page. With Core 3.4.24, Core's own pane is shown there. **Enhancements** is the last row and still opens the game's
+  mods.
+
 ## 0.34.9
 
 - ROM page (Windows, with Core 3.4.23): **Play** and **Resume** rest in dark gunmetal and turn flat crimson with a short

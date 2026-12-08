@@ -7,7 +7,8 @@
  * show them in its own play bar and Game Info. Core 3.3.13 adds the play bar's
  * layout values (`playBar`); `pageStyle` (screen two's measures),
  * `openWalkthrough`, from 3.4.10 the focus standard (`style.focus`) and from
- * 3.4.19 the game view parity (`parity`) are read when Core publishes them.
+ * 3.4.19 the game view parity (`parity`) and from 3.4.24 the Walkthrough & Guides pane (`WalkthroughGuides`) are read
+ * when Core publishes them.
  * Play / Install is never sized here: Core 3.4.19 locks it (126 x 42) on both
  * game pages, so the play bar's Play measures are not read. Everything here answers `null` / the defaults when
  * Core is absent, is a different shape, or throws: the ROM page then draws
@@ -28,6 +29,17 @@ export interface CoreHltbCardProps {
 
 export interface CoreFavoriteButtonProps {
   appId: number;
+}
+
+/**
+ * Core's Walkthrough & Guides pane (`WalkthroughGuides`, Core 3.4.24), the content of Steam's Community tab, drawn on
+ * the ROM page's Community tab when Core publishes it. `rom` says the page is a ROM's; `platform` is its console.
+ */
+export interface CoreWalkthroughGuidesProps {
+  appId: number;
+  name: string;
+  platform: string;
+  rom: true;
 }
 
 /** The play bar's layout. Play / Install's size is Core's (locked since 3.4.19), so it is not part of it. */
@@ -201,6 +213,8 @@ export interface CoreGameView {
   readonly version: number;
   readonly HowLongToBeat: ComponentType<CoreHltbCardProps> | null;
   readonly FavoriteButton: ComponentType<CoreFavoriteButtonProps> | null;
+  /** Core's Walkthrough & Guides pane (Core 3.4.24); null when Core does not publish it. */
+  readonly WalkthroughGuides: ComponentType<CoreWalkthroughGuidesProps> | null;
   readonly playBar: CorePlayBarLayout;
   readonly pageStyle: CorePageStyle;
   /** Core's focus standard (`style.focus`, Core 3.4.10), checked; the same values by default. */
@@ -247,6 +261,7 @@ export function coreGameView(): CoreGameView | null {
     version: view.version,
     HowLongToBeat: componentOf<CoreHltbCardProps>(view.HowLongToBeat),
     FavoriteButton: componentOf<CoreFavoriteButtonProps>(view.FavoriteButton),
+    WalkthroughGuides: componentOf<CoreWalkthroughGuidesProps>(view.WalkthroughGuides),
     playBar: playBarLayout(view.playBar),
     pageStyle: pageStyle(view.pageStyle ?? view.style),
     focus: focusStyle(styleField(view.style, "focus")),

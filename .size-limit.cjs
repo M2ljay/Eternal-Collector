@@ -42,11 +42,17 @@
 // Collector's own Mods tab (count, Browse mods, Option B rows and built-in toggles), the console page's title strip and
 // cover focus, and the running game's separate stop X. About 18.7 KB, from 905.03 KB to 923.72 KB (not minified: the
 // comments count). The margin is kept small so the next growth is a decision again.
+//
+// 930 KB -> 935 KB (0.34.10): Core 3.4.24 P0 #6: Community's Walkthrough & Guides pane in Core's layout (the strip with
+// Start / Resume Walkthrough, filter pills and hairline guide rows, its rows and stylesheet) in place of the four
+// cards, with Core's own pane drawn when Core publishes it; and Play's place in the bar (P1 #11). About 6.6 KB, from
+// 923.72 KB to 930.37 KB (not minified: the comments count). The margin is kept small so the next growth is a decision
+// again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "930 KB",
+    limit: "935 KB",
   },
 ];

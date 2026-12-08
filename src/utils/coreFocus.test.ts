@@ -83,6 +83,16 @@ describe("focusCss", () => {
     );
     expect(rules[4]).toContain("width: 28px !important; height: 3px !important; margin-left: -14px !important");
     expect(rules[4]).toContain("background: #FFFFFF !important");
+    // Steam's PlayButton parks a focus shine on its own ::after: nothing of it may move or clip the line (tour 3.4.23).
+    for (const reset of [
+      "transform: none",
+      "translate: none",
+      "clip-path: none",
+      "animation: none",
+      "right: auto",
+      "filter: none",
+    ])
+      expect(rules[4]).toContain(`${reset} !important`);
     expect(css).not.toContain("gradient");
     expect(css).not.toMatch(/0 0 0 \dpx/);
     for (const rule of rules.slice(0, 3)) expect(rule).not.toContain("#E0314A");

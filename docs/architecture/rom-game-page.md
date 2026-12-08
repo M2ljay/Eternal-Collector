@@ -100,7 +100,11 @@ two; the Starfield draws over it.
 
 Core 3.3.13's play bar for Steam games, drawn the same way. Steam's own play-section classes (`PlaySection`,
 `ActionRow`, `ActionButtonAndStatusPanel`, `AppButtons`, `appActionButtonClasses.PlayButtonContainer`) are kept, so a
-Core rule for Steam's play bar reaches both pages. Left to right:
+Core rule for Steam's play bar reaches both pages. Inside the 120px bar the parts sit where Steam's do (`PLAY_ROW`,
+Core 3.4.24 P1 #11, measured on tour 3.4.23): the action row 16px under the bar's top, Play centred in its 48px holder,
+so Play's top is 26px under the bar's on both pages. The focused Play's white line (`::after`) resets the transform,
+clip and animation Steam's own focus shine on that pseudo-element carries, so it cannot be moved off the button.
+Left to right:
 
 - Play, compact: its box is Core's. Core 3.4.19 locks `.romm-native-play`, `.romm-btn-play`, `.romm-native-install` and
   `.romm-btn-download-idle` to 126 x 42 on both game pages, so no rule here sets their width, height, padding or
@@ -133,7 +137,7 @@ Core rule for Steam's play bar reaches both pages. Left to right:
 - The icon group (`.romm-core-icons`), at the far end when `iconsAtEnd`, exactly Steam's three: Core's Favorite star
   (`.core-favorite-btn`, when Core is loaded, in the same `MenuButtonContainer` holder as the buttons after it),
   controller layout (`SteamClient.Apps.ShowControllerConfigurator`) and Properties (the cog), both
-  `.romm-native-menu-btn`. There is no Mods icon: without Forge, Community's Enhancements card opens The Collector's
+  `.romm-native-menu-btn`. There is no Mods icon: without Forge, Community's Enhancements row opens The Collector's
   own Mods tab ([Tabs](#tabs)). The save sync cloud and the emulator chip are gone (W19): the saves are in Your stuff and Properties, the
   emulator picker is the cog menu's **Emulator…**. The cog's menu (titled Properties; the
   Start button opens it anywhere on the bar) starts with **Properties…**, which sends `romm_tab_switch` `properties` and
@@ -241,7 +245,7 @@ Each tab holds what Steam's holds, read from the TV photos of 2026-11-29 (Person
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Activity   | Post-Game Summary (last session, recording); Activity (friend post box, news, feed)                                                                     | Registered cards (Core's How long to beat always first, a Club card; not Forge's Mods card, and no card of The Collector's own); Post-Game Summary (last played and play time, from Steam's overview of the shortcut); Activity (the achievements count and bar with View all, then the latest unlocks and the cloud saves line as feed rows)                                                                  |
 | Your stuff | Achievements ("You've unlocked X/Y (Z%)", the latest unlock as a card, locked badges); Trading Cards; DLC; Media; My Review; Notes                      | Achievements as Steam's (count and full-width crimson bar, the latest unlock as a card with the next unlocks as badges beside it, locked badges, View all for the full rows; goals and notes); Saves (the setup wizard until it is done, then one cloud saves row that opens the save details in Properties); Artwork (the cover and the picker)                                                               |
-| Community  | Community Content (screenshots, artwork), Community Guide cards, discussions                                                                            | Four cards: Walkthrough & Guides (GameFAQs), Video Walkthrough (YouTube for the game and console, Core's `openWalkthrough` when published), Achievements Hub (the RetroAchievements game page), Enhancements (Forge's Mods tab, else The Collector's Mods tab). The one place the page offers guides                                                                                                           |
+| Community  | Community Content (screenshots, artwork), Community Guide cards, discussions                                                                            | Core's Walkthrough & Guides pane (`WalkthroughGuides`) when Core publishes it, else the page's own in Core's layout ([Community](#the-community-tab)); then an Enhancements row (Forge's Mods tab, else The Collector's Mods tab). The one place the page offers guides |
 | Game Info  | Cover and description, Developer / Publisher / Franchise / Release Date, the feature list on the right, buttons (Store Page, DLC, Guides…), collections | One panel: cover, name, description, the facts (Developer / Publisher, Release Date, Genres, Game Modes, Rating, Region, Languages) and a feature list (platform, players, Achievements, Cloud Saves, Full Controller Support); buttons (Guides, which opens Community, Controller layout, Properties); Core's How long to beat. Properties replaces it with the technical details ([Properties](#properties)) |
 | Mods       | Forge's tab                                                                                                                                             | Forge's tab (`ext:forge.mods`), and any other extension tab after it, by `order`; without Forge's, The Collector's own (`mods`, [The Collector's Mods tab](#the-collectors-mods-tab))                                                                                                                                                                                                                          |
 
@@ -269,6 +273,26 @@ Earlier pane names still open the right tab: `romm_tab_switch` and the cards pas
 `achievements`, and `romTabFor` maps them (`saves`/`media`/`content`/`achievements` to Your stuff, `details` to Game
 Info, `bios`/`properties` to Game Info's Properties (`opensProperties`), `info`/`overview` to Activity, `guides` to
 Community).
+
+### The Community tab
+
+Community holds what Core puts in Steam's Community tab (Core 3.4.23 AC3): Walkthrough & Guides. When Core publishes its
+pane (`WalkthroughGuides` in `core.gameView`, Core 3.4.24) the tab draws it with the ROM's app id, name and console
+(`rom: true`), inside its own error boundary ([Core's parts](#cores-parts)). Otherwise, or when Core's pane throws, the
+page draws its own in the same layout (`RomWalkthroughGuides`, rows from `romGuideRows` in `utils/romGuides.ts`):
+
+- The Walkthrough strip: "Walkthrough", the game's name and "Video · YouTube", with **Start Walkthrough** (the YouTube
+  walkthrough search for the game and console, through Core's `openWalkthrough` when published). Once opened the strip
+  says "Continue Walkthrough", when it was last opened, and **Resume Walkthrough**. Only the time it was opened is kept,
+  in `localStorage` under `romm.walkthrough.opened.<romId>`, as Core keeps it for Steam games.
+- Filter pills, as Core's: All, then the filters that have a row (Walkthroughs, Trophies & Bosses). Checklists, which
+  Core fills from Steam's community guides, has nothing for a ROM and is not shown.
+- Hairline rows, the source on the right: Full walkthrough (Video · YouTube), Walkthroughs, FAQs & maps (GameFAQs),
+  Achievement guide (the RetroAchievements game page, for a game it knows) and Boss guide (Video · YouTube). Each opens
+  in Steam's browser. Nothing is fetched for them but the RetroAchievements link the backend already answers.
+
+Under either pane, **Enhancements** (source "Mods") is one more row while something can open the game's mods: Forge's
+Mods tab, else The Collector's own. Without a name the tab says there are no guides and asks Core for nothing.
 
 ### Properties
 
@@ -325,7 +349,10 @@ longer in your library"); Properties keeps the technical names. `utils/coreGameV
   registry; the card grid puts it first whatever its order, as Core's contract places it. The card draws nothing while
   it looks up and when HowLongToBeat has no data; an extension card that draws nothing is hidden, so it leaves no empty
   tile.
-- **Walkthroughs** (`openWalkthrough(title, platform)`) for Community's walkthrough search. Without Core,
+- **Walkthrough & Guides** (`WalkthroughGuides`, Core 3.4.24, props `{ appId, name, platform, rom: true }`) as
+  Community's content ([Community](#the-community-tab)), in an `ExtensionBoundary` keyed `core.walkthrough`
+  and the ROM, whose fallback is the page's own pane: a throw is logged and the page's pane is drawn instead.
+- **Walkthroughs** (`openWalkthrough(title, platform)`) for the own pane's walkthrough search. Without Core,
   `utils/romGuides.ts` opens the same YouTube search itself. Only the game's title and platform name go into a guide
   URL, and only `https://gamefaqs.gamespot.com` and `https://www.youtube.com` are opened (RetroAchievements links go
   through `openRetroAchievementsPage`, which refuses any other host).
@@ -354,7 +381,7 @@ that holds `RomMPlaySection` and `RomMGameInfoPanel`. Steam keeps drawing the he
 | Activity       | `components/ActivityFeed.tsx`, `AchievementsTab`       | Post-Game Summary and the Activity feed                                  |
 | Achievements   | `components/AchievementsTab.tsx`                       | Your stuff's Achievements section and the digest for Activity            |
 | Cloud saves    | `components/CloudSavesRow.tsx`                         | Your stuff's saves row and the feed's cloud saves line                   |
-| Community      | `components/CommunityPane.tsx`, `utils/romGuides.ts`   | The four cards                                                           |
+| Community      | `components/CommunityPane.tsx`, `utils/romGuides.ts`   | Core's Walkthrough & Guides, else the own pane; Enhancements             |
 | Panes          | `components/panelTabContent.tsx`                       | Game Info (`GameInfoTab`), Properties, artwork (`RomMediaTab`), saves    |
 | Core's parts   | `components/CoreGameViewParts.tsx`                     | Core's Favorite star and How long to beat card                           |
 | Core styles    | `utils/corePageStyles.ts`                              | The one stylesheet for the Core page                                     |
@@ -404,10 +431,13 @@ rule is scoped under `.romm-game-view`; the ones that reach Steam's header go th
 - The achievement progress bar (`.romm-cheevo-progress-bar`) takes the rest of the "You've unlocked" line, as Steam's: a
   raised gunmetal track with a fill in Core's crimson (the focus bar's `#E0314A`). On black the track had been black, so
   the bar did not show. The latest unlock's card and the next unlocked badges share one row (`.romm-cheevo-latest-row`).
-- Community's cards (`.romm-community-cards`) are Steam's grid: four columns 14px apart, each card 6px-cornered with a
-  16:9 art block of a dark gradient tinted per card (`CARD_ART`; gradients are allowed here, the owner's decision for
-  W19), then a grey caps kicker (the source), an 18px title and a hint-grey line. A focused card takes the `short` form,
-  the grey plate with the 28 x 3px crimson line inside its bottom edge.
+- Community's own Walkthrough & Guides pane (`GUIDES` in `utils/corePageStyles.ts`) takes the measures of Core's pane on
+  Steam's Community tab: the strip (`.romm-walkthrough-strip`) on a 9 % crimson tint with a 24 % crimson 1px border,
+  6px corners, a crimson caps kicker, the 18px game name and a 13px grey line; its Start / Resume Walkthrough button is a
+  primary (gunmetal `#23282E` at rest, crimson and the white short line focused), 42px tall. The pills
+  (`.romm-guide-pill`) sit on a 6 % white track, 34px, fully rounded; the chosen one has white text and the short line,
+  a focused one the `short` form. The rows (`.romm-guide-row`) stand on the starfield over a 7 % white hairline, the
+  source right-aligned in 13px grey; focused, the `row` form.
 - Your stuff's cloud saves row (`.romm-cloud-row`) is a wide text row: "Automatic cloud sync", when, the state in its
   tone colour, and a hint-grey "Details" at the far end; focused it takes the `row` form.
 

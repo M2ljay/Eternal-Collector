@@ -10,6 +10,7 @@ import {
   CORE_PAGE_CLASS,
   CORE_STARS_CLASS,
   GAME_VIEW,
+  PLAY_ROW,
   GAME_VIEW_CLASS,
   HERO_TINT,
 } from "../utils/corePageStyles";
@@ -284,10 +285,11 @@ describe("corePageCss", () => {
       playBar: { playMinWidth: 126, playHeight: 42, iconsAtEnd: false },
     };
     try {
-      // The play slot (Y19) is the only thing here at Play's size: its own constant, not Core's published one.
+      // The play slot (Y19) and Community's Start Walkthrough button (Core's strip button, 42px tall) are the only
+      // things here at Play's size: their own constants, not Core's published one.
       const css = corePageCss()
         .split("\n")
-        .filter((line) => !/romm-play-(slot|group|stop)/.test(line))
+        .filter((line) => !/romm-play-(slot|group|stop)|romm-walkthrough-btn/.test(line))
         .join("\n");
       expect(css).not.toMatch(/min-width: 126|height: 42/);
       expect(css).not.toMatch(/\.romm-core-icons \{[^}]*margin-left: auto/);
@@ -425,15 +427,38 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-cheevo-progress-fill \{ height: 100%; background: #E0314A; \}/);
   });
 
-  it("lays the Community cards out as Steam's: four columns 14px apart, 6px corners, the short line on focus", () => {
+  it("draws Community's own Walkthrough & Guides pane in Core's layout: crimson strip, pills, hairline rows (Core 3.4.24)", () => {
+    const css = corePageCss();
+    expect(css).not.toContain("romm-community-card");
+    expect(css).toMatch(
+      /\.romm-walkthrough-strip \{[^}]*background: rgba\(224, 49, 74, 0\.09\); border: 1px solid rgba\(224, 49, 74, 0\.24\);/,
+    );
+    expect(css).toMatch(
+      /\.romm-walkthrough-btn:not\(#romm-primary-a\):not\(#romm-primary-b\) \{ background-color: #23282E !important;/,
+    );
+    expect(css).toMatch(
+      /\.romm-walkthrough-btn\.gpfocus:not\(#romm-primary-a\):not\(#romm-primary-b\)[^{]*\{ background-color: #E0314A !important;/,
+    );
+    expect(css).toMatch(
+      /\.romm-guide-pill \{[^}]*border-radius: 999px !important;[^}]*background: rgba\(255, 255, 255, 0\.06\) !important;/,
+    );
+    expect(css).toMatch(/\.romm-guide-pill\[data-pressed="true"\] \{[^}]*color: #FFFFFF !important/);
+    expect(css).toMatch(
+      /\.romm-guide-row \{[^}]*border-bottom: 1px solid rgba\(255, 255, 255, 0\.07\) !important;[^}]*background: transparent !important;/,
+    );
+    expect(css).toMatch(/\.romm-guide-row:is\(\.gpfocus, :focus-visible\) \{ background-color: #4B545D !important;/);
+    expect(css).toMatch(/\.romm-cloud-row\.gpfocus \{ background-color: #4B545D !important;/);
+  });
+
+  it("puts Play where Steam's play bar does: the row 16px under the bar's top, Play centred in its holder (Core 3.4.24)", () => {
+    expect(PLAY_ROW).toEqual({ topPx: 16 });
     const css = corePageCss();
     expect(css).toMatch(
-      /\.romm-community-cards \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); gap: 14px; \}/,
+      /\.romm-core-playbar \{[^}]*padding: 16px 2\.8vw var\(--romm-gv-footer, 40px\) !important;[^}]*align-items: flex-start;/,
     );
-    expect(css).toMatch(/\.romm-community-card \{[^}]*border-radius: 6px !important;/);
-    expect(css).toMatch(/\.romm-community-art \{[^}]*aspect-ratio: 16 \/ 9; border-radius: 6px;/);
-    expect(css).toMatch(/\.romm-community-card\.gpfocus \{ background-color: #4B545D !important;/);
-    expect(css).toMatch(/\.romm-cloud-row\.gpfocus \{ background-color: #4B545D !important;/);
+    expect(css).toContain(
+      ".romm-core-playbar :is(.romm-native-play, .romm-btn-play, .romm-native-install, .romm-btn-download-idle, .romm-play-slot, .romm-play-group) { align-self: center !important; }",
+    );
   });
 
   it("makes screen two one view tall, the tab row at its top and the tab content in a scroller of its own", () => {

@@ -3981,7 +3981,8 @@ describe("RomMGameInfoPanel", () => {
       const { container } = render(<RomMGameInfoPanel appId={testAppId} />);
       await flushAsync();
       await pressTab("Community");
-      expect(container.querySelector(".romm-core-heading")?.textContent).toBe("Guides & Enhancements");
+      expect(container.querySelector(".romm-community-guides")).not.toBeNull();
+      expect(container.querySelector(".romm-community-card")).toBeNull();
     });
   });
 

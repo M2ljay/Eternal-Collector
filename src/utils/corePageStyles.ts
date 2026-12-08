@@ -73,7 +73,31 @@ export const HERO_TINT = {
  */
 export const MODS_TAB = { hairline: "rgba(255, 255, 255, 0.08)" } as const;
 
+/**
+ * Community's Walkthrough & Guides pane when the page draws its own (Core 3.4.24 P0 #6): the measures and colours of
+ * Core's pane on Steam's Community tab (CORE_COMMUNITY_CSS, Core 3.4.23 AC3): a faint crimson strip, pills on a 6 %
+ * white track, hairline rows.
+ */
+export const GUIDES = {
+  stripFill: "rgba(224, 49, 74, 0.09)",
+  stripBorder: "rgba(224, 49, 74, 0.24)",
+  kicker: "#EA5A68",
+  source: "#9AA4AE",
+  pill: "rgba(255, 255, 255, 0.06)",
+  hairline: "rgba(255, 255, 255, 0.07)",
+} as const;
+
 export const GAME_VIEW = { playbar: 80, footer: 40, logo: 120, brightness: 0.6 } as const;
+
+/**
+ * Where Steam's own play bar puts its parts (Core 3.4.24 P1 #11; tour 3.4.23, json/22-game-steam.json against
+ * 30-game-rom.json, measured from each bar's top): the action row 16px down, Play's 48px holder 7px into the row and
+ * the 42px Play centred in it, so Play's top is 26px under the bar's. The ROM bar centred its row in the 80px above
+ * the footer instead and Play sat at the top of its holder: 15px under the bar's top, 11px higher than Steam's.
+ * (Capture 22 also had Steam's whole window 29px up and its page scrolled 5px, which made the gap look like 22px the
+ * other way; the bars themselves are both 120px tall over the footer.)
+ */
+export const PLAY_ROW = { topPx: 16 } as const;
 
 /**
  * The play bar's missing-BIOS warning (`BiosWarning`), in Core 3.4.19's game page colours: a gunmetal chip with steel
@@ -195,7 +219,8 @@ ${page} > .romm-core-holder { flex: 1 1 auto; min-height: 0; display: flex; flex
 ${page} .romm-core-holder > * { flex: 0 0 auto; }
 ${page} > .${CORE_STARS_CLASS} { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 ${page}[data-core-ui-host="1"] > .${CORE_STARS_CLASS} { display: none; }
-${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: 0 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: center; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
+${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: ${px(PLAY_ROW.topPx)} 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: flex-start; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
+${view} .romm-core-playbar :is(.romm-native-play, .romm-btn-play, .romm-native-install, .romm-btn-download-idle, .romm-play-slot, .romm-play-group) { align-self: center !important; }
 ${view} :is(.romm-native-play, .romm-btn-play) { box-shadow: none !important; outline: none !important; }
 ${primaryButtonCss(primaryRest, primaryFocus, { restFill: PLAY_SLOT.fill, restText: core.white })}
 ${view} .romm-native-play svg { width: ${px(ps.playGlyphPx)}; height: ${px(ps.playGlyphPx)}; }
@@ -275,13 +300,22 @@ ${view} .romm-cheevo-progress-bar { height: 8px; margin: 0; flex: 1 1 auto; min-
 ${view} .romm-cheevo-progress-fill { height: 100%; background: ${f.bar}; }
 ${view} .romm-cheevo-latest-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
 ${view} .romm-cheevo-latest-row > .romm-cheevo-latest { flex: 0 1 560px; min-width: 0; }
-${view} .romm-community-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-${view} .romm-community-card { display: flex !important; flex-direction: column; justify-content: flex-start !important; align-items: stretch !important; width: 100% !important; min-width: 0 !important; box-sizing: border-box; padding: 0 0 16px !important; background: transparent !important; border: 0 !important; border-radius: 6px !important; text-align: left !important; color: ${core.steel} !important; box-shadow: none !important; outline: none !important; }
-${view} .romm-community-card.gpfocus { ${short}; }
-${view} .romm-community-art { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; margin-bottom: 12px; }
-${view} .romm-community-kicker { padding: 0 12px; font-size: ${px(parity.kickerPx)}; font-weight: ${parity.kickerWeight}; letter-spacing: ${px(parity.kickerLetterSpacingPx)}; text-transform: uppercase; line-height: 22px; color: ${parity.kickerColor}; }
-${view} .romm-community-title { padding: 0 12px; font-size: 18px; font-weight: 500; line-height: 24px; color: ${core.white}; }
-${view} .romm-community-note { padding: 0 12px; margin-top: 4px; font-size: 16px; line-height: 20px; color: ${core.hint}; }
+${view} .romm-community-guides { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 28px; background: transparent; }
+${view} .romm-walkthrough-strip { display: flex; align-items: center; gap: 18px; padding: 14px 16px 14px 18px; border-radius: 6px; background: ${GUIDES.stripFill}; border: 1px solid ${GUIDES.stripBorder}; }
+${view} .romm-walkthrough-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+${view} .romm-walkthrough-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: ${GUIDES.kicker}; }
+${view} .romm-walkthrough-name { font-size: 18px; font-weight: 700; color: ${core.white}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+${view} .romm-walkthrough-note { font-size: 13px; color: ${GUIDES.source}; }
+${view} .romm-walkthrough-btn { flex: 0 0 auto !important; width: auto !important; min-width: 190px !important; height: 42px !important; min-height: 42px !important; padding: 0 18px !important; border-radius: 4px !important; border: 0 !important; font-size: 16px !important; font-weight: 500 !important; }
+${primaryButtonCss([`${view} .romm-walkthrough-btn`], [`${view} .romm-walkthrough-btn.gpfocus`, `${view} .romm-walkthrough-btn:focus-visible`], { restFill: PLAY_SLOT.fill, restText: core.white })}
+${view} .romm-guide-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+${view} .romm-guide-pill { position: relative; flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; height: 34px !important; min-height: 34px !important; padding: 0 16px !important; border-radius: 999px !important; border: 0 !important; background: ${GUIDES.pill} !important; background-image: none !important; color: ${core.steel} !important; font-size: 14px !important; font-weight: 600 !important; line-height: 34px !important; box-shadow: none !important; outline: none !important; }
+${view} .romm-guide-pill[data-pressed="true"] { ${focusCss("short", f, { fill: GUIDES.pill, text: core.white })}; }
+${view} .romm-guide-pill:is(.gpfocus, :focus-visible) { ${short}; }
+${view} .romm-guide-rows { display: flex; flex-direction: column; }
+${view} .romm-guide-row { width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 52px !important; padding: 10px 16px 10px 18px !important; display: flex !important; align-items: center; justify-content: space-between; gap: 16px; border-radius: ${r.control} !important; border: 0 !important; border-bottom: 1px solid ${GUIDES.hairline} !important; background: transparent !important; background-image: none !important; box-shadow: none !important; outline: none !important; text-align: left; color: ${core.white} !important; font-size: 16px !important; font-weight: 500 !important; }
+${view} .romm-guide-row .romm-guide-source { font-size: 13px; font-weight: 400; color: ${GUIDES.source}; white-space: nowrap; }
+${view} .romm-guide-row:is(.gpfocus, :focus-visible) { ${row}; border-bottom-color: transparent !important; }
 ${view} .romm-cloud-row { display: flex !important; align-items: baseline; gap: 20px; width: 100% !important; min-width: 0 !important; box-sizing: border-box; padding: 12px 20px !important; background: transparent !important; border: 0 !important; border-radius: ${r.control} !important; text-align: left !important; font-size: 16px !important; color: ${core.steel} !important; box-shadow: none !important; outline: none !important; }
 ${view} .romm-cloud-row.gpfocus { ${row}; }
 ${view} .romm-cloud-label { color: ${core.white}; font-weight: 500; }

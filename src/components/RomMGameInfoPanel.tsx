@@ -374,6 +374,7 @@ export const RomMGameInfoPanel: FC<RomMGameInfoPanelProps> = ({ appId }) => {
         {activeTab === "community" ? (
           <CommunityPane
             key={`community-${romId}`}
+            appId={appId}
             romId={romId}
             raId={state.raId}
             name={state.romName}

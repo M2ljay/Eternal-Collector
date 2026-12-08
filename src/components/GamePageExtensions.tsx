@@ -24,6 +24,8 @@ import {
 interface BoundaryProps {
   readonly extensionId: string;
   readonly children?: ReactNode;
+  /** Drawn in place of the children once they have thrown (nothing by default). */
+  readonly fallback?: ReactNode;
 }
 
 export class ExtensionBoundary extends Component<BoundaryProps, { failed: boolean }> {
@@ -38,7 +40,7 @@ export class ExtensionBoundary extends Component<BoundaryProps, { failed: boolea
   }
 
   render() {
-    return this.state.failed ? null : (this.props.children ?? null);
+    return this.state.failed ? (this.props.fallback ?? null) : (this.props.children ?? null);
   }
 }
 

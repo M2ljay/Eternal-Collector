@@ -206,6 +206,18 @@ export function primaryButtonCss(
     "opacity: 1",
     "pointer-events: none",
     "z-index: 2",
+    // Steam's PlayButton draws a focus shine on its own ::after, parked and animated with transform / clip-path: none
+    // of it may move or clip the line (tour 3.4.23, 30-game-rom: focused Play crimson without its white line).
+    "right: auto",
+    "transform: none",
+    "translate: none",
+    "scale: none",
+    "clip-path: none",
+    "mask: none",
+    "filter: none",
+    "mix-blend-mode: normal",
+    "animation: none",
+    "transition: none",
   ];
   return [
     `${at(rest)} { ${decls([`background-color: ${colours.restFill}`, "background-image: none", `color: ${colours.restText}`, "position: relative", "outline: none", "box-shadow: none"])}; }`,
