@@ -394,7 +394,14 @@ play row.
 
 ## The Core page's styles
 
-`ensureCorePageStyles()` injects one stylesheet into Big Picture's document the first time a ROM page renders. Every
+`ensureCorePageStyles()` injects one stylesheet into Big Picture's document the first time a ROM page renders, and
+`refreshCorePageStylesAtLoad()` replaces its text as soon as the plugin loads (`src/index.tsx`). Steam's document
+outlives a plugin update, so before 0.34.12 the previous version's sheet stayed live on every page until the first ROM
+page opened: Core's 3.4.25 tour found 0.34.10's relational rules on every capture before that one. The load-time pass
+also removes a second copy of the sheet and any of the plugin's other sheets (`PLUGIN_STYLE_IDS`: the ones
+`styleInjector.ts` and `nativeLook.tsx` write, which their owners put back when next needed) that an older version left
+holding a relational rule. It never throws; without Steam's document or class map it leaves the refresh to the ROM
+page. Every
 rule is scoped under `.romm-game-view`; the ones that reach Steam's header go through
 `InnerContainer.romm-game-view-host`, so a Steam game page is never touched. The host mark is a class the game detail
 patch (`markGameViewHost` in `gameDetailPatch.tsx`) adds to the InnerContainer element's own `className` in the render

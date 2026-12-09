@@ -383,6 +383,49 @@ ${button}.gpfocus, ${button}:focus-visible { ${short}; }
   return rules.join("\n");
 }
 
+/**
+ * The plugin's other sheets in Steam's document (`styleInjector.ts`, `nativeLook.tsx`). Each is put in again by its
+ * owner when it is next needed, so a copy an older version left behind can simply be taken out.
+ */
+export const PLUGIN_STYLE_IDS = [
+  "romm-hide-native-play",
+  "romm-focus-styles",
+  "romm-info-items-styles",
+  "romm-game-info-panel-styles",
+  "romm-gear-btn-styles",
+  "romm-tabs-styles",
+  "romm-achievements-styles",
+  "romm-native-look-styles",
+] as const;
+
+/** Built so this file does not match `noRelationalSelectors.test.ts` itself. */
+const RELATIONAL_SELECTOR = ":" + "has(";
+
+/**
+ * At plugin load (Core 3.4.26 AM3): Steam's document outlives a plugin update, so the previous version's sheets stay in
+ * it. The Core page sheet used to be refreshed only when the first ROM page opened, so 0.34.10's relational (`has`) rules stayed
+ * live on every page until then (tour 3.4.25: hasRule on every capture before the first ROM page). Now its text is
+ * replaced as soon as the plugin loads, a second copy of it is removed, and any of the plugin's other sheets an older
+ * version left with a relational rule in it is taken out. Never throws: a document or class map that is not ready yet
+ * leaves the refresh to the ROM page, as before.
+ */
+export function refreshCorePageStylesAtLoad(): void {
+  try {
+    const doc = findSP()?.document;
+    if (!doc) return;
+    const copies = [...doc.querySelectorAll(`style[id="${CORE_PAGE_STYLE_ID}"]`)];
+    for (const extra of copies.slice(1)) extra.remove();
+    for (const id of PLUGIN_STYLE_IDS) {
+      for (const sheet of [...doc.querySelectorAll(`style[id="${id}"]`)]) {
+        if (sheet.textContent.includes(RELATIONAL_SELECTOR)) sheet.remove();
+      }
+    }
+    ensureCorePageStyles();
+  } catch {
+    // The ROM page refreshes the sheet when it opens.
+  }
+}
+
 /** Put the stylesheet in Steam's document once; later calls only refresh its text. */
 export function ensureCorePageStyles(): void {
   const doc = findSP()?.document;

@@ -1017,6 +1017,8 @@ _MIGRATION_BLOCKED_WHITELIST: set[str] = {
     "publish_now_playing",
     "resolve_now_playing_cover",
     "clear_now_playing",
+    # Downloads bridge card: reads the ROM row and asks RomM for the cover URL, writes nothing.
+    "get_rom_public_card",
     # SteamGridDB / Steam shortcut artwork (Steam-side, not retrodeck).
     "get_sgdb_artwork_base64",
     "verify_sgdb_api_key",

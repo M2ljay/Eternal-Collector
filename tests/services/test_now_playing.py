@@ -153,6 +153,44 @@ class TestResolveCover:
         assert store.document is None
 
 
+class TestPublicCard:
+    """The downloads bridge's card (Core 3.4.26): the same cover rule as the record, nothing written."""
+
+    def test_platform_app_id_and_a_public_cover(self, event_loop):
+        api = FakeRommApi()
+        api.roms[7] = {"id": 7, "url_cover": IGDB}
+        service, store, _, _ = _make(event_loop, api=api)
+        answer = _run(event_loop, service.public_card(7))
+        assert answer == {"success": True, "platform": "Nintendo 64", "app_id": APP, "cover_url": IGDB}
+        assert store.document is None
+
+    @pytest.mark.parametrize(
+        "rom",
+        [
+            {"id": 7, "url_cover": "https://neoclone.screenscraper.fr/api2/mediaJeu.php?devid=a&devpassword=b"},
+            {"id": 7, "url_cover": "", "path_cover_large": "/assets/romm/resources/roms/7/cover/big.png"},
+            {"id": 7, "url_cover": "http://images.igdb.com/igdb/image/upload/t_cover_big/co3nnx.jpg"},
+        ],
+    )
+    def test_never_answers_a_romm_or_credentialed_address(self, event_loop, rom):
+        api = FakeRommApi()
+        api.roms[7] = rom
+        service, _, _, _ = _make(event_loop, api=api)
+        assert _run(event_loop, service.public_card(7))["cover_url"] is None
+
+    def test_romm_unreachable_means_no_cover(self, event_loop):
+        api = FakeRommApi()
+        api.get_rom_once_side_effect = RommNotFoundError("gone")
+        service, _, _, _ = _make(event_loop, api=api)
+        answer = _run(event_loop, service.public_card(7))
+        assert answer["success"] is True
+        assert answer["cover_url"] is None
+
+    def test_unknown_rom_is_not_found(self, event_loop):
+        service, _, _, _ = _make(event_loop)
+        assert _run(event_loop, service.public_card(99))["reason"] == "not_found"
+
+
 class TestClearAndReset:
     def test_clear_keeps_other_games_and_removes_the_file_when_empty(self, event_loop):
         service, store, _, _ = _make(event_loop)

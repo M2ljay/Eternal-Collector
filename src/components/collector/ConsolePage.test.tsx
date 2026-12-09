@@ -290,4 +290,14 @@ describe("chips", () => {
     expect(stars).toHaveAttribute("aria-hidden", "true");
     expect(backdrop.querySelector(":scope > .tc-page")).toHaveAttribute("data-collector-page", "ps2");
   });
+
+  it("puts the footer fade after the page, so it draws over the last row (Core 3.4.26 AM8)", async () => {
+    vi.mocked(getConsoleGames).mockResolvedValue(page([game(1, { name: "Ico" })]));
+    render(<ConsolePage />);
+    await settle();
+    const fade = document.querySelector(".tc-backdrop > .tc-footer-fade")!;
+    expect(fade).toHaveAttribute("aria-hidden", "true");
+    expect(fade.previousElementSibling).toHaveClass("tc-page");
+    expect(fade.children).toHaveLength(0);
+  });
 });

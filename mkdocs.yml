@@ -91,6 +91,7 @@ nav:
       - ROM Game Page (Core design): architecture/rom-game-page.md
       - Achievement Journal: architecture/achievement-journal.md
       - Now Playing (Discord Rich Presence): architecture/now-playing-presence.md
+      - Downloads Bridge: architecture/downloads-bridge.md
       - Steam Remote Play & Cross-Device: architecture/steam-remote-play.md
   - Contributing:
       - Development: contributing/development.md

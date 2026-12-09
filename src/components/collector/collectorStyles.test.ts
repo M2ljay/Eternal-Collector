@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { COLLECTOR_CSS, COVER_FOCUS, STRIP } from "./collectorStyles";
+import { COLLECTOR_CSS, COVER_FOCUS, FOOTER, STRIP } from "./collectorStyles";
 
 describe("COLLECTOR_CSS (AA4)", () => {
   it("focuses a case with Core's cover focus: lift and growth, the crimson line inside the art, no ring or plate", () => {
@@ -37,5 +37,31 @@ describe("the console page's backdrop (Core 3.4.25 AF6)", () => {
     const page = /\.tc-page\{([^}]*)\}/.exec(COLLECTOR_CSS)?.[1] ?? "";
     expect(page).toContain("background:transparent");
     expect(page).toContain("overflow-y:auto");
+  });
+});
+
+describe("the console page's footer (Core 3.4.26 AM8)", () => {
+  it("draws Core's footer fade in the footer's band, over the page, never catching focus or a click", () => {
+    const fade = /\.tc-footer-fade\{([^}]*)\}/.exec(COLLECTOR_CSS)?.[1] ?? "";
+    expect(fade).toContain("position:absolute;left:0;right:0;bottom:0");
+    expect(fade).toContain(`height:${FOOTER.heightPx}px`);
+    expect(fade).toContain("pointer-events:none");
+    // Eternal Core's GAME_FOOTER_FADE, the Library's (the approved gradient exception), word for word.
+    expect(fade).toContain("background-image:linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.92) 45%, #000 100%)");
+    expect(FOOTER.heightPx).toBe(41);
+  });
+
+  it("keeps the footer's height and Core's grid clearance free at the end of the page, as scroll padding too", () => {
+    const page = /\.tc-page\{([^}]*)\}/.exec(COLLECTOR_CSS)?.[1] ?? "";
+    const bottom = FOOTER.heightPx + FOOTER.clearPx;
+    expect(page).toContain(`padding:64px 48px ${bottom}px`);
+    expect(page).toContain(`scroll-padding-bottom:${bottom}px`);
+    expect(bottom).toBeGreaterThanOrEqual(100);
+  });
+
+  it("uses no relational selector and animates nothing", () => {
+    expect(COLLECTOR_CSS).not.toContain(":has(");
+    const fade = /\.tc-footer-fade\{([^}]*)\}/.exec(COLLECTOR_CSS)?.[1] ?? "";
+    expect(fade).not.toMatch(/transition|animation/);
   });
 });

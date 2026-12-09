@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.12
+
+- After an update, the previous version's look for the ROM page is replaced as soon as the plugin loads, instead of
+  staying in Steam until the first ROM page opens.
+- Console pages: the bottom row of games no longer runs under MENU and SELECT. The footer has the same dark fade as
+  Core's Library, and the page leaves room at the end so the last row scrolls clear of it.
+- For Core's Downloads page (Core 3.4.26): The Collector shares its ROM downloads (name, console, progress, speed, the
+  game's public cover) so Core can show them next to Steam's and pause, resume, cancel or clear them.
+
 ## 0.34.11
 
 - Console pages: the page sits on Core's slowly drifting starfield instead of plain black, and the stars stay put

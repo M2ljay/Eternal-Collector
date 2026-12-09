@@ -17,6 +17,12 @@ where its data comes from. Until win.36 it also added a row of console families 
   the ROM page's generator at devicePixelRatio, marked `data-core-stars="collector-console-page"` so Core's UI Tour
   counts it), and the page (`.tc-page`) scrolls over it with a transparent background, so the stars stay still while the
   grid moves. Core does not host this page, so the plugin always draws the stars itself.
+- **Footer** — Steam's footer (MENU, SELECT, BACK) is drawn over the bottom of the page. The page takes the dark fade
+  Core's Library and game pages draw behind it (Eternal Core's `GAME_FOOTER_FADE`, an approved exception to Core's
+  no-gradient rule): `.tc-footer-fade`, after the page inside the backdrop, in the footer's own 41px band, never
+  catching focus. The page keeps the footer's height plus Core's grid clearance (72px) free at its end, as scroll
+  padding too, so the last row of games scrolls clear of the hints (`FOOTER` in `collectorStyles.ts`; Core's 3.4.25 tour
+  found the last row under MENU and SELECT).
 
 **Reaching it.** The route stays registered (`src/index.tsx`), but nothing in The Collector links to it since the Home
 shelf, its only entry point, was retired. Another plugin can open it with

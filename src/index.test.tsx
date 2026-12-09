@@ -440,18 +440,20 @@ describe("index.tsx — The Collector", () => {
     expect(routerHook.removeRoute).toHaveBeenCalledWith("/the-collector/console/:slug");
   });
 
-  it("publishes the game page registry and the mods and achievements bridges, and withdraws them on dismount", () => {
+  it("publishes the game page registry and the mods, achievements and downloads bridges, and withdraws them on dismount", () => {
     const g = globalThis as unknown as Record<string, { version: number } | undefined>;
     const plugin = pluginFactory();
 
     expect(g.__eternalGamePage?.version).toBe(1);
     expect(g.__eternalCollectorMods?.version).toBe(1);
     expect(g.__eternalCollectorAchievements?.version).toBe(2);
+    expect(g.__eternalCollectorDownloads?.version).toBe(1);
 
     plugin.onDismount();
     expect(g.__eternalGamePage).toBeUndefined();
     expect(g.__eternalCollectorMods).toBeUndefined();
     expect(g.__eternalCollectorAchievements).toBeUndefined();
+    expect(g.__eternalCollectorDownloads).toBeUndefined();
   });
 });
 

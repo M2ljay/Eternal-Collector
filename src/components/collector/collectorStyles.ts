@@ -49,8 +49,23 @@ export const BACKDROP_CSS = `
 .tc-backdrop{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:${core.black}}
 .tc-backdrop>.tc-stars{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}`;
 
+/**
+ * Core 3.4.26 (AM8, tour 3.4.25 capture 74: the last row ran under Steam's footer, MENU and SELECT drawn over the
+ * covers). The console page takes the footer fade Core's Library and game pages use (Eternal Core `GAME_FOOTER_FADE`,
+ * Core's approved gradient exception), in the footer's own band at the bottom (`CORE_BACKING.footerPx`), over the page
+ * and under Steam's footer; and the page keeps the footer's height plus Core's grid clearance (`gridClearPx`) free at
+ * its end, as scroll padding too, so the last row scrolls clear of the hints.
+ */
+export const FOOTER = {
+  heightPx: 41,
+  clearPx: 72,
+  fade: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.92) 45%, #000 100%)",
+} as const;
+const PAGE_BOTTOM_PX = FOOTER.heightPx + FOOTER.clearPx;
+
 export const COLLECTOR_CSS = `${BACKDROP_CSS}
-.tc-page{position:absolute;inset:0;overflow-y:auto;background:transparent;color:${core.steel};padding:64px 48px 48px;box-sizing:border-box}
+.tc-page{position:absolute;inset:0;overflow-y:auto;background:transparent;color:${core.steel};padding:64px 48px ${PAGE_BOTTOM_PX}px;box-sizing:border-box;scroll-padding-bottom:${PAGE_BOTTOM_PX}px}
+.tc-footer-fade{position:absolute;left:0;right:0;bottom:0;height:${FOOTER.heightPx}px;z-index:1;pointer-events:none;background-image:${FOOTER.fade}}
 .tc-page__head{display:flex;align-items:baseline;gap:16px;margin-bottom:10px}
 .tc-page__title{font-size:30px;font-weight:700;color:${core.white};margin:0}
 .tc-strip{display:flex;align-items:baseline;justify-content:space-between;gap:24px;height:${STRIP.heightPx}px;margin-bottom:8px;overflow:hidden}

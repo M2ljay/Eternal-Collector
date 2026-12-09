@@ -184,6 +184,8 @@ const ConsolePageBody: FC<{ slug: string }> = ({ slug }) => {
           </div>
         )}
       </div>
+      {/* Core 3.4.26 (AM8): the footer fade, as on Core's Library. */}
+      <div className="tc-footer-fade" aria-hidden="true" />
     </div>
   );
 };

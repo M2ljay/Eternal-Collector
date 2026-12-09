@@ -115,6 +115,27 @@ class NowPlayingService:
             await self._write(lambda doc: with_record(doc, updated))
             return {"success": True, "record": updated}
 
+    async def public_card(self, rom_id: int) -> dict[str, Any]:
+        """What another plugin may show for *rom_id* outside a session (Core's Downloads page, through the downloads
+        bridge): ``{"success": True, "platform", "app_id", "cover_url"}``.
+
+        ``platform`` is the name the plugin shows, ``app_id`` the ROM's Steam shortcut (``None`` without one) and
+        ``cover_url`` only a public metadata-provider cover under the same rule as the record (``public_cover_url``),
+        else ``None``; RomM being unreachable only means no cover. ``not_found`` for an unknown ROM. Writes nothing.
+        """
+        rom_id = int(rom_id)
+        found = await self._loop.run_in_executor(None, self._read_card_io, rom_id)
+        if found is None:
+            return {"success": False, "reason": "not_found", "message": f"ROM {rom_id} is not in the library"}
+        platform, app_id = found
+        cover = None
+        try:
+            fetched = await self._loop.run_in_executor(None, self._romm_api.get_rom_once, rom_id)
+            cover = public_cover_url(fetched.get("url_cover"))
+        except Exception as e:
+            self._log_debug(f"public card: no cover for romId={rom_id}: {e}")
+        return {"success": True, "platform": platform, "app_id": app_id, "cover_url": cover}
+
     async def clear(self, app_id: int) -> dict[str, Any]:
         """Remove *app_id*'s record; the file goes when no record is left."""
         app_id = int(app_id)
@@ -130,6 +151,15 @@ class NowPlayingService:
         if rom is None:
             return None
         return rom.name, platform_names.get(rom.platform_slug) or rom.platform_slug
+
+    def _read_card_io(self, rom_id: int) -> tuple[str, int | None] | None:
+        """``(platform display name, shortcut app id)`` of *rom_id*, or ``None`` when unknown."""
+        with self._uow_factory() as uow:
+            rom = uow.roms.get(rom_id)
+            platform_names = decode_platform_names(uow.kv_config.get(_PLATFORM_NAMES_KEY))
+        if rom is None:
+            return None
+        return platform_names.get(rom.platform_slug) or rom.platform_slug, rom.shortcut_app_id
 
     async def _write(self, change: Callable[[object], dict[str, Any]]) -> None:
         """Apply *change* to the stored document and write it back (lock held)."""

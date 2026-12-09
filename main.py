@@ -1162,6 +1162,10 @@ class Plugin:
         """Add the ROM's public cover URL to its record; ``{success, record}``, ``record`` None once ended."""
         return await self._now_playing_service.resolve_cover(int(rom_id), int(app_id))
 
+    async def get_rom_public_card(self, rom_id):
+        """The downloads bridge's per-ROM card: shown platform name, Steam appId, public cover URL or None."""
+        return await self._now_playing_service.public_card(int(rom_id))
+
     async def clear_now_playing(self, app_id):
         """Remove the record of a game that ended."""
         return await self._now_playing_service.clear(int(app_id))

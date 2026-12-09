@@ -48,11 +48,17 @@
 // cards, with Core's own pane drawn when Core publishes it; and Play's place in the bar (P1 #11). About 6.6 KB, from
 // 923.72 KB to 930.37 KB (not minified: the comments count). The margin is kept small so the next growth is a decision
 // again.
+//
+// 935 KB -> 945 KB (0.34.12): Core 3.4.26: the downloads bridge for Core's Downloads page (window.__eternalCollectorDownloads:
+// list, pause / resume / cancel / clear, a throttled subscribe, the per-ROM public card and the cover check, about
+// 7 KB with its contract comments), the Core page sheet's refresh at plugin load (AM3) and the console page's footer
+// fade (AM8). About 8 KB, from about 935 KB to 943.05 KB (not minified: the comments count). The margin is kept small
+// so the next growth is a decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "935 KB",
+    limit: "945 KB",
   },
 ];

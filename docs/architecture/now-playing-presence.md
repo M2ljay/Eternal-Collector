@@ -90,3 +90,7 @@ carry a credential. `cover_url` is only ever:
 
 Anything else is `null`. Discord itself only shows an outside image through a Discord application's external assets, so
 Assemble uses the cover only when the title matches a game Discord knows; otherwise the activity is text only.
+
+The same rule covers the one other place a cover leaves the plugin: the [downloads bridge](downloads-bridge.md) asks
+`NowPlayingService.public_card` (`get_rom_public_card`) for a ROM's cover, which runs the same `public_cover_url`, and
+the bridge checks the answer again against the same host list.

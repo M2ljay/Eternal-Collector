@@ -66,6 +66,8 @@ import { startNowPlayingPublisher } from "./utils/nowPlayingPublisher";
 import { installGamePageRegistry } from "./utils/gamePageExtensions";
 import { installCollectorModsBridge } from "./utils/collectorModsBridge";
 import { installCollectorAchievementsBridge } from "./utils/collectorAchievementsBridge";
+import { installCollectorDownloadsBridge } from "./utils/collectorDownloadsBridge";
+import { refreshCorePageStylesAtLoad } from "./utils/corePageStyles";
 import { findOutermostScrollParent } from "./utils/scrollHelpers";
 import { detach } from "./utils/detach";
 import type {
@@ -446,11 +448,16 @@ export default definePlugin(() => {
     })(),
   );
 
+  // Core 3.4.26 (AM3): the previous version's Core page sheet stays in Steam's document after an update; replace it
+  // now rather than when the first ROM page opens.
+  refreshCorePageStylesAtLoad();
+
   // Before the session manager starts: its reload adoption re-announces running games.
   const stopNowPlayingPublisher = startNowPlayingPublisher();
   const uninstallGamePageRegistry = installGamePageRegistry();
   const uninstallCollectorModsBridge = installCollectorModsBridge({ isRomApp: isRomMAppId });
   const uninstallCollectorAchievementsBridge = installCollectorAchievementsBridge();
+  const uninstallCollectorDownloadsBridge = installCollectorDownloadsBridge();
 
   // Register device and initialize session manager for save sync (if enabled)
   detach(
@@ -991,6 +998,7 @@ export default definePlugin(() => {
       stopNowPlayingPublisher();
       uninstallCollectorModsBridge();
       uninstallCollectorAchievementsBridge();
+      uninstallCollectorDownloadsBridge();
       uninstallGamePageRegistry();
       destroySessionManager();
       unregisterLaunchInterceptor();
