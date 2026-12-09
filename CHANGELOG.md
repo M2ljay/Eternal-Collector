@@ -6,6 +6,9 @@
   while the games scroll.
 - ROM page (Windows, with Core 3.4.25): the page's look no longer uses a kind of style rule that made Steam's Library
   stutter; it looks the same. An Overview card whose plugin shows only a line of text is no longer hidden.
+- ROM page: the stars behind the tabs can no longer go missing when Core says it draws them but does not; The
+  Collector draws its own until Core's are really on screen, and pauses them while that part of the page is out of
+  view.
 
 ## 0.34.10
 

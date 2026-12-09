@@ -107,7 +107,41 @@ describe("corePageCss", () => {
     expect(css).toContain(
       `.${CORE_PAGE_CLASS} > .romm-core-stars { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }`,
     );
-    expect(css).toContain(`.${CORE_PAGE_CLASS}[data-core-ui-host="1"] > .romm-core-stars { display: none; }`);
+    // 0.34.11 (Core 3.4.25): hidden only while Core's own canvas is live (Core's sibling before it, data-core-ui-live),
+    // never on the host mark alone. Order on the TV (tour 3.4.24, json/30-game-rom.json, div.romm-core-page):
+    // canvas[data-core-ui-stars] first, then div.romm-core-scrim, then canvas.romm-core-stars.
+    expect(css).toContain(
+      `.${CORE_PAGE_CLASS} > canvas[data-core-ui-stars][data-core-ui-live] ~ .romm-core-stars { display: none; }`,
+    );
+    expect(css).not.toContain(`[data-core-ui-host="1"] > .romm-core-stars`);
+  });
+
+  it("hides its own stars only while Core's canvas is live, never on the host mark alone (the TV's page order)", () => {
+    const style = document.createElement("style");
+    style.textContent = corePageCss();
+    document.head.appendChild(style);
+    const page = document.createElement("div");
+    page.className = CORE_PAGE_CLASS;
+    page.setAttribute("data-core-ui-host", "1");
+    const core = document.createElement("canvas");
+    core.setAttribute("data-core-ui-stars", "collector-rom-page");
+    const scrim = document.createElement("div");
+    scrim.className = "romm-core-scrim";
+    const ours = document.createElement("canvas");
+    ours.className = CORE_STARS_CLASS;
+    page.append(core, scrim, ours);
+    document.body.appendChild(page);
+    try {
+      // Marked as a host, Core's canvas not live (off screen, or never drawn): our stars show.
+      expect(getComputedStyle(ours).display).toBe("block");
+      core.setAttribute("data-core-ui-live", "1");
+      expect(getComputedStyle(ours).display).toBe("none");
+      core.removeAttribute("data-core-ui-live");
+      expect(getComputedStyle(ours).display).toBe("block");
+    } finally {
+      page.remove();
+      style.remove();
+    }
   });
 
   it("keeps screen two, the Core UI host, painted black and holding no art", () => {

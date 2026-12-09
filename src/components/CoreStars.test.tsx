@@ -72,6 +72,58 @@ describe("CoreStars", () => {
     expect(getContext).not.toHaveBeenCalled();
   });
 
+  it("holds still and draws nothing while off screen or hidden (not intersecting), and draws again when back", () => {
+    let frame: FrameRequestCallback | undefined;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frame = cb;
+      return 1;
+    });
+    let report: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+          report = cb;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    const context = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      fillStyle: "",
+    };
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(960);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(540);
+    const timers = vi.spyOn(window, "setTimeout");
+    const { unmount } = render(<CoreStars />);
+    report?.([{ isIntersecting: false }]);
+    frame?.(16);
+    expect(getContext).not.toHaveBeenCalled();
+    expect(timers).toHaveBeenCalledWith(expect.any(Function), 500);
+    report?.([{ isIntersecting: true }]);
+    frame?.(100);
+    expect(getContext).toHaveBeenCalled();
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("carries data-core-stars so Core's UI Tour counts it as stars", () => {
+    vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+    const { container } = render(<CoreStars className="tc-stars" host="collector-console-page" />);
+    const canvas = container.querySelector("canvas");
+    expect(canvas?.className).toBe("tc-stars");
+    expect(canvas?.getAttribute("data-core-stars")).toBe("collector-console-page");
+  });
+
   it("stops its frame loop when unmounted", () => {
     vi.spyOn(window, "requestAnimationFrame").mockReturnValue(7);
     const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);

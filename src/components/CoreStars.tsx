@@ -46,6 +46,17 @@ export const CoreStars: FC<{ className?: string; host?: string }> = ({
     let frame: number | undefined;
     let last: number | undefined;
     let stopped = false;
+    // 0.34.11: off screen (screen two below the hero) or hidden by the page's stylesheet while Core's own canvas is
+    // live, the canvas is not intersecting: it then holds still and checks twice a second instead of drawing.
+    let onScreen = true;
+    const Observer = (view as unknown as { IntersectionObserver?: typeof IntersectionObserver }).IntersectionObserver;
+    const observer = Observer
+      ? new Observer((entries) => {
+          const entry = entries[entries.length - 1];
+          if (entry) onScreen = entry.isIntersecting;
+        })
+      : undefined;
+    observer?.observe(element);
     const paint = () => {
       const width = element.clientWidth;
       const height = element.clientHeight;
@@ -65,11 +76,11 @@ export const CoreStars: FC<{ className?: string; host?: string }> = ({
         frame = view.requestAnimationFrame(tick);
         return;
       }
-      const still = heldStill(view);
+      const still = heldStill(view) || !onScreen;
       if (last === undefined || time - last >= 1000 / STARFIELD_FPS - 1) {
         last = time;
         if (!still) field.advanceTo(time);
-        paint();
+        if (onScreen) paint();
       }
       if (still) {
         const timer = view.setTimeout(() => {
@@ -83,6 +94,7 @@ export const CoreStars: FC<{ className?: string; host?: string }> = ({
     frame = view.requestAnimationFrame(tick);
     return () => {
       stopped = true;
+      observer?.disconnect();
       if (frame === undefined) return;
       if (frame < 0) view.clearTimeout(-frame);
       else view.cancelAnimationFrame(frame);

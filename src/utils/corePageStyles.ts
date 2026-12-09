@@ -18,10 +18,14 @@
  * Black means starfield (Core UI's design rule). Screen two, `.romm-core-page`, is
  * the host Core UI knows (CORE-UI.md, "Hosts from other plugins"): it must keep a
  * painted, non-transparent background, which is how Core tells the plugin still
- * draws it, and it holds no art, so the stars never reach the hero. When Core UI
- * has put its canvas in (`data-core-ui-host="1"`) its animated field shows;
- * otherwise the page draws Core's own generator itself (`CoreStars`, a canvas at
- * devicePixelRatio), with or without Core UI.
+ * draws it, and it holds no art, so the stars never reach the hero. While Core UI's
+ * own canvas in the page is drawn (`canvas[data-core-ui-stars][data-core-ui-live]`:
+ * Core sets data-core-ui-live only while the surface is on screen with a size, and
+ * its stylesheet hides a canvas without it) its animated field shows; otherwise
+ * the page draws Core's own generator itself (`CoreStars`, a canvas at
+ * devicePixelRatio), with or without Core UI. The host mark alone
+ * (`data-core-ui-host="1"`) is not enough: Core 3.4.24's tour found a host so
+ * marked with no Core stars drawn (Assemble's frame, AF6).
  *
  * Screen two follows Steam's own game page under Core, measured from the TV
  * (`currentPageStyle`, Core's published values when present): the tab row 48px
@@ -230,7 +234,7 @@ ${page} { position: relative; isolation: isolate; background-color: ${core.black
 ${page} > .romm-core-holder { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 ${page} .romm-core-holder > * { flex: 0 0 auto; }
 ${page} > .${CORE_STARS_CLASS} { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-${page}[data-core-ui-host="1"] > .${CORE_STARS_CLASS} { display: none; }
+${page} > canvas[data-core-ui-stars][data-core-ui-live] ~ .${CORE_STARS_CLASS} { display: none; }
 ${view} .romm-core-playbar { height: calc(${bar} + ${foot}) !important; margin: 0 !important; padding: ${px(PLAY_ROW.topPx)} 2.8vw ${foot} !important; box-sizing: border-box; display: flex; align-items: flex-start; background: transparent !important; backdrop-filter: none !important; border-radius: 0 !important; }
 ${view} .romm-core-playbar :is(.romm-native-play, .romm-btn-play, .romm-native-install, .romm-btn-download-idle, .romm-play-slot, .romm-play-group) { align-self: center !important; }
 ${view} :is(.romm-native-play, .romm-btn-play) { box-shadow: none !important; outline: none !important; }

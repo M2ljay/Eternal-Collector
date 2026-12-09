@@ -497,10 +497,15 @@ an older Core or a page Core marks `nested`, or no Core UI at all) the page draw
 `src/utils/coreStarfield.test.ts` compares the body with Core's when Core's repository is beside this one), and
 `components/CoreStars.tsx` draws it on a canvas (`.romm-core-stars`) at `devicePixelRatio`: the backing store is in
 device pixels and the field draws in CSS pixels through the scale, so the stars keep Core's count and size and stay
-sharp on a TV. Core's own `CoreStars.tsx` sizes its canvas in CSS pixels. The canvas is hidden on a host Core has
-attached to (`data-core-ui-host="1"`), draws nothing while hidden, at most `STARFIELD_FPS` frames a second, and holds
-still while a game runs, while the page is hidden and under `prefers-reduced-motion`, as Core's does. It replaced a
-tiled SVG star image that drifted by CSS animation.
+sharp on a TV. Core's own `CoreStars.tsx` sizes its canvas in CSS pixels. The canvas is hidden only while Core's own
+canvas in the page is live (`.romm-core-page > canvas[data-core-ui-stars][data-core-ui-live] ~ .romm-core-stars`: Core
+inserts its canvas first and sets `data-core-ui-live` only while the surface is on screen with a size, hiding a canvas
+without it), never on the host mark alone. Since 0.34.11: Core's 3.4.24 tour found a host marked
+`data-core-ui-host="1"` with no Core stars drawn (Assemble's frame), and a rule keyed on the mark would leave the page
+plain black. The plugin's canvas carries `data-core-stars`, the mark Core's UI Tour counts as stars. It draws nothing
+while hidden or off screen (an `IntersectionObserver` holds it still, checking twice a second), at most
+`STARFIELD_FPS` frames a second, and holds still while a game runs, while the page is hidden and under
+`prefers-reduced-motion`, as Core's does. It replaced a tiled SVG star image that drifted by CSS animation.
 
 ## Rules kept
 
