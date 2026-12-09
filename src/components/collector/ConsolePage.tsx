@@ -6,6 +6,7 @@ import { mediaKindFor } from "../../utils/consoleMedia";
 import { pluralize } from "../../utils/pluralize";
 import { COLLECTOR_CSS } from "./collectorStyles";
 import { GameCase } from "./GameCase";
+import { CoreStars } from "../CoreStars";
 
 export const PAGE_SIZE = 100;
 export const CASES_PER_ROW = 6;
@@ -41,6 +42,10 @@ export function snapshotIsStale(fetchedAt: string | null, now: number = Date.now
  *
  * Every answer is bound to the slug and the read that asked for it: a reply for a
  * console the page has since left, or an older read for the same console, is dropped.
+ *
+ * Black means starfield (Core's rule; tour 3.4.24 capture 74 found "a black background with no stars" here): the
+ * page scrolls inside a black backdrop that holds Core's starfield (`CoreStars`, the same generator and canvas as the
+ * ROM page's screen two), so the stars stay put while the grid scrolls over them. Core does not host this page.
  */
 export const ConsolePage: FC = () => {
   const { slug: rawSlug } = useParams<{ slug?: string }>();
@@ -113,69 +118,72 @@ const ConsolePageBody: FC<{ slug: string }> = ({ slug }) => {
   const stripGame = games.find((g) => g.rom_id === focusedId) ?? games[0] ?? null;
 
   return (
-    <div className="tc-page" data-collector-page={slug}>
+    <div className="tc-backdrop" data-collector-backdrop={slug}>
       <style>{COLLECTOR_CSS}</style>
-      <div className="tc-page__head">
-        <h1 className="tc-page__title">{meta?.name ?? slug}</h1>
+      <CoreStars className="tc-stars" host="collector-console-page" />
+      <div className="tc-page" data-collector-page={slug}>
+        <div className="tc-page__head">
+          <h1 className="tc-page__title">{meta?.name ?? slug}</h1>
+        </div>
+        <div className="tc-strip" data-testid="console-strip">
+          <span className="tc-strip__title">{stripGame?.name ?? ""}</span>
+          {meta && <span className="tc-page__count">{pluralize(meta.total, "game")}</span>}
+        </div>
+        {state.status === "loading" && <div className="tc-page__status">Loading…</div>}
+        {state.status === "error" && (
+          <div className="tc-page__status" role="status">
+            {state.message || "Could not load this console."}
+          </div>
+        )}
+        {state.status === "ready" && games.length === 0 && (
+          <div className="tc-page__status" role="status">
+            No games from this console are in Steam.
+          </div>
+        )}
+        {continueGame && (
+          <>
+            <div className="tc-page__section">Continue</div>
+            <Focusable flow-children="row" className="tc-grid__row">
+              <GameCase
+                game={continueGame}
+                kind={kind}
+                saveSyncEnabled={saveSyncEnabled}
+                continueCase
+                preferredFocus
+                onFocusGame={onFocusGame}
+              />
+            </Focusable>
+          </>
+        )}
+        {rest.length > 0 && (
+          <>
+            <div className="tc-page__section">All games</div>
+            <Focusable flow-children="column" className="tc-grid">
+              {chunk(rest, CASES_PER_ROW).map((row, index) => (
+                <Focusable key={row[0]!.rom_id} flow-children="row" className="tc-grid__row">
+                  {row.map((game, column) => (
+                    <GameCase
+                      key={game.rom_id}
+                      game={game}
+                      kind={kind}
+                      saveSyncEnabled={saveSyncEnabled}
+                      preferredFocus={!continueGame && index === 0 && column === 0}
+                      onFocusGame={onFocusGame}
+                    />
+                  ))}
+                </Focusable>
+              ))}
+            </Focusable>
+          </>
+        )}
+        {meta && games.length < meta.total && (
+          <div className="tc-more">
+            <DialogButton onClick={() => void load(games.length, PAGE_SIZE, false)}>
+              Show more ({meta.total - games.length} left)
+            </DialogButton>
+          </div>
+        )}
       </div>
-      <div className="tc-strip" data-testid="console-strip">
-        <span className="tc-strip__title">{stripGame?.name ?? ""}</span>
-        {meta && <span className="tc-page__count">{pluralize(meta.total, "game")}</span>}
-      </div>
-      {state.status === "loading" && <div className="tc-page__status">Loading…</div>}
-      {state.status === "error" && (
-        <div className="tc-page__status" role="status">
-          {state.message || "Could not load this console."}
-        </div>
-      )}
-      {state.status === "ready" && games.length === 0 && (
-        <div className="tc-page__status" role="status">
-          No games from this console are in Steam.
-        </div>
-      )}
-      {continueGame && (
-        <>
-          <div className="tc-page__section">Continue</div>
-          <Focusable flow-children="row" className="tc-grid__row">
-            <GameCase
-              game={continueGame}
-              kind={kind}
-              saveSyncEnabled={saveSyncEnabled}
-              continueCase
-              preferredFocus
-              onFocusGame={onFocusGame}
-            />
-          </Focusable>
-        </>
-      )}
-      {rest.length > 0 && (
-        <>
-          <div className="tc-page__section">All games</div>
-          <Focusable flow-children="column" className="tc-grid">
-            {chunk(rest, CASES_PER_ROW).map((row, index) => (
-              <Focusable key={row[0]!.rom_id} flow-children="row" className="tc-grid__row">
-                {row.map((game, column) => (
-                  <GameCase
-                    key={game.rom_id}
-                    game={game}
-                    kind={kind}
-                    saveSyncEnabled={saveSyncEnabled}
-                    preferredFocus={!continueGame && index === 0 && column === 0}
-                    onFocusGame={onFocusGame}
-                  />
-                ))}
-              </Focusable>
-            ))}
-          </Focusable>
-        </>
-      )}
-      {meta && games.length < meta.total && (
-        <div className="tc-more">
-          <DialogButton onClick={() => void load(games.length, PAGE_SIZE, false)}>
-            Show more ({meta.total - games.length} left)
-          </DialogButton>
-        </div>
-      )}
     </div>
   );
 };

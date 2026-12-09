@@ -100,3 +100,35 @@ describe("rommPageWrapper", () => {
     expect(wrapper.props.className).toBe("panel");
   });
 });
+
+describe("markGameViewHost (Core 3.4.25 AF1)", () => {
+  afterEach(() => {
+    for (const id of [
+      "@decky/ui",
+      "../utils/deckyUiInternals",
+      "../api/backend",
+      "../components/RomMPlaySection",
+      "../components/RomMGameInfoPanel",
+    ])
+      vi.doUnmock(id);
+  });
+
+  it("adds the host mark to Steam's InnerContainer once, keeping its own classes", async () => {
+    const { markGameViewHost } = await loadWith({ InnerContainer: "_1SvpjsckP9cPRxO6gCBHrw" });
+    // The TV's InnerContainer on a ROM page (tour 3.4.24, json/30-game-rom.json).
+    const inner = { props: { className: "_1SvpjsckP9cPRxO6gCBHrw Panel Focusable", children: [] } };
+    markGameViewHost(inner);
+    expect(inner.props.className).toBe("_1SvpjsckP9cPRxO6gCBHrw Panel Focusable romm-game-view-host");
+    markGameViewHost(inner);
+    expect(inner.props.className).toBe("_1SvpjsckP9cPRxO6gCBHrw Panel Focusable romm-game-view-host");
+  });
+
+  it("tolerates a container without a className or without props", async () => {
+    const { markGameViewHost } = await loadWith(undefined);
+    const bare: { props: { className?: string } } = { props: {} };
+    markGameViewHost(bare);
+    expect(bare.props.className).toBe("romm-game-view-host");
+    expect(() => markGameViewHost(null)).not.toThrow();
+    expect(() => markGameViewHost({})).not.toThrow();
+  });
+});

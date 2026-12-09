@@ -278,4 +278,16 @@ describe("chips", () => {
     render(<ConsolePage />);
     expect(screen.getByTestId("console-strip").querySelector(".tc-strip__title")!.textContent).toBe("");
   });
+
+  it("draws Core's starfield behind the page: a backdrop with the star canvas, the page scrolling over it", async () => {
+    vi.mocked(getConsoleGames).mockResolvedValue(page([game(1, { name: "Ico" })]));
+    render(<ConsolePage />);
+    await settle();
+    const backdrop = document.querySelector(".tc-backdrop")!;
+    expect(backdrop).toHaveAttribute("data-collector-backdrop", "ps2");
+    const stars = backdrop.querySelector(":scope > canvas.tc-stars")!;
+    expect(stars).toHaveAttribute("data-core-stars", "collector-console-page");
+    expect(stars).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop.querySelector(":scope > .tc-page")).toHaveAttribute("data-collector-page", "ps2");
+  });
 });

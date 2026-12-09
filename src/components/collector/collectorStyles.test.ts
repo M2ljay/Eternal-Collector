@@ -25,3 +25,17 @@ describe("COLLECTOR_CSS (AA4)", () => {
     expect(COLLECTOR_CSS).toMatch(new RegExp(`\\.tc-strip\\{[^}]*height:${STRIP.heightPx}px`));
   });
 });
+
+describe("the console page's backdrop (Core 3.4.25 AF6)", () => {
+  it("is black with Core's starfield at the back, and the page over it is transparent", () => {
+    expect(COLLECTOR_CSS).toMatch(
+      /\.tc-backdrop\{[^}]*position:absolute;inset:0;[^}]*isolation:isolate;background:#000000\}/,
+    );
+    expect(COLLECTOR_CSS).toMatch(
+      /\.tc-backdrop>\.tc-stars\{display:block;position:absolute;inset:0;[^}]*z-index:-1;pointer-events:none\}/,
+    );
+    const page = /\.tc-page\{([^}]*)\}/.exec(COLLECTOR_CSS)?.[1] ?? "";
+    expect(page).toContain("background:transparent");
+    expect(page).toContain("overflow-y:auto");
+  });
+});

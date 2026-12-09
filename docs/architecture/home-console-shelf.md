@@ -12,6 +12,11 @@ where its data comes from. Until win.36 it also added a row of console families 
   "Show more" button. Each game shows when it was last played, whether it is downloaded, its save-sync chip and its
   RetroAchievements chip. A on a game opens `/library/app/<appId>`, the game page the plugin already owns, so the
   console page never launches anything itself. Colours come from the Core palette in `src/theme/coreTokens.ts`.
+- **Starfield** — black means starfield (Core's rule; the 3.4.24 tour found the page plain black). The route's root is a
+  black backdrop (`.tc-backdrop`, its own stacking context) holding Core's starfield canvas at the back (`CoreStars`,
+  the ROM page's generator at devicePixelRatio, marked `data-core-stars="collector-console-page"` so Core's UI Tour
+  counts it), and the page (`.tc-page`) scrolls over it with a transparent background, so the stars stay still while the
+  grid moves. Core does not host this page, so the plugin always draws the stars itself.
 
 **Reaching it.** The route stays registered (`src/index.tsx`), but nothing in The Collector links to it since the Home
 shelf, its only entry point, was retired. Another plugin can open it with

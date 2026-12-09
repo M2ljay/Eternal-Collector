@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.11
+
+- Console pages: the page sits on Core's slowly drifting starfield instead of plain black, and the stars stay put
+  while the games scroll.
+- ROM page (Windows, with Core 3.4.25): the page's look no longer uses a kind of style rule that made Steam's Library
+  stutter; it looks the same. An Overview card whose plugin shows only a line of text is no longer hidden.
+
 ## 0.34.10
 
 - ROM page (Windows, with Core 3.4.24): **Play** sits at the same height as Play on a Steam game's page, and when it is

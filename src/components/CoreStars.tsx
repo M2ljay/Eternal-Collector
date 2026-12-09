@@ -1,6 +1,6 @@
 import { useEffect, useRef, type FC } from "react";
 import { sharedStarfield, STARFIELD_FPS } from "../utils/coreStarfield";
-import { CORE_STARS_CLASS } from "../utils/corePageStyles";
+import { CORE_STARS_CLASS } from "../utils/coreStarsClass";
 
 /** The canvas's backing store in device pixels for a CSS size, and the scale that maps CSS pixels onto it. */
 export function starCanvasSize(
@@ -26,12 +26,17 @@ function heldStill(view: Window): boolean {
 
 /**
  * Core's starfield behind screen two when Core's own canvas is not there (the page's stylesheet hides this one on a
- * Core UI host). Adapted from Core's `CoreStars.tsx`, which sizes its canvas in CSS pixels: on a TV that is an upscaled
+ * Core UI host), and behind the console page (`collector/ConsolePage.tsx`, which Core does not host). The canvas
+ * carries `data-core-stars`, the mark Core's own CoreStars canvas carries, so Core's UI Tour counts it as stars
+ * (coreUiChecks.ts `isStarCanvas`); `className` places it (the ROM page's `CORE_STARS_CLASS` by default). Adapted from Core's `CoreStars.tsx`, which sizes its canvas in CSS pixels: on a TV that is an upscaled
  * image, so here the backing store is in device pixels and the field draws in CSS pixels through the scale, keeping
  * Core's star count and sizes. Like Core's, it draws at most `STARFIELD_FPS` frames a second and holds still while a
  * game runs, while the page is hidden and under reduced motion.
  */
-export const CoreStars: FC = () => {
+export const CoreStars: FC<{ className?: string; host?: string }> = ({
+  className = CORE_STARS_CLASS,
+  host = "collector-rom-page",
+}) => {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const element = canvas.current;
@@ -83,5 +88,5 @@ export const CoreStars: FC = () => {
       else view.cancelAnimationFrame(frame);
     };
   }, []);
-  return <canvas ref={canvas} className={CORE_STARS_CLASS} aria-hidden="true" />;
+  return <canvas ref={canvas} className={className} data-core-stars={host} aria-hidden="true" />;
 };

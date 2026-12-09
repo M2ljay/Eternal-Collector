@@ -20,6 +20,7 @@ PlayStation, which is **PlayStation 1**, and the original Xbox, which is **Xbox 
 
 - A line above the games names the game you are on, with the console's game count on the right (**48 GAMES**). A
   selected game lifts slightly with a short red line along the bottom of its cover, as Core's Library does.
+- The page sits on Core's slowly drifting starfield, as Core's own pages do; the stars stay put while the games scroll.
 - **Continue** comes first: the game from this console you played most recently.
 - **All games** follows, alphabetically, in rows of six. Long lists load 100 games at a time; **Show more** at the
   bottom loads the next ones.

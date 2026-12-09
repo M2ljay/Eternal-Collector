@@ -40,8 +40,17 @@ export const STRIP = { heightPx: 32, titlePx: 22, countPx: 14, titleColor: "#F5F
 const K = COVER_FOCUS;
 const FOCUSED = ":is(.tc-case.tc-focus,.tc-case.gpfocus,.tc-case:focus-visible)";
 
-export const COLLECTOR_CSS = `
-.tc-page{position:absolute;inset:0;overflow-y:auto;background:${core.black};color:${core.steel};padding:64px 48px 48px;box-sizing:border-box}
+/**
+ * Black means starfield (tour 3.4.24, capture 74: "a black background with no stars at 50%,30%" on div.tc-page). The
+ * backdrop is the black, a stacking context of its own, holding Core's starfield canvas at the back (`CoreStars`); the
+ * page scrolls over it, transparent, so the stars stay put while the grid moves.
+ */
+export const BACKDROP_CSS = `
+.tc-backdrop{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:${core.black}}
+.tc-backdrop>.tc-stars{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}`;
+
+export const COLLECTOR_CSS = `${BACKDROP_CSS}
+.tc-page{position:absolute;inset:0;overflow-y:auto;background:transparent;color:${core.steel};padding:64px 48px 48px;box-sizing:border-box}
 .tc-page__head{display:flex;align-items:baseline;gap:16px;margin-bottom:10px}
 .tc-page__title{font-size:30px;font-weight:700;color:${core.white};margin:0}
 .tc-strip{display:flex;align-items:baseline;justify-content:space-between;gap:24px;height:${STRIP.heightPx}px;margin-bottom:8px;overflow:hidden}

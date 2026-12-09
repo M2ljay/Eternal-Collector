@@ -11,7 +11,7 @@ import { routerHook } from "@decky/api";
 import { afterPatch, findInReactTree, createReactTreePatcher } from "@decky/ui";
 import { appDetailsClasses, missingDeckyUiLookups } from "../utils/deckyUiInternals";
 import { nativeLook } from "../utils/nativeLook";
-import { GAME_VIEW_CLASS } from "../utils/corePageStyles";
+import { GAME_VIEW_CLASS, GAME_VIEW_HOST_CLASS } from "../utils/corePageStyles";
 import { RomMPlaySection } from "../components/RomMPlaySection";
 import { RomMGameInfoPanel } from "../components/RomMGameInfoPanel";
 import { debugLog, logWarn } from "../api/backend";
@@ -92,6 +92,21 @@ export function rommPageWrapper(appId: number, panelClass: string, corePage: boo
   );
 }
 
+/**
+ * Marks Steam's InnerContainer element as holding the game view (`GAME_VIEW_HOST_CLASS`), in the render that puts the
+ * game view in, so the Core page's header rules reach it from the first paint without a relational selector (Core
+ * 3.4.25 AF1). The element is the one this render returns: a Steam game's render builds a fresh one without the mark.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Steam internal React tree; runtime shape is dynamic, no upstream types ship
+export function markGameViewHost(container: any): void {
+  const props = container?.props;
+  if (!props || typeof props !== "object") return;
+  const current: unknown = props.className;
+  const names = typeof current === "string" ? current.split(/\s+/).filter(Boolean) : [];
+  if (names.includes(GAME_VIEW_HOST_CLASS)) return;
+  props.className = [...names, GAME_VIEW_HOST_CLASS].join(" ");
+}
+
 export function registerRomMAppId(appId: number) {
   rommAppIds.add(appId);
 }
@@ -157,6 +172,8 @@ export function registerGameDetailPatch() {
             // with our RomMPlaySection and RomMGameInfoPanel.
             if (isRomM) {
               const children = container.props.children;
+              const corePage = nativeLook();
+              if (corePage) markGameViewHost(container);
 
               // Deduplication: don't inject if already present
               const alreadyHasPlayBtn = children.some(
@@ -167,7 +184,7 @@ export function registerGameDetailPatch() {
                 const nativeOverviewIdx = findNativeOverviewIndex(children);
 
                 const panelClass = overviewPanelClass(children, nativeOverviewIdx);
-                const rommWrapper = rommPageWrapper(appId, panelClass, nativeLook());
+                const rommWrapper = rommPageWrapper(appId, panelClass, corePage);
 
                 if (nativeOverviewIdx >= 0) {
                   detach(

@@ -7,7 +7,11 @@
  * the footer; screen two, one scroll down, is the black Core page. Everything is
  * scoped under `.romm-game-view` (the wrapper the game detail patch puts in place
  * of Steam's overview panel) or reaches Steam's header through
- * `InnerContainer:has(> .romm-game-view)`, so a Steam game page is never touched. The play bar keeps
+ * `InnerContainer.romm-game-view-host`, the mark the same patch adds to the
+ * container's own className when it puts the game view in (Core 3.4.25 AF1: no
+ * relational selector, which cost Steam's Library long tasks; the mark is in the
+ * React render, so it is there from the first paint and costs nothing per
+ * frame), so a Steam game page is never touched. The play bar keeps
  * Steam's own play-section classes, so a rule Core UI writes for Steam's play bar
  * reaches both pages.
  *
@@ -39,14 +43,21 @@ import { appDetailsClasses, appDetailsHeaderClasses, findSP } from "./deckyUiInt
 import { coreGameView, currentFocusStyle, currentPageStyle, currentParity, currentPlayBarLayout } from "./coreGameView";
 import { focusCss, PRIMARY_BOOST, primaryButtonCss } from "./coreFocus";
 import { PLAY_SLOT } from "./playSlot";
+import { CORE_STARS_CLASS } from "./coreStarsClass";
 
 export const CORE_PAGE_STYLE_ID = "romm-core-page-styles";
 /** The wrapper in place of Steam's overview panel: screen one's play bar, then screen two. */
 export const GAME_VIEW_CLASS = "romm-game-view";
+/**
+ * The mark on Steam's InnerContainer while it holds the game view: added to the container's className by
+ * `gameDetailPatch.tsx` in the same render that puts the game view in, so the header rules key off it from the first
+ * paint (Core 3.4.25 AF1: no relational selectors in an injected stylesheet).
+ */
+export const GAME_VIEW_HOST_CLASS = "romm-game-view-host";
 /** Screen two: the black page Core UI takes as a Starfield host ("collector-rom-page", CORE-UI.md). */
 export const CORE_PAGE_CLASS = "romm-core-page";
 /** The canvas of Core's starfield on screen two, drawn by `CoreStars` when Core's own canvas is not in the page. */
-export const CORE_STARS_CLASS = "romm-core-stars";
+export { CORE_STARS_CLASS };
 
 function sel(cls: string | undefined): string | null {
   return cls ? `.${cls.split(" ")[0]}` : null;
@@ -185,8 +196,9 @@ export function corePageCss(): string {
   // Plain buttons only: rows, sections and buttons that paint their own state carry an inline background.
   const button = `${page} button.DialogButton:not([class*="romm-"]):not([style*="background"])`;
   const rules: string[] = [];
-  if (inner) {
-    const on = `${inner}:has(> ${view})`;
+  {
+    // Steam's InnerContainer while it holds the game view. Without the class map the mark alone still finds it.
+    const on = inner ? `${inner}.${GAME_VIEW_HOST_CLASS}` : `.${GAME_VIEW_HOST_CLASS}`;
     rules.push(`${on} { background: ${core.black} !important; }`);
     const header: [string | undefined, string][] = [
       [h?.TopCapsule, `height: calc(100vh - ${bar} - ${foot}) !important;`],
@@ -262,7 +274,7 @@ ${view} .romm-core-panel-strip { background: transparent; border-radius: 0; marg
 ${view} .romm-core-label { font-size: ${px(parity.kickerPx)}; font-weight: ${parity.kickerWeight}; letter-spacing: ${px(parity.kickerLetterSpacingPx)}; text-transform: uppercase; color: ${parity.kickerColor}; }
 ${view} .romm-core-empty { color: ${core.hint}; font-size: 16px; font-style: normal; }
 ${view} .romm-core-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin-bottom: 0; }
-${view} .romm-core-card-slot:empty, ${view} .romm-ext-card:empty, ${view} .romm-ext-card:not(:has(*)) { display: none; }
+${view} .romm-core-card-slot:empty, ${view} .romm-ext-card:empty { display: none; }
 ${view} .romm-core-card { display: flex !important; flex-direction: column; justify-content: flex-start !important; align-items: stretch !important; width: 100% !important; min-height: 150px; box-sizing: border-box; padding: 20px 22px !important; background: transparent !important; border-radius: ${r.panel} !important; text-align: left !important; color: ${core.steel} !important; min-width: 0 !important; outline: none !important; box-shadow: none !important; }
 ${view} .romm-core-card.gpfocus { ${row}; }
 ${view} .romm-core-card-title { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; line-height: 22px; color: ${core.hint}; }

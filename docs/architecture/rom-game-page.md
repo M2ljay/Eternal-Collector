@@ -396,7 +396,13 @@ play row.
 
 `ensureCorePageStyles()` injects one stylesheet into Big Picture's document the first time a ROM page renders. Every
 rule is scoped under `.romm-game-view`; the ones that reach Steam's header go through
-`InnerContainer:has(> .romm-game-view)`, so a Steam game page is never touched:
+`InnerContainer.romm-game-view-host`, so a Steam game page is never touched. The host mark is a class the game detail
+patch (`markGameViewHost` in `gameDetailPatch.tsx`) adds to the InnerContainer element's own `className` in the render
+that puts the game view in, so it is there from the first paint and costs nothing per frame; a Steam game's render
+builds a fresh element without it. No rule in this sheet, or anywhere else The Collector injects, uses a relational
+`has` selector: Core's 3.4.24 tour measured them costing Steam's Library long tasks, and
+`src/noRelationalSelectors.test.ts` fails on one in any shipped source file, comments included. An extension card whose extension drew nothing
+(`.romm-ext-card:empty`) is hidden. The rules:
 
 - `InnerContainer` is black; `TopCapsule` is screen one's height; `HeaderBackgroundImage` is `100vh`, so the art runs
   under the transparent play bar; `ImgSrc` is cover and dimmed; `TopGradient` is cleared; `BoxSizer` (the logo) is
