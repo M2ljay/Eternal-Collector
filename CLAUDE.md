@@ -512,6 +512,15 @@ Format: **invariant** — tier — enforced by.
   from answers and logs) and `tests/domain/test_ra_web.py` (`TestPublicBadgeUrl`). A new bridge method, a new field in
   an item, a second writer of the global, or a second writer of tab requests is prompt-only
   ([Achievements bridge](docs/architecture/achievement-journal.md#achievements-bridge))
+- **The downloads bridge (`window.__eternalCollectorDownloads`, v1) leaks nothing and acts only on the ROM it is
+  given: it wraps only `get_download_queue`, `pause_download`, `resume_download`, `cancel_download`,
+  `clear_completed_downloads`, the download progress/complete events and the read-only `get_rom_public_card`; an
+  item's `coverUrl` is only a cover `public_cover_url` accepts (re-checked in the bridge against the same host list), so
+  nothing in it points at the RomM server; every failure is `{ ok: false, reason }` with a fixed code and no message;
+  `subscribe` is throttled to at most four calls a second; no wrapper throws** — test + prompt-only —
+  `src/utils/collectorDownloadsBridge.test.ts` (shapes, fixed codes, refused covers, throttle, the host lists kept
+  equal). A new bridge method, a new item field or a second writer of the global is prompt-only
+  ([Downloads bridge](docs/architecture/downloads-bridge.md))
 - **A built-in mod toggle (`set_mod_builtin`) writes only the one file its target's `ToggleSource.write_file` names,
   changes only the lines carrying that entry's state, and takes the backup leg: the existing file is copied to
   `romm-mod-backups\<stamp>\settings\` and replaced only if it still holds what was read (`replace_text`), a new file is
