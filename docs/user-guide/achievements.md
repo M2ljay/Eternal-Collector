@@ -65,8 +65,21 @@ notes work without it.
    RetroAchievements before it is saved.
 
 The key is stored in The Collector's settings and shown only as `••••`. It is sent only to retroachievements.org, never
-to your RomM server or anywhere else, and it is not written to the logs. The Collector never reads the RetroAchievements
-login stored in your emulators. **Remove** next to the setting deletes the username and key.
+to your RomM server or anywhere else, and it is not written to the logs. The Collector never uses, keeps or sends the
+RetroAchievements login stored in your emulators. **Remove** next to the setting deletes the username and key.
 
 If the timeline says the key was refused, select **Edit** and enter it again; RetroAchievements gives you a new key if
 you reset it on its site.
+
+## Achievements in Core
+
+With **Settings > The Collector > Show achievements in Core** on (the default), a RetroAchievements unlock pops up as
+one of Core's own notifications while you play, with its badge, its points, how rare it is and, for hardcore unlocks, a
+HARDCORE badge; the unlock that finishes a game's set is shown as a mastery. This needs the Web API key above.
+
+So you never see two pop-ups for one unlock, The Collector turns off the emulators' own achievement pop-ups and sounds
+(RetroArch, PCSX2, DuckStation and Dolphin). It changes only those pop-up and sound settings: achievements stay on, you
+stay signed in, and hardcore stays as you set it. It writes the change only while the emulator is closed (when you turn
+the setting on or off, when a game starts before the emulator opens, and when a game ends), and it keeps a copy of the
+emulator's settings file first, in a `.romm-backup\ra-popups` folder next to the emulator. Turn the setting off to get
+the emulators' own pop-ups back.

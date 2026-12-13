@@ -846,9 +846,12 @@ _MIGRATION_BLOCKED_WHITELIST: set[str] = {
     "refresh_achievement_goals",
     "get_unlock_timeline",
     "get_achievement_game_links",
-    # The achievements bridge's two reads (timeline + local snapshot).
+    # The achievements bridge's reads (timeline, live unlocks, local snapshot).
     "get_recent_ra_unlocks",
+    "get_live_ra_unlocks",
     "get_closest_ra_completions",
+    # "Show achievements in Core": a settings.json write plus emulator pop-up switches, no RetroDECK state.
+    "save_ra_show_in_core",
     "verify_ra_web_api",
     "save_ra_web_api",
     "clear_ra_web_api",
@@ -1201,6 +1204,7 @@ class TestMainStartupOrdering:
             "relaunch_options_resolver": MagicMock(),
             "launcher_backend_service": MagicMock(),
             "retroachievements_check_service": MagicMock(),
+            "ra_popups_service": MagicMock(),
             "now_playing_service": MagicMock(),
             "achievement_journal_service": MagicMock(),
         }
@@ -1236,6 +1240,7 @@ class TestMainStartupOrdering:
                 retrodeck_launcher_backend_factory=FakeLauncherBackendFactory("retrodeck"),
                 emudeck_launcher_backend_factory=FakeLauncherBackendFactory("emudeck", installations=[]),
                 retroachievements_config=MagicMock(),
+                emulator_popups=MagicMock(),
                 retroachievements_web=MagicMock(),
                 now_playing_store=MagicMock(),
             ),

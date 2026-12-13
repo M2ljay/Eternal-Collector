@@ -493,8 +493,9 @@ Format: **invariant** — tier — enforced by.
   component outside `src/components/CoreGameViewParts.tsx`, or a new bridge method, is prompt-only
   ([Forge bridge](docs/architecture/game-mods.md#forge-bridge))
 - **The achievements bridge (`window.__eternalCollectorAchievements`) is read-only and leaks nothing: it wraps only the
-  `get_recent_ra_unlocks`, `get_closest_ra_completions` and `get_cached_game_detail` reads plus the achievement-snapshot
-  refresh the console page already makes (`refresh_console_achievements`, at most one attempt an hour); its one
+  `get_recent_ra_unlocks`, `get_live_ra_unlocks`, `get_closest_ra_completions` and `get_cached_game_detail` reads (the
+  live read's `points` a non-negative integer and `rarity` 0-100 or `null`, re-checked in the bridge) plus the
+  achievement-snapshot refresh the console page already makes (`refresh_console_achievements`, at most one attempt an hour); its one
   non-read, `openRomAchievements(appId)`, changes only the page shown — it navigates to `/library/app/<appId>` and
   leaves a tab request (`src/utils/romTabRequest.ts`, taken once, dropped after 15 s), and only for an appId
   `get_cached_game_detail` finds, else `not_found`; limits are clamped to 1–50, anything that is not a finite number,
@@ -508,10 +509,22 @@ Format: **invariant** — tier — enforced by.
   refused appIds, `not_found` opening nothing, request-before-navigation and a throwing navigation),
   `src/utils/romTabRequest.test.ts` (taken once, per appId, expiry), `src/components/RomMGameInfoPanel.test.tsx`
   (first load and an already-loaded page take the request, another appId's is left alone),
-  `tests/services/test_achievement_journal.py` (`TestBridgeRecentUnlocks`, `TestBridgeClosestToComplete`: key absent
-  from answers and logs) and `tests/domain/test_ra_web.py` (`TestPublicBadgeUrl`). A new bridge method, a new field in
-  an item, a second writer of the global, or a second writer of tab requests is prompt-only
+  `tests/services/test_achievement_journal.py` (`TestBridgeRecentUnlocks`, `TestBridgeLiveUnlocks`,
+  `TestBridgeClosestToComplete`: key absent from answers and logs) and `tests/domain/test_ra_web.py`
+  (`TestPublicBadgeUrl`). A new bridge method, a new field in an item, a second writer of the global, or a second writer of tab requests is prompt-only
   ([Achievements bridge](docs/architecture/achievement-journal.md#achievements-bridge))
+- **"Show achievements in Core" writes only an emulator's achievement pop-up and sound switches, never tracking, the
+  login or hardcore, and takes the backup leg: `domain/ra_popups.py` names the keys per emulator and changes only those
+  lines (a repeated section or key is refused); `adapters/emulator_popups.py` copies the file to
+  `<emulator folder>/.romm-backup/ra-popups/<stamp>/` (never over an existing backup) and replaces it only while it
+  still holds what was read; `services/ra_popups.py` refuses the write while the emulator's exe runs or when the
+  running processes cannot be read; the file's text (which may hold the emulator's login) never leaves the adapter,
+  which answers in outcome words** — test + prompt-only — `tests/domain/test_ra_popups.py` (only the listed keys
+  change, tracking/hardcore/token lines kept, refused layouts), `tests/adapters/test_emulator_popups.py` (backup first,
+  BOM kept, an existing backup never overwritten, the token absent from answers and logs) and
+  `tests/services/test_ra_popups.py` (running and unreadable process list refuse). A new emulator, a new key, or a
+  second writer of these files is prompt-only
+  ([Show achievements in Core](docs/architecture/achievement-journal.md#show-achievements-in-core))
 - **The downloads bridge (`window.__eternalCollectorDownloads`, v1) leaks nothing and acts only on the ROM it is
   given: it wraps only `get_download_queue`, `pause_download`, `resume_download`, `cancel_download`,
   `clear_completed_downloads`, the download progress/complete events and the read-only `get_rom_public_card`; an

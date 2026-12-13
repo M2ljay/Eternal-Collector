@@ -114,6 +114,7 @@ class SettingsService:
             "family_collections": self._settings.get("family_collections", True),
             "preferred_region": self._settings.get("preferred_region", AUTO_REGION),
             "retroachievements_warning": self._settings.get("retroachievements_warning", True),
+            "ra_show_in_core": self._settings.get("ra_show_in_core", True) is not False,
             "auto_sync": self._settings.get("auto_sync", True),
             "skip_preview": self._settings.get("skip_preview", False),
             "cover_style": cover_style(self._settings),

@@ -80,18 +80,20 @@ console happens in the QAM page over the fetched window.
 Achievements tab — read The Collector's RetroAchievements data, and lets one — Core's in-game menu — open a ROM's
 achievements. It is installed and withdrawn with the plugin like the mods bridge (`window.__eternalCollectorMods`):
 published frozen on load, announced with the `eternal_collector_achievements_ready` event, and removed on dismount only
-if the global is still this bridge. It is read-only and has three methods:
+if the global is still this bridge. It is read-only and has four methods:
 
 ```ts
 interface CollectorAchievementsBridge {
-  readonly version: number; // 2 (1 had no openRomAchievements)
+  readonly version: number; // 3 (1 had no openRomAchievements, 2 no getLiveUnlocks)
   getRecentUnlocks(limit: number): Promise<RecentUnlocksAnswer>;
+  getLiveUnlocks(): Promise<LiveUnlocksAnswer>;
   getClosestToComplete(limit: number): Promise<ClosestToCompleteAnswer>;
   openRomAchievements(appId: number): Promise<OpenRomAchievementsAnswer>;
 }
 type RecentUnlocksAnswer = { ok: true; items: RecentUnlock[] } | { ok: false; reason: string };
 type ClosestToCompleteAnswer = { ok: true; items: CompletionProgress[] } | { ok: false; reason: string };
 type OpenRomAchievementsAnswer = { ok: true } | { ok: false; reason: string };
+type LiveUnlocksAnswer = { ok: true; showInCore: boolean; items: LiveUnlock[] } | { ok: false; reason: string };
 interface RecentUnlock {
   romId: number;
   appId: number | null; // the Steam shortcut appId
@@ -102,6 +104,12 @@ interface RecentUnlock {
   badgeUrl: string | null;
   unlockedAt: string; // ISO-8601, UTC
   hardcore: boolean;
+}
+interface LiveUnlock extends RecentUnlock {
+  achievementId: number;
+  points: number;
+  rarity: number | null; // RetroAchievements' own unlock percentage, 0-100, in the unlock's mode
+  mastered: boolean; // the newest unlock of a game whose set it finished
 }
 interface CompletionProgress {
   romId: number;
@@ -120,6 +128,18 @@ interface CompletionProgress {
   matched by `roms.ra_id` with the version that has a Steam shortcut preferred; an unlock in any other game has no ROM to
   name and is left out. `game` is the ROM's name, `platform` the console's display name (RetroAchievements' console name
   when the cache has none).
+- **Live unlocks** (version 3) are for Core's toasts: Core reads them every few seconds while a ROM game runs and shows
+  each unlock once. They come from `get_live_ra_unlocks` (Web API key): the last fifteen minutes of
+  `API_GetAchievementsEarnedBetween`, library games only as for recent unlocks, newest first. One answer is served
+  again for five seconds, so however fast Core asks, RetroAchievements sees at most one timeline request per five
+  seconds. A game with an unlock its last read did not see is read once more (`API_GetGameInfoAndUserProgress`, at most
+  two games per answer) for RetroAchievements' own unlock percentages (an achievement's awards in the unlock's mode over
+  the game's distinct players, `domain/ra_web.parse_game_standing`) and whether the set is now finished: the newest
+  unlock of a game finished in its mode carries `mastered` (every achievement in hardcore for a hardcore unlock, every
+  achievement in either mode for a softcore one). A failed game read leaves `rarity` `null`. `showInCore` is the
+  user's [Show achievements in Core](#show-achievements-in-core) switch: Core shows nothing while it is off, because the
+  emulators show their own pop-ups then. `points` is a non-negative integer, `rarity` a number from 0 to 100 or `null`,
+  both checked again in the bridge.
 - **Closest to complete** comes from the [achievement snapshot](home-console-shelf.md#achievement-snapshot)
   (`get_closest_ra_completions`, RomM's data, no Web API key): every game with a set and progress, one per
   RetroAchievements game, highest percent first, games at 0% and 100% left out (`domain/achievement_highlights.py`). When
@@ -150,8 +170,40 @@ The opener is a bridge method and not a route of its own: the achievements are p
 or redirect to it, and Core would still need to know which appIds it may send there. The method checks that, answers in
 the bridge's fixed codes, and leaves the page where the user expects it.
 
-Not available, so not invented: the achievement's points and RetroAchievements ids are in the timeline but are not in
-the bridge's item shape; the snapshot has no per-achievement list, so closest-to-complete items carry counts only.
+Not available, so not invented: recent unlocks keep their version 1 shape (points, ids and rarity are in live unlocks
+only); the snapshot has no per-achievement list, so closest-to-complete items carry counts only.
+
+## Show achievements in Core
+
+**Settings > The Collector > Show achievements in Core** (`ra_show_in_core`, on by default) hands RetroAchievements'
+pop-ups to Core: Core shows the unlocks from the bridge's [live unlocks](#achievements-bridge) as its own toasts, and The
+Collector turns the emulators' own achievement pop-ups and chimes off (`services/ra_popups.py`). Turning it off turns
+them back on, and Core stops showing the unlocks.
+
+What is written, by `domain/ra_popups.py` (only these keys; every other line, the order, the line endings and a BOM stay
+as they were; a repeated section or key is refused and nothing is written):
+
+| Emulator    | File                                | Keys set to off (on when restored)                                                                                                                                                                                                     |
+| ----------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RetroArch   | `retroarch.cfg`                     | `cheevos_visibility_unlock`, `_mastery`, `_lboard_start`, `_lboard_submit`, `_lboard_cancel`, `_lboard_trackers`, `_progress_tracker`, `_account` (all `cheevos_visibility_*`) and `cheevos_unlock_sound_enable`, `"false"` / `"true"` |
+| PCSX2       | `inis/PCSX2.ini`                    | `[Achievements] Notifications`, `SoundEffects`                                                                                                                                                                                         |
+| DuckStation | `settings.ini`                      | `[Cheevos] Notifications`, `SoundEffects` (DuckStation keeps its RetroAchievements settings in `[Cheevos]`)                                                                                                                            |
+| Dolphin     | `User/Config/RetroAchievements.ini` | `[Achievements] ShowAchievementNotifications`, `False` / `True` (the key the Mark V brief names; not checked against Dolphin's source, and harmless if Dolphin does not read it)                                                       |
+
+Tracking, the login and hardcore (`cheevos_enable`, `cheevos_hardcore_mode_enable`, `Enabled`, `ChallengeMode`,
+`HardcoreEnabled`, the tokens) are never written. PPSSPP is not covered.
+
+When: for every RetroAchievements emulator the library launches when the switch changes, and for the ROM's emulator at
+a session's start (if the emulator is not running yet) and again at its end, once it has exited, so the next launch is
+silent even if the emulator rewrote its settings. A write is refused while the emulator's exe is running, and whenever
+the running processes cannot be read (outside Windows, where the emulators' baked commands are not `.exe` paths, there
+is nothing to write anyway).
+
+How: the backup leg of the destructive-op rule. `adapters/emulator_popups.py` reads the file, copies it to
+`<emulator folder>/.romm-backup/ra-popups/<stamp>/` (never over an existing backup), re-reads it and replaces it only if
+it still holds what was read. A file already in the wanted state is not written and gets no backup. The file's text,
+which may hold the emulator's login, never leaves the adapter: it answers with an outcome word (`written`, `unchanged`,
+`missing`, `refused`, `changed`, `failed`) and two paths.
 
 ## Links and guides
 
@@ -196,4 +248,7 @@ copied from either.
 | `src/components/settings/RaWebApiModal.tsx`             | Username and key entry, verified before saving           |
 | `src/utils/achievementJournal.ts`                       | Badge-to-achievement mapping, filters, link-out          |
 | `src/utils/collectorAchievementsBridge.ts`              | `window.__eternalCollectorAchievements`                  |
+| `py_modules/domain/ra_popups.py`                        | Show achievements in Core: the keys and the text edit    |
+| `py_modules/adapters/emulator_popups.py`                | The backed-up write of an emulator's pop-up switches     |
+| `py_modules/services/ra_popups.py`                      | `RaPopupsService`: the switch and when to write          |
 | `py_modules/domain/achievement_highlights.py`           | Bridge rules: library match, closest-to-complete order   |

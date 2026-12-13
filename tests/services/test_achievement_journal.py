@@ -559,6 +559,114 @@ class TestBridgeRecentUnlocks:
         assert KEY not in caplog.text
 
 
+def _game_progress(players: int, achievements: dict[int, tuple[int, int, str | None, str | None]]) -> dict[str, Any]:
+    """An ``API_GetGameInfoAndUserProgress`` answer: id -> (awarded, awarded hardcore, earned, earned hardcore)."""
+    return {
+        "NumDistinctPlayers": players,
+        "Achievements": {
+            str(aid): {
+                "ID": aid,
+                "NumAwarded": awarded,
+                "NumAwardedHardcore": awarded_hc,
+                "DateEarned": earned,
+                "DateEarnedHardcore": earned_hc,
+            }
+            for aid, (awarded, awarded_hc, earned, earned_hc) in achievements.items()
+        },
+    }
+
+
+class TestBridgeLiveUnlocks:
+    async def test_needs_a_key(self, service, ra_web):
+        assert (await service.get_live_unlocks())["reason"] == "no_web_api_key"
+        assert ra_web.calls == []
+
+    async def test_shape_rarity_points_and_the_switch(self, service, settings, ra_web):
+        _configure(settings)
+        ra_web.timeline = [
+            _bridge_entry(1, 77, "2026-11-26 11:58:00") | {"HardcoreMode": 1, "Points": 25},
+            _bridge_entry(2, 999, "2026-11-26 11:59:00"),
+        ]
+        ra_web.games[77] = _game_progress(
+            200, {1: (50, 8, "2026-11-26 11:58:00", "2026-11-26 11:58:00"), 4: (10, 1, None, None)}
+        )
+        result = await service.get_live_unlocks()
+        assert result == {
+            "success": True,
+            "show_in_core": True,
+            "items": [
+                {
+                    "achievement_id": 1,
+                    "rom_id": 1,
+                    "app_id": 5000,
+                    "game": "Sonic",
+                    "platform": "Genesis/Mega Drive",
+                    "title": "A1",
+                    "description": "Do 1",
+                    "badge_url": "https://media.retroachievements.org/Badge/250336.png",
+                    "unlocked_at": "2026-11-26T11:58:00Z",
+                    "hardcore": True,
+                    "points": 25,
+                    "rarity": 4.0,
+                    "mastered": False,
+                }
+            ],
+        }
+        now = int(NOW.timestamp())
+        assert ra_web.calls[0] == ("earned_between", "Jamiras", now - 15 * 60, now)
+        assert KEY not in repr(result)
+        settings["ra_show_in_core"] = False
+        assert (await service.get_live_unlocks())["show_in_core"] is True, "served from the five-second cache"
+
+    async def test_five_second_cache_and_one_game_read_per_new_unlock(self, service, settings, ra_web, clock):
+        _configure(settings)
+        ra_web.timeline = [_bridge_entry(1, 77, "2026-11-26 11:58:00")]
+        ra_web.games[77] = _game_progress(10, {1: (5, 0, "2026-11-26 11:58:00", None)})
+        await service.get_live_unlocks()
+        await service.get_live_unlocks()
+        assert [c[0] for c in ra_web.calls] == ["earned_between", "game"]
+        clock.advance(6)
+        await service.get_live_unlocks()
+        assert [c[0] for c in ra_web.calls] == ["earned_between", "game", "earned_between"], (
+            "no new unlock: no game read"
+        )
+        clock.advance(6)
+        ra_web.timeline = [_bridge_entry(2, 77, "2026-11-26 12:00:00"), *ra_web.timeline]
+        await service.get_live_unlocks()
+        assert [c[0] for c in ra_web.calls][-2:] == ["earned_between", "game"]
+
+    async def test_the_unlock_that_finishes_the_set_is_the_mastery(self, service, settings, ra_web):
+        _configure(settings)
+        ra_web.timeline = [
+            _bridge_entry(2, 77, "2026-11-26 11:59:00") | {"HardcoreMode": 1},
+            _bridge_entry(1, 77, "2026-11-26 11:58:00") | {"HardcoreMode": 1},
+        ]
+        ra_web.games[77] = _game_progress(
+            10,
+            {
+                1: (5, 5, "2026-11-26 11:58:00", "2026-11-26 11:58:00"),
+                2: (1, 1, "2026-11-26 11:59:00", "2026-11-26 11:59:00"),
+            },
+        )
+        items = (await service.get_live_unlocks())["items"]
+        assert [(i["achievement_id"], i["mastered"]) for i in items] == [(2, True), (1, False)]
+
+    async def test_a_failed_game_read_leaves_rarity_unknown(self, service, settings, ra_web):
+        _configure(settings)
+        ra_web.timeline = [_bridge_entry(1, 77, "2026-11-26 11:58:00")]
+        ra_web.game_errors[77] = RaWebApiError(429, "x")
+        items = (await service.get_live_unlocks())["items"]
+        assert items[0]["rarity"] is None
+        assert items[0]["mastered"] is False
+
+    async def test_timeline_failure_is_the_failure_shape(self, service, settings, ra_web):
+        _configure(settings)
+        ra_web.error = RaWebApiError(401, "x")
+        result = await service.get_live_unlocks()
+        assert set(result) == {"success", "reason", "message"}
+        assert result["reason"] == "auth_failed"
+
+
 class TestBridgeClosestToComplete:
     def test_no_snapshot_yet(self, service):
         result = service.get_closest_to_complete(5)

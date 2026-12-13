@@ -312,6 +312,7 @@ class Plugin:
         self._relaunch_options_resolver = services["relaunch_options_resolver"]
         self._launcher_backend_service = services["launcher_backend_service"]
         self._retroachievements_check_service = services["retroachievements_check_service"]
+        self._ra_popups_service = services["ra_popups_service"]
         self._now_playing_service = services["now_playing_service"]
         # Before the first await below: a publish from the reloading frontend
         # can only arrive once _main yields, and must not be wiped by this.
@@ -1147,11 +1148,20 @@ class Plugin:
         return await self._save_sync_service.copy_save_to_slot(rom_id, save_id, target_slot)
 
     async def check_retroachievements_start(self, rom_id):
-        """Return ``{"warning": str | None}``: one notice when RetroAchievements will not work this session."""
+        """Return ``{"warning": str | None}``: one notice when RetroAchievements will not work this session.
+
+        Also brings the ROM's emulator's own achievement pop-ups in line with "Show achievements in
+        Core", when the emulator is not running yet.
+        """
+        await self._ra_popups_service.apply_for_rom(int(rom_id))
         return await self._retroachievements_check_service.check_session_start(int(rom_id))
 
     async def check_retroachievements_end(self, rom_id):
-        """Return ``{"warning": str | None}``: one notice when the session's RetroAchievements login failed."""
+        """Return ``{"warning": str | None}``: one notice when the session's RetroAchievements login failed.
+
+        Also re-applies "Show achievements in Core" to the emulator now that it has exited.
+        """
+        await self._ra_popups_service.apply_for_rom(int(rom_id))
         return await self._retroachievements_check_service.check_session_end(int(rom_id))
 
     async def publish_now_playing(self, rom_id, app_id, started_at_ms):
@@ -1328,6 +1338,14 @@ class Plugin:
     async def get_recent_ra_unlocks(self, limit):
         """The achievements bridge's recent unlocks (library games only; needs the Web API key)."""
         return await self._achievement_journal_service.get_recent_unlocks(limit)
+
+    async def get_live_ra_unlocks(self):
+        """The achievements bridge's live unlocks (the last minutes; for Core's toasts; needs the Web API key)."""
+        return await self._achievement_journal_service.get_live_unlocks()
+
+    async def save_ra_show_in_core(self, enabled):
+        """Persist "Show achievements in Core" and mute or restore the emulators' own pop-ups."""
+        return await self._ra_popups_service.save_show_in_core(enabled)
 
     async def get_closest_ra_completions(self, limit):
         """The achievements bridge's started, unfinished games closest to 100%, from the snapshot."""

@@ -31,15 +31,19 @@ from domain.achievement_highlights import (
 from domain.iso_time import epoch_to_iso
 from domain.platform_names import decode_platform_names
 from domain.ra_game_journal import AchievementGoal, RaGameJournal
+from domain.ra_popups import SHOW_IN_CORE_SETTING
 from domain.ra_web import (
     TIMELINE_RANGES_DAYS,
+    GameStanding,
     GameUnlock,
     achievement_page_url,
     game_page_url,
     normalize_ra_date,
     parse_game_progress,
+    parse_game_standing,
     parse_timeline,
     public_badge_url,
+    unlock_rarity,
     web_api_failure,
 )
 from domain.rom_achievement_progress import SNAPSHOT_FETCHED_AT_KEY
@@ -72,6 +76,12 @@ MAX_UNLOCKS_PER_CALL: Final = 500
 # The timeline windows the bridge's recent-unlocks read walks, shortest first; the
 # longer one is read only when the shorter held fewer library unlocks than asked for.
 RECENT_UNLOCK_WINDOWS_DAYS: Final[tuple[int, ...]] = (30, 365)
+# The bridge's live unlocks (Core's toasts): the window read, how long one answer is served
+# again (Core polls every few seconds; RetroAchievements is asked at most this often), and
+# how many games one answer may read again for their unlock rates and completion.
+LIVE_WINDOW_SECONDS: Final = 15 * 60
+LIVE_CACHE_SECONDS: Final = 5.0
+MAX_LIVE_GAMES: Final = 2
 # kv_config key of the offline platform_slug -> display name cache the library sync
 # refreshes every run; also read by console_shelf, library.reporter and game_detail.
 _PLATFORM_NAMES_KEY: Final = "platform_names"
@@ -159,6 +169,8 @@ class AchievementJournalService:
         self._log_debug = config.log_debug
         self._timeline_cache: dict[int, tuple[float, list[TimelineEntry]]] = {}
         self._guide_cache: dict[int, tuple[float, str | None]] = {}
+        self._live_cache: tuple[float, dict[str, Any]] | None = None
+        self._standing_cache: dict[int, tuple[frozenset[int], GameStanding]] = {}
 
     # ── Web API settings ─────────────────────────────────────────────────
 
@@ -610,6 +622,97 @@ class AchievementJournalService:
             if len(items) == size:
                 break
         return {"success": True, "items": items}
+
+    async def get_live_unlocks(self) -> dict[str, Any]:
+        """The last fifteen minutes' unlocks in games of the library, newest first, for Core's toasts.
+
+        ``{success, show_in_core, items: [{achievement_id, rom_id, app_id, game, platform,
+        title, description, badge_url, unlocked_at, hardcore, points, rarity, mastered}]}``.
+        ``rarity`` is RetroAchievements' own unlock percentage in the unlock's mode, or
+        ``None``; ``mastered`` marks the newest unlock of a game whose set it finished.
+        ``show_in_core`` is the user's "Show achievements in Core" switch. One answer is
+        served again for five seconds, so a fast poller still costs one timeline request
+        per five seconds; a game is read again for its rates only when it has a new unlock,
+        at most two games per answer. ``no_web_api_key`` without a key.
+        """
+        if not self.web_api_configured():
+            return dict(_NO_KEY)
+        now = self._clock.time()
+        if self._live_cache is not None and now - self._live_cache[0] < LIVE_CACHE_SECONDS:
+            return dict(self._live_cache[1])
+        try:
+            payload = await self._loop.run_in_executor(
+                None,
+                self._ra_web.get_achievements_earned_between,
+                self._username(),
+                int(now) - LIVE_WINDOW_SECONDS,
+                int(now),
+            )
+        except RaWebApiError as e:
+            reason, message = web_api_failure(e.status_code)
+            return _failure(reason, message)
+        library, names = await self._loop.run_in_executor(None, self._read_library)
+        entries = [entry for entry in parse_timeline(payload) if entry.game_id in library]
+        standings = await self._live_standings(entries)
+        newest: dict[int, int] = {}
+        for entry in entries:
+            newest.setdefault(entry.game_id, entry.achievement_id)
+        items: list[dict[str, Any]] = []
+        for entry in entries[:MAX_BRIDGE_ITEMS]:
+            rom = library[entry.game_id]
+            standing = standings.get(entry.game_id)
+            finished = standing is not None and (standing.mastered if entry.hardcore else standing.complete)
+            items.append(
+                {
+                    "achievement_id": entry.achievement_id,
+                    "rom_id": rom.rom_id,
+                    "app_id": rom.app_id,
+                    "game": rom.name,
+                    "platform": names.get(rom.platform_slug) or entry.console_name or rom.platform_slug,
+                    "title": entry.title,
+                    "description": entry.description,
+                    "badge_url": public_badge_url(entry.badge_url),
+                    "unlocked_at": entry.unlocked_at,
+                    "hardcore": entry.hardcore,
+                    "points": entry.points,
+                    "rarity": unlock_rarity(standing, entry.achievement_id, entry.hardcore) if standing else None,
+                    "mastered": finished and newest[entry.game_id] == entry.achievement_id,
+                }
+            )
+        answer = {
+            "success": True,
+            "show_in_core": self._settings.get(SHOW_IN_CORE_SETTING, True) is not False,
+            "items": items,
+        }
+        self._live_cache = (now, answer)
+        return dict(answer)
+
+    async def _live_standings(self, entries: list[TimelineEntry]) -> dict[int, GameStanding]:
+        """Each listed game's standing, read again only when the game has an unlock its last read did not see."""
+        unlocks: dict[int, set[int]] = {}
+        for entry in entries:
+            unlocks.setdefault(entry.game_id, set()).add(entry.achievement_id)
+        standings: dict[int, GameStanding] = {}
+        reads = 0
+        for game_id, seen in unlocks.items():
+            cached = self._standing_cache.get(game_id)
+            if cached is not None and seen <= cached[0]:
+                standings[game_id] = cached[1]
+                continue
+            if reads >= MAX_LIVE_GAMES:
+                continue
+            reads += 1
+            try:
+                payload = await self._loop.run_in_executor(
+                    None, self._ra_web.get_game_info_and_user_progress, self._username(), game_id
+                )
+            except RaWebApiError as e:
+                self._log_debug(f"achievement journal: live standing for game {game_id} failed ({e.status_code})")
+                continue
+            standing = parse_game_standing(payload)
+            self._standing_cache[game_id] = (frozenset(seen), standing)
+            standings[game_id] = standing
+        return standings
 
     def get_closest_to_complete(self, limit: object) -> dict[str, Any]:
         """The started, unfinished games closest to 100%, from the achievement snapshot, at most *limit*.

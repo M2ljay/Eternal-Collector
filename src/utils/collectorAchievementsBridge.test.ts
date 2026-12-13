@@ -12,7 +12,7 @@ import {
   installCollectorAchievementsBridge,
   publicBadgeUrl,
 } from "./collectorAchievementsBridge";
-import type { RaCompletionWire, RecentRaUnlockWire } from "../types/achievements";
+import type { LiveRaUnlockWire, RaCompletionWire, RecentRaUnlockWire } from "../types/achievements";
 import type { CachedGameDetail } from "../api/backend";
 
 vi.mock("./cachedGameDetailStore", () => ({
@@ -311,6 +311,64 @@ describe("openRomAchievements", () => {
   });
 });
 
+function liveUnlock(overrides: Partial<LiveRaUnlockWire> = {}): LiveRaUnlockWire {
+  return { ...unlock(), achievement_id: 9001, points: 25, rarity: 3.4, mastered: false, ...overrides };
+}
+
+describe("getLiveUnlocks", () => {
+  const live = () => vi.mocked(backend.getLiveRaUnlocks);
+
+  it("maps the live unlocks with id, points, rarity, Mastery and the switch", async () => {
+    live().mockResolvedValue({ success: true, show_in_core: false, items: [liveUnlock({ mastered: true })] });
+    const answer = await bridge().getLiveUnlocks();
+    expect(answer).toEqual({
+      ok: true,
+      showInCore: false,
+      items: [
+        {
+          romId: 42,
+          appId: 3_000_000_001,
+          game: "Sonic",
+          platform: "Sega Genesis",
+          title: "Ring Master",
+          description: "Collect 100 rings",
+          badgeUrl: "https://media.retroachievements.org/Badge/250336.png",
+          unlockedAt: "2026-11-25T10:00:00Z",
+          hardcore: true,
+          achievementId: 9001,
+          points: 25,
+          rarity: 3.4,
+          mastered: true,
+        },
+      ],
+    });
+    expect(live()).toHaveBeenCalledWith();
+  });
+
+  it("refuses an odd rarity, odd points and a badge off the media host", async () => {
+    live().mockResolvedValue({
+      success: true,
+      show_in_core: true,
+      items: [liveUnlock({ rarity: 140, points: -3, badge_url: "https://evil.example/x.png?k=" + KEY })],
+    });
+    const answer = await bridge().getLiveUnlocks();
+    if (!answer.ok) throw new Error("expected ok");
+    expect(answer.items[0]).toMatchObject({ rarity: null, points: 0, badgeUrl: null });
+    expect(JSON.stringify(answer)).not.toContain(KEY);
+  });
+
+  it("answers a fixed code without a message, and never throws", async () => {
+    live().mockResolvedValue({ success: false, reason: "no_web_api_key", message: "Add a key " + KEY });
+    expect(await bridge().getLiveUnlocks()).toEqual({ ok: false, reason: "not_configured" });
+  });
+
+  it("turns a rejected callable into bridge_error without its message", async () => {
+    live().mockRejectedValue(new Error(`socket closed ${KEY}`));
+    const answer = await bridge().getLiveUnlocks();
+    expect(answer).toEqual({ ok: false, reason: "bridge_error" });
+  });
+});
+
 describe("installCollectorAchievementsBridge", () => {
   it("publishes a frozen bridge, announces it, and withdraws only itself", () => {
     const g = globalThis as unknown as Record<string, unknown>;
@@ -318,7 +376,7 @@ describe("installCollectorAchievementsBridge", () => {
     globalThis.addEventListener(COLLECTOR_ACHIEVEMENTS_READY_EVENT, ready);
     const uninstall = installCollectorAchievementsBridge();
     const published = g[COLLECTOR_ACHIEVEMENTS_GLOBAL] as { version: number };
-    expect(published.version).toBe(2);
+    expect(published.version).toBe(3);
     expect(Object.isFrozen(published)).toBe(true);
     expect(ready).toHaveBeenCalledTimes(1);
 

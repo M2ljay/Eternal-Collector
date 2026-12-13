@@ -74,6 +74,7 @@ export interface PluginSettings {
   // Warn once per launch when the emulator's RetroAchievements is not working.
   // Optional: older payloads may omit it, treated as on.
   retroachievements_warning?: boolean;
+  ra_show_in_core?: boolean;
   /** Sync the library on its own (at start when a day old, then daily while idle); default on. */
   auto_sync?: boolean;
   /** The main page's Skip Preview toggle, kept so an automatic sync follows it. */

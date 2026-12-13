@@ -40,6 +40,7 @@ from services.migration import MigrationService, MigrationServiceConfig
 from services.now_playing import NowPlayingService, NowPlayingServiceConfig
 from services.playtime import PlaytimeService, PlaytimeServiceConfig
 from services.prune import PruneService, PruneServiceConfig
+from services.ra_popups import RaPopupsService, RaPopupsServiceConfig
 from services.relaunch_options_resolver import RelaunchOptionsResolver, RelaunchOptionsResolverConfig
 from services.retroachievements_check import RetroAchievementsCheckService, RetroAchievementsCheckServiceConfig
 from services.rom_adoption import RomAdoptionService, RomAdoptionServiceConfig
@@ -745,6 +746,19 @@ def wire_services(cfg: WiringConfig) -> dict[str, Any]:
         )
     )
 
+    ra_popups_service = RaPopupsService(
+        config=RaPopupsServiceConfig(
+            loop=cfg.runtime.loop,
+            uow_factory=cfg.callbacks.uow_factory,
+            settings=cfg.stores.settings,
+            settings_persister=cfg.callbacks.settings_persister,
+            store=cfg.adapters.emulator_popups,
+            clock=cfg.runtime.clock,
+            logger=cfg.runtime.logger,
+            log_debug=cfg.callbacks.log_debug,
+        )
+    )
+
     now_playing_service = NowPlayingService(
         config=NowPlayingServiceConfig(
             loop=cfg.runtime.loop,
@@ -791,5 +805,6 @@ def wire_services(cfg: WiringConfig) -> dict[str, Any]:
         "relaunch_options_resolver": relaunch_options_resolver,
         "launcher_backend_service": launcher_backend_service,
         "retroachievements_check_service": retroachievements_check_service,
+        "ra_popups_service": ra_popups_service,
         "now_playing_service": now_playing_service,
     }

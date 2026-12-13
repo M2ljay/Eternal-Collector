@@ -17,17 +17,23 @@ import { Navigation } from "@decky/ui";
 import {
   getCachedGameDetail,
   getClosestRaCompletions,
+  getLiveRaUnlocks,
   getRecentRaUnlocks,
   refreshConsoleAchievements,
 } from "../api/backend";
 import { requestRomTab } from "./romTabRequest";
-import type { ClosestRaCompletionsAnswer, RaCompletionWire, RecentRaUnlockWire } from "../types/achievements";
+import type {
+  ClosestRaCompletionsAnswer,
+  LiveRaUnlockWire,
+  RaCompletionWire,
+  RecentRaUnlockWire,
+} from "../types/achievements";
 
 export const COLLECTOR_ACHIEVEMENTS_GLOBAL = "__eternalCollectorAchievements";
 /** Dispatched on `window` each time the bridge is installed. */
 export const COLLECTOR_ACHIEVEMENTS_READY_EVENT = "eternal_collector_achievements_ready";
-/** 2 added `openRomAchievements`. */
-export const COLLECTOR_ACHIEVEMENTS_VERSION = 2;
+/** 2 added `openRomAchievements`; 3 added `getLiveUnlocks`. */
+export const COLLECTOR_ACHIEVEMENTS_VERSION = 3;
 
 export const MIN_LIMIT = 1;
 export const MAX_LIMIT = 50;
@@ -49,6 +55,15 @@ export interface RecentUnlock {
   hardcore: boolean;
 }
 
+export interface LiveUnlock extends RecentUnlock {
+  achievementId: number;
+  points: number;
+  /** RetroAchievements' own unlock percentage (0-100) in the unlock's mode, or null. */
+  rarity: number | null;
+  /** The newest unlock of a game whose set it finished. */
+  mastered: boolean;
+}
+
 export interface CompletionProgress {
   romId: number;
   appId: number | null;
@@ -64,6 +79,7 @@ export type BridgeFailure = { ok: false; reason: string };
 export type RecentUnlocksAnswer = { ok: true; items: RecentUnlock[] } | BridgeFailure;
 export type ClosestToCompleteAnswer = { ok: true; items: CompletionProgress[] } | BridgeFailure;
 export type OpenRomAchievementsAnswer = { ok: true } | BridgeFailure;
+export type LiveUnlocksAnswer = { ok: true; showInCore: boolean; items: LiveUnlock[] } | BridgeFailure;
 
 /** The tab request `openRomAchievements` makes: the pane name, so it follows the pane if it moves tab. */
 export const ACHIEVEMENTS_PANE = "achievements";
@@ -80,6 +96,12 @@ export interface CollectorAchievementsBridge {
    * Collector's ROM shortcuts; nothing is opened then.
    */
   openRomAchievements(appId: number): Promise<OpenRomAchievementsAnswer>;
+  /**
+   * The last minutes' unlocks in games of the library, newest first, with their
+   * ids, points, rarity and Mastery flag, and whether the user wants them shown
+   * in Core. Needs the RetroAchievements Web API key.
+   */
+  getLiveUnlocks(): Promise<LiveUnlocksAnswer>;
 }
 
 export interface CollectorAchievementsBridgeDeps {
@@ -145,6 +167,21 @@ function toUnlock(w: RecentRaUnlockWire): RecentUnlock {
   };
 }
 
+function percentOf(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+}
+
+function toLiveUnlock(w: LiveRaUnlockWire): LiveUnlock {
+  const points = typeof w.points === "number" && Number.isInteger(w.points) && w.points >= 0 ? w.points : 0;
+  return {
+    ...toUnlock(w),
+    achievementId: w.achievement_id,
+    points,
+    rarity: percentOf(w.rarity),
+    mastered: w.mastered === true,
+  };
+}
+
 function toProgress(w: RaCompletionWire): CompletionProgress {
   return {
     romId: w.rom_id,
@@ -202,6 +239,17 @@ export function createCollectorAchievementsBridge(
         const answer = await getRecentRaUnlocks(size);
         if (!answer.success) return fail(bridgeReason(answer.reason));
         return { ok: true, items: answer.items.slice(0, size).map(toUnlock) };
+      }),
+
+    getLiveUnlocks: () =>
+      guarded(async (): Promise<LiveUnlocksAnswer> => {
+        const answer = await getLiveRaUnlocks();
+        if (!answer.success) return fail(bridgeReason(answer.reason));
+        return {
+          ok: true,
+          showInCore: answer.show_in_core !== false,
+          items: answer.items.slice(0, MAX_LIMIT).map(toLiveUnlock),
+        };
       }),
 
     getClosestToComplete: (limit) =>

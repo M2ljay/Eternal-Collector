@@ -1,12 +1,12 @@
 /**
  * The Collector's settings: the RetroAchievements Web API key that powers the
- * unlock timeline, cross-game goal checks and the achievements bridge. Pure
- * renderer: the parent owns the values and the saves; the key is shown masked
- * and entered through RaWebApiModal.
+ * unlock timeline, cross-game goal checks and the achievements bridge, and
+ * "Show achievements in Core". Pure renderer: the parent owns the values and the
+ * saves; the key is shown masked and entered through RaWebApiModal.
  */
 
 import { FC } from "react";
-import { DialogButton, Field, Focusable, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
+import { DialogButton, Field, Focusable, PanelSection, PanelSectionRow, ToggleField, showModal } from "@decky/ui";
 import { RaWebApiModal } from "./RaWebApiModal";
 
 export interface RaWebApiSettingsProps {
@@ -18,12 +18,28 @@ export interface RaWebApiSettingsProps {
   onClear: () => void;
 }
 
-interface CollectorSectionProps {
-  raWebApi?: RaWebApiSettingsProps;
+export interface ShowInCoreSettingsProps {
+  checked: boolean;
+  onChange: (value: boolean) => void;
 }
 
-export const CollectorSection: FC<CollectorSectionProps> = ({ raWebApi }) => (
+interface CollectorSectionProps {
+  raWebApi?: RaWebApiSettingsProps;
+  showInCore?: ShowInCoreSettingsProps;
+}
+
+export const CollectorSection: FC<CollectorSectionProps> = ({ raWebApi, showInCore }) => (
   <PanelSection title="The Collector">
+    {showInCore ? (
+      <PanelSectionRow>
+        <ToggleField
+          label="Show achievements in Core"
+          description="RetroAchievements unlocks pop up as Core's own notifications, and the emulators' own pop-ups and sounds are turned off while they are closed. Tracking and hardcore stay as they are."
+          checked={showInCore.checked}
+          onChange={showInCore.onChange}
+        />
+      </PanelSectionRow>
+    ) : null}
     {raWebApi ? (
       <PanelSectionRow>
         <Field

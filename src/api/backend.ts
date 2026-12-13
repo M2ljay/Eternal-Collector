@@ -44,6 +44,7 @@ import type {
   TimelineRange,
   UnlockTimelineAnswer,
   RecentRaUnlocksAnswer,
+  LiveRaUnlocksAnswer,
   ClosestRaCompletionsAnswer,
   ConsoleGamesAnswer,
   RefreshAchievementsAnswer,
@@ -1410,6 +1411,11 @@ export const getUnlockTimeline = callable<[TimelineRange, boolean], UnlockTimeli
 // achievement snapshot (RomM). Limits are 1-50; the bridge clamps before calling.
 export const getRecentRaUnlocks = callable<[number], RecentRaUnlocksAnswer>("get_recent_ra_unlocks");
 export const getClosestRaCompletions = callable<[number], ClosestRaCompletionsAnswer>("get_closest_ra_completions");
+// The bridge's live unlocks (Core's toasts): the last minutes, served from a five-second cache.
+export const getLiveRaUnlocks = callable<[], LiveRaUnlocksAnswer>("get_live_ra_unlocks");
+export const saveRaShowInCore = callable<[boolean], { success: boolean; show_in_core: boolean }>(
+  "save_ra_show_in_core",
+);
 export const getAchievementGameLinks = callable<[number], GameLinksAnswer>("get_achievement_game_links");
 export const verifyRaWebApi = callable<[string, string], { success: boolean; reason?: string; message: string }>(
   "verify_ra_web_api",

@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
+    from domain.ra_popups import PopupWrite
     from domain.retroachievements import RaStatus
     from domain.save_layout import SaveLayout
     from domain.shortcut_data import EmulatorInvocation
@@ -237,6 +238,24 @@ class RetroAchievementsConfigReader(Protocol):
 
     def login_failed_since(self, emulator_id: str, emulator_dir: str, since: float) -> bool:
         """Whether the emulator's log, written at or after *since*, records a failed login."""
+        ...
+
+
+class EmulatorPopupStore(Protocol):
+    """File-store seam for muting an emulator's own RetroAchievements pop-ups and chimes.
+
+    Held by ``RaPopupsService``. The settings file's text, which may hold the
+    emulator's login, never leaves the store: a write answers with an outcome
+    word, the file's path and its backup's path only. Implemented by
+    :class:`adapters.emulator_popups.EmulatorPopupsAdapter`.
+    """
+
+    def set_popups(self, emulator_id: str, emulator_dir: str, muted: bool, stamp: str) -> PopupWrite:
+        """Mute (or restore) the pop-ups: back the file up, then rewrite it only while it is unchanged."""
+        ...
+
+    def running_executable_names(self) -> frozenset[str] | None:
+        """Lower-cased executable names of every running process, or ``None`` when they cannot be read."""
         ...
 
 

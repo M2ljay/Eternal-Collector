@@ -95,6 +95,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # Warn once per launch when the emulator's RetroAchievements is off, signed
     # out, or (PCSX2) failed to log in.
     "retroachievements_warning": True,
+    # Show RetroAchievements unlocks as Core's toasts (the achievements bridge's live
+    # unlocks) and mute the emulators' own pop-ups and chimes (services/ra_popups.py).
+    "ra_show_in_core": True,
     # Sync the library on its own: at start when the last sync is a day old, then
     # once a day while no game runs (src/utils/autoSync.ts).
     "auto_sync": True,

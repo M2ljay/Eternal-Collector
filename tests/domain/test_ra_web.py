@@ -9,9 +9,11 @@ from domain.ra_web import (
     game_page_url,
     normalize_ra_date,
     parse_game_progress,
+    parse_game_standing,
     parse_timeline,
     public_badge_url,
     safe_guide_url,
+    unlock_rarity,
     web_api_failure,
 )
 
@@ -218,3 +220,46 @@ class TestPublicBadgeUrl:
     )
     def test_refuses_anything_else(self, raw):
         assert public_badge_url(raw) is None
+
+
+class TestGameStanding:
+    def _answer(self, earned_hc: str | None) -> dict:
+        return {
+            "NumDistinctPlayers": "400",
+            "Achievements": {
+                "1": {
+                    "ID": 1,
+                    "NumAwarded": 100,
+                    "NumAwardedHardcore": 12,
+                    "DateEarned": "2026-01-01 10:00:00",
+                    "DateEarnedHardcore": "2026-01-01 10:00:00",
+                },
+                "2": {
+                    "ID": 2,
+                    "NumAwarded": "3",
+                    "NumAwardedHardcore": 1,
+                    "DateEarned": "2026-01-02 10:00:00",
+                    "DateEarnedHardcore": earned_hc,
+                },
+            },
+        }
+
+    def test_rates_are_awards_over_players_per_mode(self):
+        standing = parse_game_standing(self._answer(None))
+        assert unlock_rarity(standing, 1, False) == 25.0
+        assert unlock_rarity(standing, 1, True) == 3.0
+        assert unlock_rarity(standing, 2, False) == 0.75
+        assert unlock_rarity(standing, 9, False) is None
+
+    def test_complete_and_mastered(self):
+        softcore = parse_game_standing(self._answer(None))
+        assert softcore.complete is True and softcore.mastered is False
+        hardcore = parse_game_standing(self._answer("2026-01-02 10:00:00"))
+        assert hardcore.complete is True and hardcore.mastered is True
+
+    def test_no_players_no_rates_and_empty_answers_finish_nothing(self):
+        answer = self._answer(None) | {"NumDistinctPlayers": 0}
+        assert parse_game_standing(answer).rates == {}
+        for empty in (None, [], {}, {"Achievements": {}}):
+            standing = parse_game_standing(empty)
+            assert standing.complete is False and standing.mastered is False

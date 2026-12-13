@@ -168,6 +168,18 @@ export interface RecentRaUnlockWire {
 
 export type RecentRaUnlocksAnswer = { success: true; items: RecentRaUnlockWire[] } | JournalFailure;
 
+/** One live unlock as the backend answers it for the achievements bridge (`get_live_ra_unlocks`). */
+export interface LiveRaUnlockWire extends RecentRaUnlockWire {
+  achievement_id: number;
+  points: number;
+  /** RetroAchievements' own unlock percentage in the unlock's mode, or null. */
+  rarity: number | null;
+  /** The newest unlock of a game whose set it finished. */
+  mastered: boolean;
+}
+
+export type LiveRaUnlocksAnswer = { success: true; show_in_core: boolean; items: LiveRaUnlockWire[] } | JournalFailure;
+
 /** One game's completion as the backend answers it for the achievements bridge (`get_closest_ra_completions`). */
 export interface RaCompletionWire {
   rom_id: number;

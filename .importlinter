@@ -139,6 +139,7 @@ modules =
     services.playtime
     services.plugin_update
     services.prune
+    services.ra_popups
     services.relaunch_options_resolver
     services.retroachievements_check
     services.rom_adoption

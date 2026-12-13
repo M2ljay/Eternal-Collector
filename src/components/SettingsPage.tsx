@@ -25,6 +25,7 @@ import {
   savePreferredRegion,
   saveCollectionPlatformGroups,
   saveRetroAchievementsWarning,
+  saveRaShowInCore,
   saveAutoSync,
   saveInstalledRomsCollection,
   saveFamilyCollections,
@@ -128,6 +129,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
   // Collection platform-groups toggle (relocated from the Collections tab, #1539).
   const [platformGroups, setPlatformGroups] = useState(false);
   const [raWarning, setRaWarning] = useState(true);
+  const [raShowInCore, setRaShowInCore] = useState(true);
   const [autoSync, setAutoSync] = useState(true);
   const [installedCollection, setInstalledCollection] = useState(true);
   const [familyCollections, setFamilyCollections] = useState(true);
@@ -152,6 +154,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
         setPreferredRegion(s.preferred_region ?? AUTO_REGION);
         setPlatformGroups(!!s.collection_create_platform_groups);
         setRaWarning(s.retroachievements_warning ?? true);
+        setRaShowInCore(s.ra_show_in_core ?? true);
         setAutoSync(s.auto_sync ?? true);
         setInstalledCollection(s.installed_roms_collection ?? true);
         setFamilyCollections(s.family_collections ?? true);
@@ -542,6 +545,19 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
     );
   };
 
+  const handleRaShowInCoreChange = (value: boolean) => {
+    setRaShowInCore(value);
+    detach(
+      (async () => {
+        try {
+          await saveRaShowInCore(value);
+        } catch {
+          setRaShowInCore(!value);
+        }
+      })(),
+    );
+  };
+
   const handleInstalledCollectionChange = (value: boolean) => {
     setInstalledCollection(value);
     detach(
@@ -790,6 +806,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
       />
 
       <CollectorSection
+        showInCore={{ checked: raShowInCore, onChange: handleRaShowInCoreChange }}
         raWebApi={{
           username: raWebUsername,
           configured: raWebConfigured,

@@ -27,6 +27,7 @@ from adapters.disc_code_reader import DiscCodeReaderAdapter
 from adapters.download_file import DownloadFileAdapter
 from adapters.emudeck_launcher_backend import EmuDeckLauncherBackendFactory
 from adapters.emudeck_windows_launcher_backend import EmuDeckWindowsLauncherBackendFactory
+from adapters.emulator_popups import EmulatorPopupsAdapter
 from adapters.es_de_config import CoreResolver
 from adapters.firmware_file import FirmwareFileAdapter
 from adapters.game_process import GameProcessAdapter
@@ -73,6 +74,7 @@ from domain.state_migrations import fold_legacy_save_sync_settings, migrate_sett
 if TYPE_CHECKING:
     import asyncio
     import logging
+    from collections.abc import Callable
     from typing import Any
 
     from services.protocols import (
@@ -87,6 +89,7 @@ if TYPE_CHECKING:
         DirectoryFileListerFn,
         DiscCodeReader,
         DownloadFileStore,
+        EmulatorPopupStore,
         EventEmitter,
         FirmwareFileStore,
         GameModStore,
@@ -144,6 +147,10 @@ _NOW_PLAYING_DIR = "eternal-now-playing"
 _NOW_PLAYING_FILENAME = "now-playing.json"
 
 
+def _running_names_unknown() -> frozenset[str] | None:
+    return None
+
+
 @dataclass(frozen=True)
 class AdapterBundle:
     """Concrete I/O adapters wired into services."""
@@ -177,6 +184,7 @@ class AdapterBundle:
     retrodeck_launcher_backend_factory: LauncherBackendFactory
     emudeck_launcher_backend_factory: LauncherBackendFactory
     retroachievements_config: RetroAchievementsConfigReader
+    emulator_popups: EmulatorPopupStore
     retroachievements_web: RetroAchievementsWebApi
     now_playing_store: NowPlayingStore
     vita_app_linker: VitaAppLinker | None = None
@@ -448,6 +456,7 @@ def bootstrap(
     renderer_rss = RendererRssAdapter()
     renderer_gc = RendererGcAdapter(logger=logger)
     game_mods: GameModStore | None = None
+    running_executable_names: Callable[[], frozenset[str] | None] = _running_names_unknown
     if sys.platform == "win32":
         # Windows: games run under bin\rom-launcher.exe; stop = WM_CLOSE, then TerminateProcess.
         from adapters.game_mod_files import GameModFilesAdapter
@@ -459,6 +468,7 @@ def bootstrap(
             downloads_dir=os.path.join(os.environ.get("USERPROFILE") or user_home, "Downloads"),
             running_executable_names=windows_process.running_executable_names,
         )
+        running_executable_names = windows_process.running_executable_names
     else:
         game_process = GameProcessAdapter()
     # The compiled gavel core owns both save-sync decisions — the per-file sync
@@ -505,6 +515,7 @@ def bootstrap(
         retrodeck_launcher_backend_factory=retrodeck_launcher_backend_factory,
         emudeck_launcher_backend_factory=emudeck_launcher_backend_factory,
         retroachievements_config=RetroAchievementsConfigAdapter(logger=logger),
+        emulator_popups=EmulatorPopupsAdapter(logger=logger, running_executable_names=running_executable_names),
         retroachievements_web=RetroAchievementsWebAdapter(settings=settings, user_agent=user_agent),
         now_playing_store=NowPlayingFileAdapter(
             path=os.path.join(os.path.dirname(os.path.normpath(runtime_dir)), _NOW_PLAYING_DIR, _NOW_PLAYING_FILENAME)
