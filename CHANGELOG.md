@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.13
+
+- RetroAchievements unlocks show as Core toasts (Core 3.5.1): The Collector shares each new unlock (points, rarity,
+  hardcore, mastery) with Core while a ROM game runs.
+- New setting, Show achievements in Core (on by default): RetroArch, PCSX2, DuckStation and Dolphin no longer show
+  their own achievement pop-ups or play their sounds, so only Core's toast appears. Tracking and hardcore are not
+  changed. Each settings file is backed up before it is edited, and never while the emulator runs. Turning the setting
+  off brings the emulators' pop-ups back.
+
 ## 0.34.12
 
 - After an update, the previous version's look for the ROM page is replaced as soon as the plugin loads, instead of
