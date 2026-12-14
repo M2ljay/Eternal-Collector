@@ -28,6 +28,8 @@ import {
   probeReachability,
   preLaunchSync,
   checkLocalDrift,
+  getBiosStatus,
+  downloadRequiredFirmware,
   stopRunningGame,
   logInfo,
   logError,
@@ -46,6 +48,7 @@ import { capturePruneLeaseAdmission, isPruneLeaseAdmissionCurrent, type PruneLea
 import { applyLaunchGateSetupOutcome, resolveSaveSetupOutcome } from "./saveSetup";
 import { SAVEFILES_IN_CONTENT_DIR_REASON, type SyncConflict } from "../types";
 import { detach } from "./detach";
+import { checkBiosBeforeLaunch, type MissingBiosChoice, type MissingBiosQuestion } from "./biosGate";
 
 /**
  * The four decisions the funnel has to put to the user, as questions rather than
@@ -66,6 +69,8 @@ export interface LaunchPrompts {
   askOfflineDrift(): Promise<"start_anyway" | "retry" | "cancel">;
   /** Pre-launch sync failed — launch on the local save regardless? */
   confirmFallbackLaunch(message?: string): Promise<boolean>;
+  /** A BIOS the console needs is missing — download it, play anyway, or cancel? */
+  askMissingBios(question: MissingBiosQuestion): Promise<MissingBiosChoice>;
 }
 
 let gameActionHook: { unregister: () => void } | null = null;
@@ -175,6 +180,14 @@ function makeWatcherOps(romId: number, prompts: LaunchPrompts): LaunchGateOps {
       return "proceed";
     },
     checkCoreChange: () => checkCoreChangeWatcher(romId, prompts),
+    checkBios: () =>
+      checkBiosBeforeLaunch(romId, {
+        getBiosStatus,
+        downloadRequiredFirmware,
+        ask: (question) => prompts.askMissingBios(question),
+        toast: showToast,
+        log: (message) => logError(`Watcher: ${message}`),
+      }),
     checkReachability: async () => {
       // A resolved probe feeds the shared store (#1345); a throw is a bridge
       // error, not a server verdict, so it leaves the store untouched but the

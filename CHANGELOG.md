@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.34.14
+
+- BIOS check before launch: when a game's console needs a BIOS that is not on disk, starting the game (from its Play
+  button or the library) now asks first — Download BIOS from RomM and start, Play anyway, or Cancel. When RomM has no
+  BIOS for the console, the question says how to add it. Nothing changes when the BIOS is there.
+- Consoles Core doesn't recognise: a RomM platform with an unfamiliar short name no longer sits in Retro unnoticed.
+  The settings page lists such consoles under Console families, says which ones Core doesn't recognise, and lets you
+  pick each one's family; the family collections (Core's Library tabs) follow at once.
+- ROM page: sliding between the art and the tabs now moves with Core's own motion (the same curve and length as Core's
+  Library), instead of the browser's slower scroll.
+
 ## 0.34.13
 
 - RetroAchievements unlocks show as Core toasts (Core 3.5.1): The Collector shares each new unlock (points, rarity,

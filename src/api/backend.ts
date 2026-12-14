@@ -1,5 +1,6 @@
 import { callable } from "@decky/api";
 import { detach } from "../utils/detach";
+import type { ConsoleFamily } from "../theme/coreTokens";
 import type {
   PluginSettings,
   SyncStats,
@@ -436,6 +437,10 @@ export const getInstalledRomAppIds = callable<[], InstalledRomAppIdsAnswer>("get
 export const saveInstalledRomsCollection = callable<[boolean], { success: boolean }>("save_installed_roms_collection");
 export const getFamilyCollectionGames = callable<[], FamilyCollectionGamesAnswer>("get_family_collection_games");
 export const saveFamilyCollections = callable<[boolean], { success: boolean }>("save_family_collections");
+export const savePlatformFamily = callable<
+  [string, ConsoleFamily | ""],
+  { success: boolean; reason?: string; message?: string }
+>("save_platform_family");
 export const getRegistryPlatforms = callable<[], { platforms: RegistryPlatform[] }>("get_registry_platforms");
 export const removePlatformShortcuts = callable<
   [string],

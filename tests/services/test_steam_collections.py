@@ -157,7 +157,12 @@ class TestFamilyCollectionGames:
             "success": True,
             "enabled": True,
             "games": [{"app_id": 5001, "platform_slug": "snes"}, {"app_id": 5002, "platform_slug": "snes"}],
+            "platform_families": {},
         }
+
+    def test_carries_the_users_well_formed_platform_family_picks(self, service, settings):
+        settings["platform_families"] = {"ps2-custom": "playstation", "BAD SLUG": "sega", "odd": "atari"}
+        assert service.get_family_collection_games()["platform_families"] == {"ps2-custom": "playstation"}
 
     def test_an_empty_library_has_no_games(self, service):
         assert service.get_family_collection_games()["games"] == []

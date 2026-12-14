@@ -630,11 +630,18 @@ async function reconcileInstalled(options: InstalledReconcileOptions): Promise<v
   }
 }
 
-/** The ROM shortcuts of each console family present, in shelf order, with the family's collection name. */
-export function familySources(games: readonly { app_id: number; platform_slug: string }[]): Source[] {
+/**
+ * The ROM shortcuts of each console family present, in shelf order, with the
+ * family's collection name. *picks* are the user's `{slug: family}` choices
+ * (`platform_families`), which win over the slug mapping.
+ */
+export function familySources(
+  games: readonly { app_id: number; platform_slug: string }[],
+  picks?: Readonly<Record<string, string>>,
+): Source[] {
   const byFamily = new Map<ConsoleFamily, number[]>();
   for (const game of games) {
-    const family = consoleFamily(game.platform_slug);
+    const family = consoleFamily(game.platform_slug, picks);
     byFamily.set(family, [...(byFamily.get(family) ?? []), game.app_id]);
   }
   return FAMILY_ORDER.filter((f) => byFamily.has(f)).map((f) => ({
@@ -659,7 +666,7 @@ async function reconcileFamilies(options: InstalledReconcileOptions): Promise<vo
     const ownership = await loadOwnership();
     if (!ownership || signal?.aborted) return;
     const recorded = [...ownership.byId.values()].filter((o) => o.family === "console_family");
-    const sources = answer.enabled ? familySources(answer.games) : [];
+    const sources = answer.enabled ? familySources(answer.games, answer.platform_families) : [];
     const wanted = new Set(sources.map((s) => sourceKey(s.family, s.name)));
     for (const owned of recorded) {
       if (signal?.aborted) return;

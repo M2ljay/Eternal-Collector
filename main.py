@@ -794,6 +794,9 @@ class Plugin:
     async def save_family_collections(self, enabled):
         return self._settings_service.save_family_collections(enabled)
 
+    async def save_platform_family(self, slug, family):
+        return self._settings_service.save_platform_family(slug, family)
+
     async def finish_steam_collection_adoption(self):
         return await self.loop.run_in_executor(None, self._steam_collection_service.finish_steam_collection_adoption)
 

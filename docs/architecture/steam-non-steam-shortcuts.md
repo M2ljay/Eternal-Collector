@@ -514,7 +514,16 @@ installed collection it is not a sync source and is reconciled through the same 
 
 - **Members** come from `get_family_collection_games` (`services/steam_collections.py`): every ROM bound to a shortcut,
   with its platform slug. The frontend groups them with `consoleFamily` (`src/theme/coreTokens.ts`), the mapping
-  Core's Library tabs use, so a shortcut is in exactly one family collection. ROM shortcuts only.
+  Core's Library tabs use, so a shortcut is in exactly one family collection. ROM shortcuts only. The user's own
+  picks (`platform_families` in `settings.json`, `{slug: family}`, written only through `save_platform_family`, read
+  back in the same answer) win over the slug mapping.
+- **Platform-name check**: a RomM platform whose slug the mapping knows neither in the four families nor in
+  `KNOWN_RETRO_SLUGS` would fall into Retro unchosen. The settings page's **Console families** section
+  (`ConsoleFamiliesSection`, rows from `utils/platformFamilyCheck.ts` over `get_platforms`) lists each one with a
+  crimson warning line in Core's words, the family its RomM name points to (`familyFromName`, a hint only, never
+  applied by itself), and a button that cycles PlayStation → Nintendo → Sega → Xbox → Retro. A pick is saved
+  (`save_platform_family`, slug and family validated by `domain/platform_families.py`) and the family collections are
+  reconciled at once; a refused or failed save puts the button back. RomM offline: no list, no warning.
 - **Name**: named like a platform. On Windows and under Clean it is the family's name; under Classic elsewhere
   `RomM: <family> (<host>)`. A collection already holding the name, the user's or one of the plugin's own, makes the
   family collection `<family> (RomM)`; for a user's collection with a `yielded_to` note. Nothing is merged into a

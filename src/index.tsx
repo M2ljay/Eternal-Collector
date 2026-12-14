@@ -35,6 +35,7 @@ import { showCoreChangeModal } from "./components/CoreChangeModal";
 import { handleConflicts } from "./components/SyncConflictModal";
 import { showOfflineDriftModal } from "./components/OfflineDriftModal";
 import { showFallbackLaunchModal } from "./components/FallbackLaunchModal";
+import { showMissingBiosModal } from "./components/MissingBiosModal";
 import { hasAnySaveConflict } from "./utils/saveStatus";
 import {
   getAppIdRomIdMap,
@@ -285,6 +286,7 @@ export default definePlugin(() => {
     resolveConflicts: handleConflicts,
     askOfflineDrift: showOfflineDriftModal,
     confirmFallbackLaunch: showFallbackLaunchModal,
+    askMissingBios: showMissingBiosModal,
   });
 
   // Load metadata cache, register store patches, and populate RomM app ID set.

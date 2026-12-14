@@ -96,6 +96,8 @@ export interface FamilyCollectionGamesAnswer {
   success: boolean;
   enabled: boolean;
   games: { app_id: number; platform_slug: string }[];
+  /** The user's console-family picks, `{slug: family}`; they win over the slug mapping. */
+  platform_families?: Record<string, string>;
   reason?: string;
   message?: string;
 }

@@ -29,6 +29,8 @@ vi.mock("../api/backend", () => ({
   probeReachability: vi.fn(),
   preLaunchSync: vi.fn(),
   checkLocalDrift: vi.fn(),
+  getBiosStatus: vi.fn(async () => ({})),
+  downloadRequiredFirmware: vi.fn(),
   // The shared reconcile helper (real module) pulls the single-ROM command here
   // before each watcher relaunch (#1152).
   getRomRelaunchOptions: vi.fn(),
@@ -88,6 +90,7 @@ const prompts = {
   resolveConflicts: vi.fn<LaunchPrompts["resolveConflicts"]>(),
   askOfflineDrift: vi.fn<LaunchPrompts["askOfflineDrift"]>(),
   confirmFallbackLaunch: vi.fn<LaunchPrompts["confirmFallbackLaunch"]>(),
+  askMissingBios: vi.fn<LaunchPrompts["askMissingBios"]>(),
 };
 
 /** Register with the stub prompts — every test drives the interceptor through this. */
@@ -874,6 +877,26 @@ describe("launchInterceptor — full funnel watcher", () => {
       prompts.confirmCoreChange.mockResolvedValueOnce(true);
       expect(await ops.checkCoreChange()).toBe(true);
       expect(prompts.confirmCoreChange).toHaveBeenCalledWith("Old", "New");
+    });
+
+    it("checkBios: a missing BIOS goes to the injected question; Cancel stops the launch, Play anyway goes on", async () => {
+      const ops = await captureOps();
+      const missing = {
+        bios_status: { needs_bios: true, platform_slug: "ps2", server_count: 0, local_count: 0, all_downloaded: false },
+        bios_level: "missing" as const,
+      };
+      vi.mocked(backend.getBiosStatus).mockResolvedValueOnce(missing);
+      prompts.askMissingBios.mockResolvedValueOnce("cancel");
+      expect(await ops.checkBios()).toBe(false);
+      expect(prompts.askMissingBios).toHaveBeenCalledWith({ canDownload: false, missingFiles: [] });
+
+      vi.mocked(backend.getBiosStatus).mockResolvedValueOnce(missing);
+      prompts.askMissingBios.mockResolvedValueOnce("play");
+      expect(await ops.checkBios()).toBe(true);
+
+      vi.mocked(backend.getBiosStatus).mockRejectedValueOnce(new Error("net"));
+      expect(await ops.checkBios()).toBe(true);
+      expect(backend.logError).toHaveBeenCalledWith(expect.stringContaining("BIOS check before launch failed"));
     });
 
     it("preLaunchSync: savefiles_in_content_dir → success; conflicts pass through; a throw → sync_failed outcome", async () => {

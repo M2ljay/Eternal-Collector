@@ -37,11 +37,14 @@ info panel on the game view):
 
 - The page rests on the screen holding the focus (`focusedScreen`: the DOM focus, else Steam's `gpfocus`): screen two
   for the Core page, screen one (scroll 0) for the play bar, nothing while the focus is elsewhere (a menu, a modal).
-- When the focus is on the other screen than the one the page rests on, the page **slides** there with the browser's own
-  smooth scroll (`scrollTo({ behavior: "smooth" })`), both ways. The slide starts on the first scroll Steam makes for
-  the newly focused element, which it replaces, or on the next frame. Its own scroll events are left alone; it finishes
-  at its target (`scrollend`); cut off short by another scroll it carries on from there; a focus turning back mid-slide
-  slides back from where the page is; past `GLIDE_DEADLINE_MS` (1.2 s) the page is put on its screen at once.
+- When the focus is on the other screen than the one the page rests on, the page **slides** there, both ways, over
+  `PAGE_SLIDE_MS` (380 ms) on Core's out-curve `cubic-bezier(0.22, 1, 0.36, 1)` — Core's motion tokens (`coreMotion` in
+  `theme/coreTokens.ts`, from Core's `coreMotion3425.ts`: the curve of every Core glide and drift, at the length of the
+  Library's tab drift). The slide is one instant scroll write per animation frame (`utils/cubicBezier.ts` evaluates the
+  curve), started on the first scroll Steam makes for the newly focused element, which it replaces, or on the next
+  frame. Its own scroll events are left alone; a scroll of Steam's that lands mid-slide is overwritten by the next
+  frame; a focus turning back mid-slide slides back from where the page is; past `GLIDE_DEADLINE_MS` (1.2 s, frames held
+  back) the page is put on its screen at once.
 - A scroll away from the screen the page rests on while the focus stays there (a capturing `scroll` listener on the
   document sees every ancestor's scroll) is undone at once, in the same frame, so neither Steam's animated
   scroll-into-view (to the nearest edge) nor its header, which comes back on any upward scroll, can leave the page
@@ -59,9 +62,11 @@ info panel on the game view):
 
 What the slide copies from Steam's page, and what it cannot: the Core UI snapshots record computed position, display,
 overflow, opacity, filter, transform, z-index and colours, not `transition`, `animation` or `scroll-behavior`, and no
-Steam script is in them, so Steam's duration and easing are not in the data. The slide uses the browser's smooth scroll,
-CEF's own curve, rather than an invented one. Between Steam's two rests (app 2161700, 2026-11-29 16:52:27 and 16:52:30)
-the snapshots show only two changes: Steam's top bar fades out and moves up 40px (caught mid-way on 2026-12-02 12:54:18
+Steam script is in them, so Steam's duration and easing are not in the data. Until 0.34.14 the slide used the browser's
+smooth scroll (CEF's own curve and length, which depend on the distance); it now runs on Core's motion tokens, so it
+has the same length and feel as Core's own motion (Mark V, "ROM page slide speed"). Between Steam's two rests (app
+2161700, 2026-11-29 16:52:27 and 16:52:30) the snapshots show only two changes: Steam's top bar fades out and moves up
+40px (caught mid-way on 2026-12-02 12:54:18
 over a ROM page, at 38% opacity and -25px: it is Steam's own and does the same over both pages), and Steam's screen two
 takes a class that lifts it 40px under the top bar. The hero art, the logo and the play bar have the same opacity,
 filter and transform at both rests, so no fade, dimming, blur or parallax is applied to ours.

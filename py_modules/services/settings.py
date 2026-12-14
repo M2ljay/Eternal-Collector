@@ -17,6 +17,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from domain.case_art import COVER_STYLE_SETTING, COVER_STYLES, cover_style
+from domain.platform_families import (
+    PLATFORM_FAMILIES_SETTING,
+    decode_platform_families,
+    is_console_family,
+    is_platform_slug,
+    with_platform_family,
+)
 from domain.sibling_resolution import AUTO_REGION
 from lib.list_result import ErrorCode
 from lib.url_host import is_valid_server_url
@@ -112,6 +119,7 @@ class SettingsService:
             "collection_name_style": self._settings.get("collection_name_style", "classic"),
             "installed_roms_collection": self._settings.get("installed_roms_collection", True),
             "family_collections": self._settings.get("family_collections", True),
+            "platform_families": decode_platform_families(self._settings.get(PLATFORM_FAMILIES_SETTING)),
             "preferred_region": self._settings.get("preferred_region", AUTO_REGION),
             "retroachievements_warning": self._settings.get("retroachievements_warning", True),
             "ra_show_in_core": self._settings.get("ra_show_in_core", True) is not False,
@@ -288,6 +296,23 @@ class SettingsService:
     def save_family_collections(self, enabled: bool) -> dict[str, Any]:
         """Persist whether the plugin keeps one Steam collection per console family."""
         self._settings["family_collections"] = bool(enabled)
+        self._settings_persister.save_settings()
+        return {"success": True}
+
+    def save_platform_family(self, slug: object, family: object) -> dict[str, Any]:
+        """Persist the console family the user picked for RomM platform *slug*.
+
+        *family* is one of :data:`domain.platform_families.CONSOLE_FAMILIES`, or ``""``
+        to clear the pick (the platform then follows the slug mapping again). Both
+        values come from the untrusted frontend wire and are validated.
+        """
+        if not is_platform_slug(slug):
+            return {"success": False, "reason": "invalid_platform", "message": "Invalid platform"}
+        if family != "" and not is_console_family(family):
+            return {"success": False, "reason": "invalid_family", "message": f"Invalid console family: {family}"}
+        self._settings[PLATFORM_FAMILIES_SETTING] = with_platform_family(
+            self._settings.get(PLATFORM_FAMILIES_SETTING), str(slug), str(family)
+        )
         self._settings_persister.save_settings()
         return {"success": True}
 

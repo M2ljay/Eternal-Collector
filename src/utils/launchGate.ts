@@ -95,6 +95,13 @@ export interface LaunchGateOps {
   checkCoreChange: () => Promise<boolean>;
 
   /**
+   * Check the BIOS the console's active core needs (`utils/biosGate.ts`). A
+   * missing BIOS is always put to the user. Returns `true` to proceed, `false`
+   * when the user cancelled (the gate then returns `{ decision: "abort" }`).
+   */
+  checkBios: () => Promise<boolean>;
+
+  /**
    * Fresh reachability probe (wraps `probe_reachability`). `true` routes to the
    * online pre-launch sync; `false` routes to the offline drift check.
    */
@@ -123,6 +130,7 @@ export interface LaunchGateOps {
  *   2. hasLaunchTarget        -> block / no_launch_target
  *   3. ensureTrackingConfigured -> "abort" => abort
  *   4. checkCoreChange        -> cancel => abort
+ *   4b. checkBios             -> cancel => abort
  *   5. checkReachability      -> online vs offline split
  *   6a. online:  preLaunchSync -> conflict | sync_failed | allow
  *   6b. offline: checkLocalDrift -> offline_drift | allow
@@ -158,6 +166,12 @@ export async function runLaunchGate(_appId: number, _romId: number, ops: LaunchG
 
     // 4. Emulator core-change confirm. Cancel => bail silently.
     if (!(await ops.checkCoreChange())) {
+      return { decision: "abort" };
+    }
+
+    // 4b. BIOS for the active core — after the core step, because the core
+    //     the user just confirmed decides which BIOS is needed.
+    if (!(await ops.checkBios())) {
       return { decision: "abort" };
     }
 

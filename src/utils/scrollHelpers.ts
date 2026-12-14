@@ -12,6 +12,8 @@
  */
 
 import { currentPageStyle } from "./coreGameView";
+import { coreMotion } from "../theme/coreTokens";
+import { cubicBezier } from "./cubicBezier";
 
 /** Find the nearest ancestor that is actually scrollable (overflow:scroll|auto
  *  AND scrollHeight > clientHeight). */
@@ -162,6 +164,10 @@ type Screen = "one" | "two";
 /** The longest a slide may take before the hold puts the page on its screen itself. */
 export const GLIDE_DEADLINE_MS = 1200;
 
+/** The slide between the two screens: Core's out-curve over Core's slide length (`coreMotion`). */
+export const PAGE_SLIDE_MS = coreMotion.slideMs;
+export const pageSlideEase = cubicBezier(...coreMotion.easeOut);
+
 function playBarOf(from: HTMLElement): HTMLElement | null {
   return from.closest(".romm-game-view")?.querySelector<HTMLElement>(".romm-core-playbar") ?? null;
 }
@@ -235,23 +241,31 @@ const lastPlayBarFocus = new WeakMap<HTMLElement, HTMLElement>();
  * Keep Steam's page scroller on a screen, never resting part-way.
  *
  * When the focus is on the other screen than the one the page rests on, the
- * page slides there with the browser's own smooth scroll (`behavior: "smooth"`),
- * started on the first scroll Steam makes for the newly focused element (which
- * it replaces) or on the next frame; with reduced motion it jumps. While a slide
- * runs, the scroll events it causes are its own and are left alone. It finishes
- * at its target (`scrollend`); cut off short by another scroll, it carries on
- * from there; past `GLIDE_DEADLINE_MS` the page is put on its screen at once.
- * A scroll away from the screen the page rests on while the focus stays there
- * (Steam revealing an element, its header's upward scroll) is undone in the same
- * frame. A focus move inside the tab content keeps the focused element in that
- * scroller's view, at once and after Steam's own scroll. The play bar control
- * that last held the focus is remembered for `returnToPlayBar`. Returns the
- * cleanup.
+ * page slides there over `PAGE_SLIDE_MS` on Core's out-curve, one scroll write
+ * per animation frame, started on the first scroll Steam makes for the newly
+ * focused element (which it replaces) or on the next frame; with reduced motion
+ * it jumps. While a slide runs, every frame writes its own position, so a
+ * scroll of Steam's in between (its reveal of the focused element) is
+ * overwritten by the next frame. A focus turning back mid-slide slides back
+ * from where the page is; past `GLIDE_DEADLINE_MS` (frames held back, say) the
+ * page is put on its screen at once. A scroll away from the screen the page
+ * rests on while the focus stays there (Steam revealing an element, its
+ * header's upward scroll) is undone in the same frame. A focus move inside the
+ * tab content keeps the focused element in that scroller's view, at once and
+ * after Steam's own scroll. The play bar control that last held the focus is
+ * remembered for `returnToPlayBar`. Returns the cleanup.
  */
 export function holdScreens(view: HTMLElement): () => void {
   const doc = view.ownerDocument;
   const win = doc.defaultView;
-  let glide: { parent: HTMLElement; top: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  let glide: {
+    parent: HTMLElement;
+    from: number;
+    top: number;
+    start: number | null;
+    frame: number | null;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
   // The screen the page last rested on: a focus on the other one is a change of
   // screen (a slide), a scroll away from the one it rests on is undone at once.
   let restedOn: Screen | null = null;
@@ -262,20 +276,41 @@ export function holdScreens(view: HTMLElement): () => void {
     else if (Math.abs(parent0.scrollTop - screenTwoTop(bar0, parent0)) <= 1) restedOn = "two";
   }
   const stopGlide = () => {
-    if (glide) clearTimeout(glide.timer);
+    if (glide) {
+      clearTimeout(glide.timer);
+      if (glide.frame !== null) win?.cancelAnimationFrame(glide.frame);
+    }
     glide = null;
+  };
+  const step = (now: number) => {
+    const g = glide;
+    if (!g) return;
+    g.frame = null;
+    g.start ??= now;
+    const progress = Math.min(1, (now - g.start) / PAGE_SLIDE_MS);
+    const top = Math.round(g.from + (g.top - g.from) * pageSlideEase(progress));
+    g.parent.scrollTo({ top, behavior: "instant" });
+    if (progress >= 1) finish();
+    else if (glide === g) g.frame = win?.requestAnimationFrame(step) ?? null;
   };
   const startGlide = (parent: HTMLElement, top: number) => {
     stopGlide();
-    glide = { parent, top, timer: setTimeout(finish, GLIDE_DEADLINE_MS) };
-    parent.scrollTo({ top, behavior: "smooth" });
+    glide = {
+      parent,
+      from: parent.scrollTop,
+      top,
+      start: null,
+      frame: null,
+      timer: setTimeout(finish, GLIDE_DEADLINE_MS),
+    };
+    if (win) glide.frame = win.requestAnimationFrame(step);
+    else finish();
   };
   const settle = () => {
     const screen = focusedScreen(view);
     const bar = view.querySelector<HTMLElement>(".romm-core-playbar");
     const rest = screen && bar ? restOf(bar, screen) : null;
     if (!screen || !rest) return;
-    // A focus turning back mid-slide slides back from where the page is.
     const turning = glide !== null;
     if (glide) {
       if (glide.parent === rest.parent && Math.abs(glide.top - rest.top) <= 1) return;
@@ -305,13 +340,6 @@ export function holdScreens(view: HTMLElement): () => void {
   const onScroll = (e: Event) => {
     if (ancestorOf(e.target)) settle();
   };
-  const onScrollEnd = (e: Event) => {
-    if (!glide || e.target !== glide.parent) return;
-    // Short of its target, the slide was cut off by another scroll (Steam's own
-    // reveal of the focused element): it carries on from where that left it.
-    if (Math.abs(glide.parent.scrollTop - glide.top) <= 1) finish();
-    else startGlide(glide.parent, glide.top);
-  };
   const onFocusIn = (e: FocusEvent) => {
     const el = e.target instanceof HTMLElement ? e.target : null;
     if (el?.closest(".romm-core-playbar")) lastPlayBarFocus.set(view, el);
@@ -323,7 +351,6 @@ export function holdScreens(view: HTMLElement): () => void {
     });
   };
   doc.addEventListener("scroll", onScroll, true);
-  doc.addEventListener("scrollend", onScrollEnd, true);
   view.addEventListener("focusin", onFocusIn);
   held.add(view);
   return () => {
@@ -331,7 +358,6 @@ export function holdScreens(view: HTMLElement): () => void {
     held.delete(view);
     lastPlayBarFocus.delete(view);
     doc.removeEventListener("scroll", onScroll, true);
-    doc.removeEventListener("scrollend", onScrollEnd, true);
     view.removeEventListener("focusin", onFocusIn);
   };
 }

@@ -782,6 +782,15 @@ describe("console family collections", () => {
     ]);
   });
 
+  it("puts a platform in the family the user picked for it, over the slug mapping", () => {
+    expect(
+      familySources([game(1, "ps2-custom"), game(2, "snes")], { "ps2-custom": "playstation", snes: "sega" }),
+    ).toEqual([
+      { family: "console_family", name: "PlayStation", appIds: [1] },
+      { family: "console_family", name: "Sega", appIds: [2] },
+    ]);
+  });
+
   it("keeps one recorded collection per family with games, filled with exactly its shortcuts", async () => {
     backend.familyGames = [game(1, "snes"), game(2, "n64"), game(3, "dc")];
 

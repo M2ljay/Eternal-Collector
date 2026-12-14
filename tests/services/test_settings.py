@@ -601,6 +601,41 @@ class TestSaveFamilyCollections:
         assert settings["family_collections"] is True
 
 
+class TestSavePlatformFamily:
+    def test_empty_by_default(self, service):
+        assert service.get_settings()["platform_families"] == {}
+
+    def test_persists_a_pick(self, service, settings, settings_persister):
+        assert service.save_platform_family("ps2-custom", "playstation") == {"success": True}
+        assert settings["platform_families"] == {"ps2-custom": "playstation"}
+        assert service.get_settings()["platform_families"] == {"ps2-custom": "playstation"}
+        settings_persister.save_settings.assert_called_once_with()
+
+    def test_an_empty_family_clears_the_pick(self, service, settings):
+        settings["platform_families"] = {"ps2-custom": "playstation", "gg-hack": "sega"}
+        assert service.save_platform_family("ps2-custom", "") == {"success": True}
+        assert settings["platform_families"] == {"gg-hack": "sega"}
+
+    @pytest.mark.parametrize("slug", ["", "Has Space", "../x", None, 7, "a" * 65])
+    def test_refuses_a_malformed_slug(self, service, settings, settings_persister, slug):
+        answer = service.save_platform_family(slug, "sega")
+        assert answer["success"] is False
+        assert answer["reason"] == "invalid_platform"
+        assert "platform_families" not in settings
+        settings_persister.save_settings.assert_not_called()
+
+    @pytest.mark.parametrize("family", ["atari", "Sega", None, 3])
+    def test_refuses_an_unknown_family(self, service, settings_persister, family):
+        answer = service.save_platform_family("ps2-custom", family)
+        assert answer == {"success": False, "reason": "invalid_family", "message": f"Invalid console family: {family}"}
+        settings_persister.save_settings.assert_not_called()
+
+    def test_drops_malformed_stored_entries_when_it_writes(self, service, settings):
+        settings["platform_families"] = {"BAD": "sega", "ok": "nope", "fine": "xbox"}
+        service.save_platform_family("new-one", "retro")
+        assert settings["platform_families"] == {"fine": "xbox", "new-one": "retro"}
+
+
 class TestSetCollectionOwnerScope:
     @pytest.mark.parametrize("scope", ["own", "all"])
     def test_valid_scopes_persist(self, service, settings, settings_persister, scope):

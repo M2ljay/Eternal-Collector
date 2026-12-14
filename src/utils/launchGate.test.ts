@@ -29,6 +29,7 @@ function makeOps(overrides: Partial<LaunchGateOps> = {}): LaunchGateOps {
     hasLaunchTarget: vi.fn(async () => true),
     ensureTrackingConfigured: vi.fn(async (): Promise<"proceed" | "abort"> => "proceed"),
     checkCoreChange: vi.fn(async () => true),
+    checkBios: vi.fn(async () => true),
     checkReachability: vi.fn(async () => true),
     preLaunchSync: vi.fn(async () => okSync),
     checkLocalDrift: vi.fn(async () => false),
@@ -81,6 +82,19 @@ describe("runLaunchGate — verdict branches", () => {
     const ops = makeOps({ checkCoreChange: vi.fn(async () => false) });
     await expect(runLaunchGate(100, 42, ops)).resolves.toEqual({ decision: "abort" });
     expect(ops.checkReachability).not.toHaveBeenCalled();
+  });
+
+  it("aborts when the BIOS question is cancelled, after the core step and before reachability", async () => {
+    const ops = makeOps({ checkBios: vi.fn(async () => false) });
+    await expect(runLaunchGate(100, 42, ops)).resolves.toEqual({ decision: "abort" });
+    expect(ops.checkCoreChange).toHaveBeenCalled();
+    expect(ops.checkReachability).not.toHaveBeenCalled();
+  });
+
+  it("skips the BIOS step when the core-change confirm is cancelled", async () => {
+    const ops = makeOps({ checkCoreChange: vi.fn(async () => false) });
+    await runLaunchGate(100, 42, ops);
+    expect(ops.checkBios).not.toHaveBeenCalled();
   });
 
   it("returns conflict when online pre-launch sync surfaces conflicts", async () => {

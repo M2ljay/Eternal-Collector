@@ -257,6 +257,16 @@ existing original-Xbox collection is renamed to `Xbox (Original)` on the next sy
 be called `Xbox (RomM)` becomes `Xbox` in the same sync. Your own `Xbox (Original)` collection is left alone and The
 Collector's is then `Xbox (Original) (RomM)`.
 
+### Consoles Core doesn't recognise
+
+Each RomM platform goes into a family by its RomM short name (its slug). When your RomM has a platform whose slug Core
+doesn't recognise — a custom platform such as `ps2-hacks`, say — it would quietly sit in **Retro**. The settings page
+then shows a **Console families** section: a red line says which consoles Core doesn't recognise (and, when the RomM
+name says PlayStation, Nintendo, Sega or Xbox, which one), and each console has a button showing its family. Press it
+to move the console to the next family (PlayStation, Nintendo, Sega, Xbox, Retro); the family collections follow at
+once. Once you have chosen a family for every console, the red line goes; the consoles stay listed so you can change
+them later. Platforms Core knows never appear there.
+
 Core shows these collections as Library tabs. They also make good **TabMaster** tabs: add a TabMaster tab with a **Collection** filter pointing at the family's collection, and the tab follows the
 collection as it changes. The plugin doesn't change TabMaster's settings itself.
 

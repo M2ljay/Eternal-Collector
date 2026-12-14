@@ -834,6 +834,8 @@ _MIGRATION_BLOCKED_WHITELIST: set[str] = {
     "save_installed_roms_collection",
     "get_family_collection_games",
     "save_family_collections",
+    # The user's console-family pick for a RomM platform — a settings.json-only write.
+    "save_platform_family",
     # Achievement goals, notes and the unlock timeline — SQLite journal rows, a
     # settings.json write for the RetroAchievements Web API key, and requests to
     # retroachievements.org; none touches RetroDECK state.

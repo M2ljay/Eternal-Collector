@@ -43,6 +43,8 @@ import {
   checkCoreChange,
   probeReachability,
   checkLocalDrift,
+  getBiosStatus,
+  downloadRequiredFirmware,
   stopRunningGame,
 } from "../api/backend";
 import { getRommConnectionState, onRommConnectionChange, reportServerReachable } from "../utils/connectionState";
@@ -60,6 +62,8 @@ import { showCoreChangeModal } from "./CoreChangeModal";
 import { handleConflicts } from "./SyncConflictModal";
 import { showOfflineDriftModal } from "./OfflineDriftModal";
 import { showFallbackLaunchModal } from "./FallbackLaunchModal";
+import { showMissingBiosModal } from "./MissingBiosModal";
+import { checkBiosBeforeLaunch } from "../utils/biosGate";
 import { showStopGameModal } from "./StopGameModal";
 import { getMigrationState } from "../utils/migrationStore";
 import { runLaunchGate, markLaunchSkipped } from "../utils/launchGate";
@@ -686,6 +690,14 @@ export const CustomPlayButton: FC<CustomPlayButtonProps> = ({ appId }) => { // N
     hasLaunchTarget: () => romHasLaunchTarget(rid, "CustomPlayButton"),
     ensureTrackingConfigured: () => ensureTrackingConfigured(rid),
     checkCoreChange: () => confirmCoreChangeIfNeeded(rid),
+    checkBios: () =>
+      checkBiosBeforeLaunch(rid, {
+        getBiosStatus,
+        downloadRequiredFirmware,
+        ask: showMissingBiosModal,
+        toast: showToast,
+        log: (message) => logError(`CustomPlayButton: ${message}`),
+      }),
     checkReachability: async () => {
       // A resolved probe is a definitive reachability signal → feed the shared
       // store so the badge/Download re-derive (#1345). A throw is a bridge error,

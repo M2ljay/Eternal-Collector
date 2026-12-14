@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 from domain.owned_steam_collection import ADOPTION_DONE_KEY, OwnedSteamCollection
+from domain.platform_families import PLATFORM_FAMILIES_SETTING, decode_platform_families
 from domain.platform_names import decode_romm_platform_names, platform_renames
 
 if TYPE_CHECKING:
@@ -109,7 +110,8 @@ class SteamCollectionOwnershipService:
         One entry per ROM bound to a shortcut (``{app_id, platform_slug}``); the
         frontend groups them into PlayStation, Nintendo, Sega, Xbox and Retro with the
         same mapping as Core's Library tabs. ``enabled`` is the "Keep console family
-        collections" setting, on unless switched off.
+        collections" setting, on unless switched off. ``platform_families`` is the
+        user's ``{slug: family}`` picks, which win over that mapping.
         """
         with self._uow_factory() as uow:
             games = sorted(
@@ -124,6 +126,7 @@ class SteamCollectionOwnershipService:
             "success": True,
             "enabled": bool(self._settings.get(FAMILY_COLLECTIONS_SETTING, True)),
             "games": games,
+            "platform_families": decode_platform_families(self._settings.get(PLATFORM_FAMILIES_SETTING)),
         }
 
     def record_owned_steam_collection(

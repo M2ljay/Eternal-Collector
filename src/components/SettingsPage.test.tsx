@@ -31,6 +31,7 @@ import type { ControllerSection } from "./settings/ControllerSection";
 import type { AdvancedSection } from "./settings/AdvancedSection";
 import type { LibrarySection } from "./settings/LibrarySection";
 import type { CollectorSection } from "./settings/CollectorSection";
+import type { ConsoleFamiliesSection } from "./settings/ConsoleFamiliesSection";
 import { showPreferredRegionModal } from "./settings/PreferredRegionModal";
 import type { SaveSortMigrationSection } from "./settings/SaveSortMigrationSection";
 
@@ -42,6 +43,7 @@ type ControllerProps = ComponentProps<typeof ControllerSection>;
 type AdvancedProps = ComponentProps<typeof AdvancedSection>;
 type LibraryProps = ComponentProps<typeof LibrarySection>;
 type CollectorProps = ComponentProps<typeof CollectorSection>;
+type ConsoleFamiliesProps = ComponentProps<typeof ConsoleFamiliesSection>;
 type SaveSortMigrationProps = ComponentProps<typeof SaveSortMigrationSection>;
 
 // Captured props arrays — reset in beforeEach. Each child mock pushes the
@@ -55,6 +57,7 @@ const capturedController: ControllerProps[] = [];
 const capturedAdvanced: AdvancedProps[] = [];
 const capturedLibrary: LibraryProps[] = [];
 const capturedCollector: CollectorProps[] = [];
+const capturedFamilies: ConsoleFamiliesProps[] = [];
 const capturedMigration: SaveSortMigrationProps[] = [];
 
 vi.mock("./settings/ConnectionSection", () => ({
@@ -100,6 +103,12 @@ vi.mock("./settings/CollectorSection", () => ({
   CollectorSection: (p: CollectorProps) => {
     capturedCollector.push(p);
     return createElement("div", { "data-testid": "collector-section" });
+  },
+}));
+vi.mock("./settings/ConsoleFamiliesSection", () => ({
+  ConsoleFamiliesSection: (p: ConsoleFamiliesProps) => {
+    capturedFamilies.push(p);
+    return createElement("div", { "data-testid": "console-families-section" });
   },
 }));
 vi.mock("./settings/LauncherBackendSection", () => ({
@@ -158,7 +167,8 @@ vi.mock("@decky/ui", () => ({
 // scrollToTop is a no-op in jsdom; mock for cleanliness.
 vi.mock("../utils/scrollHelpers", () => ({ scrollToTop: vi.fn() }));
 const reconcileInstalledRomsCollection = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-vi.mock("../utils/collections", () => ({ reconcileInstalledRomsCollection }));
+const reconcileFamilyCollections = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("../utils/collections", () => ({ reconcileInstalledRomsCollection, reconcileFamilyCollections }));
 
 // Mock the saveSortMigrationStore — own listener list + state so tests can
 // drive the subscribe/unsubscribe + state-change flow deterministically.
@@ -246,6 +256,7 @@ describe("SettingsPage", () => {
     capturedAdvanced.length = 0;
     capturedLibrary.length = 0;
     capturedCollector.length = 0;
+    capturedFamilies.length = 0;
     capturedMigration.length = 0;
     saveSortListeners.length = 0;
     currentSortState = { pending: false };
@@ -255,6 +266,8 @@ describe("SettingsPage", () => {
     // Defaults — many tests override per case.
     vi.mocked(backend.getSettings).mockResolvedValue(defaultSettings());
     vi.mocked(backend.getKnownRegions).mockResolvedValue([]);
+    vi.mocked(backend.getPlatforms).mockResolvedValue({ success: true, platforms: [] });
+    vi.mocked(reconcileFamilyCollections).mockResolvedValue(undefined);
     vi.mocked(backend.getOwnedSteamCollections).mockResolvedValue({
       success: true,
       name_style: "classic",
@@ -2049,6 +2062,76 @@ describe("SettingsPage", () => {
       await flushAsync();
       fireEvent.click(getByText("Back"));
       expect(onBack).toHaveBeenCalledTimes(1);
+    });
+  });
+  describe("console families (RomM platform-name check)", () => {
+    const lastFamilies = () => capturedFamilies[capturedFamilies.length - 1]!;
+
+    it("hands RomM's platforms and the stored picks to the section", async () => {
+      vi.mocked(backend.getSettings).mockResolvedValue({
+        ...defaultSettings(),
+        platform_families: { "ps2-x": "playstation" },
+      });
+      vi.mocked(backend.getPlatforms).mockResolvedValue({
+        success: true,
+        platforms: [{ id: 1, name: "PS2 X", slug: "ps2-x", rom_count: 3, sync_enabled: true }],
+      } as unknown as Awaited<ReturnType<typeof backend.getPlatforms>>);
+      render(<SettingsPage onBack={vi.fn()} />);
+      await flushAsync();
+      expect(lastFamilies().platforms).toEqual([{ slug: "ps2-x", name: "PS2 X" }]);
+      expect(lastFamilies().picks).toEqual({ "ps2-x": "playstation" });
+    });
+
+    it("leaves the check empty, logged, when RomM's platforms cannot be read", async () => {
+      const logError = vi.spyOn(backend, "logError");
+      vi.mocked(backend.getPlatforms).mockRejectedValue(new Error("offline"));
+      render(<SettingsPage onBack={vi.fn()} />);
+      await flushAsync();
+      expect(lastFamilies().platforms).toEqual([]);
+      expect(logError).toHaveBeenCalledWith(expect.stringContaining("console-family check"));
+    });
+
+    it("saves a pick and refreshes the family collections", async () => {
+      vi.mocked(backend.savePlatformFamily).mockResolvedValue({ success: true });
+      render(<SettingsPage onBack={vi.fn()} />);
+      await flushAsync();
+      await act(async () => {
+        lastFamilies().onPick("ps2-x", "playstation");
+        await Promise.resolve();
+      });
+      await flushAsync();
+      expect(backend.savePlatformFamily).toHaveBeenCalledWith("ps2-x", "playstation");
+      expect(reconcileFamilyCollections).toHaveBeenCalled();
+      expect(lastFamilies().picks).toEqual({ "ps2-x": "playstation" });
+    });
+
+    it("puts the pick back when the save is refused", async () => {
+      vi.mocked(backend.savePlatformFamily).mockResolvedValue({
+        success: false,
+        reason: "invalid_family",
+        message: "no",
+      });
+      render(<SettingsPage onBack={vi.fn()} />);
+      await flushAsync();
+      await act(async () => {
+        lastFamilies().onPick("ps2-x", "playstation");
+        await Promise.resolve();
+      });
+      await flushAsync();
+      expect(lastFamilies().picks).toEqual({});
+      expect(reconcileFamilyCollections).not.toHaveBeenCalled();
+    });
+
+    it("puts the pick back when the save throws", async () => {
+      vi.mocked(backend.savePlatformFamily).mockRejectedValue(new Error("bridge"));
+      render(<SettingsPage onBack={vi.fn()} />);
+      await flushAsync();
+      await act(async () => {
+        lastFamilies().onPick("ps2-x", "sega");
+        await Promise.resolve();
+      });
+      await flushAsync();
+      expect(lastFamilies().picks).toEqual({});
     });
   });
 });

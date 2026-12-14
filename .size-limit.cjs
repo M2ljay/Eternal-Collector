@@ -54,11 +54,17 @@
 // 7 KB with its contract comments), the Core page sheet's refresh at plugin load (AM3) and the console page's footer
 // fade (AM8). About 8 KB, from about 935 KB to 943.05 KB (not minified: the comments count). The margin is kept small
 // so the next growth is a decision again.
+// 945 KB -> 960 KB (0.34.14): 0.34.13 (RetroAchievements unlocks as Core toasts) had already left the bundle at
+// 945.11 KB, just over the limit. Core Mark V plugin items: the BIOS check before launch (utils/biosGate.ts and the
+// MissingBiosModal question), the RomM platform-name check (the known Retro slug list, utils/platformFamilyCheck.ts and
+// the Console families settings section) and the ROM page slide on Core's motion tokens (utils/cubicBezier.ts). About
+// 12 KB, from 945.11 KB to 957.08 KB (not minified: the comments count). The margin is kept small so the next growth is
+// a decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "945 KB",
+    limit: "960 KB",
   },
 ];

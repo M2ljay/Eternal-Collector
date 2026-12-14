@@ -29,6 +29,8 @@ import {
   saveAutoSync,
   saveInstalledRomsCollection,
   saveFamilyCollections,
+  savePlatformFamily,
+  getPlatforms,
   setCollectionNamingMode,
   setCollectionNameStyle,
   setCoverStyle as saveCoverStyle,
@@ -71,6 +73,8 @@ import { ControllerSection } from "./settings/ControllerSection";
 import { AdvancedSection } from "./settings/AdvancedSection";
 import { LauncherBackendSection } from "./settings/LauncherBackendSection";
 import { CollectorSection } from "./settings/CollectorSection";
+import { ConsoleFamiliesSection } from "./settings/ConsoleFamiliesSection";
+import type { ConsoleFamily } from "../theme/coreTokens";
 import { reconcileFamilyCollections, reconcileInstalledRomsCollection } from "../utils/collections";
 import { PluginUpdateSection } from "./settings/PluginUpdateSection";
 import { LibrarySection, AUTO_REGION, DEFAULT_REGION_LABEL } from "./settings/LibrarySection";
@@ -133,6 +137,8 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
   const [autoSync, setAutoSync] = useState(true);
   const [installedCollection, setInstalledCollection] = useState(true);
   const [familyCollections, setFamilyCollections] = useState(true);
+  const [platformFamilies, setPlatformFamilies] = useState<Record<string, string>>({});
+  const [rommPlatforms, setRommPlatforms] = useState<{ slug: string; name: string }[]>([]);
   const [raWebUsername, setRaWebUsername] = useState("");
   const [raWebConfigured, setRaWebConfigured] = useState(false);
   // Steam-collection naming mode (#1539): "merge" (default) or "by_label".
@@ -158,6 +164,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
         setAutoSync(s.auto_sync ?? true);
         setInstalledCollection(s.installed_roms_collection ?? true);
         setFamilyCollections(s.family_collections ?? true);
+        setPlatformFamilies(s.platform_families ?? {});
         setRaWebUsername(s.ra_web_username ?? "");
         setRaWebConfigured(!!s.ra_web_api_key_masked);
         setNamingMode(s.collection_naming_mode ?? "merge");
@@ -179,6 +186,14 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
         setYieldedCollections(answer?.success ? answer.collections.filter((c) => c.yielded_to) : []),
       )
       .catch((e) => logError(`Failed to load the collection-name notes: ${e}`));
+
+    // RomM's platforms, for the console-family check. A failure (RomM offline)
+    // leaves the check empty rather than warning on stale data.
+    getPlatforms()
+      .then((answer) =>
+        setRommPlatforms(answer.success ? answer.platforms.map((p) => ({ slug: p.slug, name: p.name })) : []),
+      )
+      .catch((e) => logError(`Failed to load RomM platforms for the console-family check: ${e}`));
 
     // Distinct regions in the locally synced library — the non-anchor options
     // for the Preferred-region dropdown. Failure degrades to anchors only.
@@ -594,6 +609,27 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
     );
   };
 
+  const handlePlatformFamilyPick = (slug: string, family: ConsoleFamily) => {
+    const before = platformFamilies;
+    setPlatformFamilies({ ...before, [slug]: family });
+    detach(
+      (async () => {
+        try {
+          const result = await savePlatformFamily(slug, family);
+          if (!result.success) {
+            setPlatformFamilies(before);
+            showToast(result.message || "Console family not saved");
+            return;
+          }
+          await reconcileFamilyCollections();
+        } catch {
+          setPlatformFamilies(before);
+          showToast("Console family not saved");
+        }
+      })(),
+    );
+  };
+
   // --- RetroAchievements Web API (unlock timeline, goal checks) ---
   // RaWebApiModal verifies before it saves; a successful save means a stored key.
   const handleSaveRaWebApi = async (username: string, key: string) => {
@@ -804,6 +840,8 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
         autoSync={autoSync}
         onAutoSyncChange={handleAutoSyncChange}
       />
+
+      <ConsoleFamiliesSection platforms={rommPlatforms} picks={platformFamilies} onPick={handlePlatformFamilyPick} />
 
       <CollectorSection
         showInCore={{ checked: raShowInCore, onChange: handleRaShowInCoreChange }}

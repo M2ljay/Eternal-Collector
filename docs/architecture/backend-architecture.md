@@ -1270,6 +1270,16 @@ that the download has no launchable format and that the files are on disk. Re-ch
 has installed the package in the emulator is separate work
 ([#1654](https://github.com/danielcopper/decky-romm-sync/issues/1654)).
 
+The same shared launch gate (`src/utils/launchGate.ts`) carries a BIOS step, after the core-change confirm and before
+the reachability probe: `checkBiosBeforeLaunch` (`src/utils/biosGate.ts`) reads the existing `get_bios_status` answer
+for the ROM — no new callable — and treats `missing` / `partial` for a core that needs a BIOS exactly as the play bar's
+warning does (`biosWarningShown`). A missing BIOS is always asked (`MissingBiosModal`: Download BIOS through
+`download_required_firmware` and check again, at most two rounds; Play anyway; Cancel → `abort`), never decided
+silently; an answer without a verdict (`bios_status_unknown`) is not a missing BIOS, and a thrown read fails open to the
+launch, logged. The watcher puts the question through its injected `LaunchPrompts.askMissingBios`, so
+`src/utils/` still imports nothing from `src/components/`. User-facing behavior:
+[BIOS check before launch](../user-guide/bios-management.md#bios-check-before-launch).
+
 **Where the knowledge comes from.** The accept-list is read from the plugin's own `es_systems.xml` parser
 (`CoreResolver.get_supported_extensions`), wired in as `DownloadServiceConfig.system_extensions`. That parser duplicates
 one emu-atlas already has, and the resolver adoption is meant to remove it — so the consuming call site is deliberately

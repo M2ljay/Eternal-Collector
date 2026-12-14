@@ -102,6 +102,8 @@ export interface PluginSettings {
   // older payloads may omit it, treated as on.
   installed_roms_collection?: boolean;
   family_collections?: boolean;
+  /** The user's console-family picks for RomM platforms, `{slug: family}`. */
+  platform_families?: Record<string, string>;
   // Preferred sibling-group region (ADR-0021 §3). "auto" = the fixed build-time
   // default order (World > USA > Europe > Japan); any other value heads the
   // ranking with that region on the next sync. Optional: the backend always

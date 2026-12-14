@@ -8,6 +8,21 @@ two concerns are related but independent, the plugin presents the **active core*
 place: the **System** page, a top-level QAM destination. Core selection and BIOS file management can each be used on
 their own — they share a screen only because the active core determines which BIOS files matter.
 
+## BIOS Check Before Launch
+
+Every time a game starts — from its Play button or straight from the library grid — The Collector first checks that the
+BIOS the game's console needs (for the active core) is on disk. When it is, nothing shows and the game starts. When a
+required file is missing, a **BIOS missing** question appears instead of a silent failure:
+
+- When RomM has BIOS files for the console: **Download BIOS** fetches the required files from RomM and checks again
+  (the game starts once they are there; after two tries only the other two choices remain), **Play anyway** starts the
+  game without them, **Cancel** stops the launch.
+- When RomM has no BIOS for the console: the question says so and how to fix it — add the BIOS files to that console's
+  Firmware in RomM, then press **Download BIOS** on the game page. **Play anyway** and **Cancel** are offered.
+
+The check runs after the emulator-change question (the core you confirm decides which BIOS is needed) and before save
+sync. If the BIOS state cannot be read at all, the game starts as before: the check never traps a game behind an error.
+
 ## What Are BIOS Files?
 
 BIOS (Basic Input/Output System) files are firmware dumps from original hardware. Emulators need them to accurately
