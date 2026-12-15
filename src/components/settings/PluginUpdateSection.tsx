@@ -9,13 +9,14 @@
  */
 
 import { useState, useEffect, FC } from "react";
-import { PanelSection, PanelSectionRow, ButtonItem, Field } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitButtonItem, KitField } from "../KitParts";
 import { checkPluginUpdate, getPluginRollback, logError } from "../../api/backend";
 import type { PluginUpdateCheck, PluginRollback } from "../../api/backend";
 import { detach } from "../../utils/detach";
 import { canSelfUpdate, installPluginUpdate, rollbackPlugin, updateOffered } from "../../utils/pluginUpdate";
 
-const HANDED_OFF = "Decky will ask you to confirm, then reload the plugin.";
+const HANDED_OFF = "You'll be asked to confirm, then The Collector reloads.";
 
 function formatSize(bytes?: number): string {
   if (!bytes) return "";
@@ -65,42 +66,42 @@ export const PluginUpdateSection: FC = () => {
   return (
     <PanelSection title="Plugin Updates">
       <PanelSectionRow>
-        <Field label="Installed" description={offered?.notes || undefined}>
+        <KitField label="Installed" description={offered?.notes || undefined}>
           {check.current}
-        </Field>
+        </KitField>
       </PanelSectionRow>
       {offered && (
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             disabled={busy || !selfUpdate}
             onClick={() => detach(handOff(installPluginUpdate))}
-            description={selfUpdate ? undefined : "This Decky Loader cannot install plugins from here."}
+            description={selfUpdate ? undefined : "Updates can't be installed from here."}
           >
             {`Install ${offered.version}${formatSize(offered.size)}`}
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       )}
       <PanelSectionRow>
-        <ButtonItem layout="below" disabled={busy} onClick={() => detach(refresh(true))}>
+        <KitButtonItem layout="below" disabled={busy} onClick={() => detach(refresh(true))}>
           Check for Updates
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       {kept && (
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             disabled={busy || !selfUpdate}
             onClick={() => detach(handOff(rollbackPlugin))}
             description="Reinstalls the build that was replaced by the last update."
           >
             {`Roll Back to ${kept.version}`}
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       )}
       {status && (
         <PanelSectionRow>
-          <Field description={status} />
+          <KitField description={status} />
         </PanelSectionRow>
       )}
     </PanelSection>

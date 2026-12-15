@@ -126,7 +126,7 @@ describe("InstallIntegrityNotice", () => {
         1,
       ),
     );
-    expect(await screen.findByText("Decky will ask you to confirm, then reload the plugin.")).toBeTruthy();
+    expect(await screen.findByText("You'll be asked to confirm, then The Collector reloads.")).toBeTruthy();
   });
 
   it("restarts the plugin through Decky after an in-place repair", async () => {
@@ -142,7 +142,7 @@ describe("InstallIntegrityNotice", () => {
     fireEvent.click(await screen.findByText("Restart The Collector"));
     await waitFor(() => expect(call).toHaveBeenCalledWith("loader/reload_plugin", "The Collector"));
     expect(backend.preparePluginReinstall).not.toHaveBeenCalled();
-    expect(await screen.findByText("Decky is restarting the plugin.")).toBeTruthy();
+    expect(await screen.findByText("The Collector is restarting.")).toBeTruthy();
   });
 
   it("shows the refusal when a game is running", async () => {
@@ -162,6 +162,6 @@ describe("InstallIntegrityNotice", () => {
   it("disables the button without Decky's router", async () => {
     vi.mocked(backend.getInstallIntegrity).mockResolvedValue({ ...base, status: "stale_files" });
     render(<InstallIntegrityNotice />);
-    expect(await screen.findByText("This Decky Loader cannot install plugins from here.")).toBeTruthy();
+    expect(await screen.findByText("Updates can't be installed from here.")).toBeTruthy();
   });
 });

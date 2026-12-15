@@ -209,8 +209,8 @@ describe("SlotSetupWizard", () => {
       vi.mocked(backend.getSaveSetupInfo).mockRejectedValue(new Error("boom"));
       const { container, getByText } = render(<SlotSetupWizard {...defaultProps()} />);
       await flushAsync();
-      expect(container.textContent).toContain("Failed to load save setup info:");
-      expect(container.textContent).toContain("boom");
+      expect(container.textContent).toContain("The save setup could not be loaded. Try again.");
+      expect(container.textContent).not.toContain("boom");
       expect(getByText("Retry")).not.toBeNull();
     });
   });
@@ -249,8 +249,8 @@ describe("SlotSetupWizard", () => {
       fireEvent.click(getByText("Retry"));
       await flushAsync();
 
-      expect(container.textContent).toContain("Failed:");
-      expect(container.textContent).toContain("retry boom");
+      expect(container.textContent).toContain("The save setup could not be loaded. Try again.");
+      expect(container.textContent).not.toContain("retry boom");
       // applyWizardRetrySetupResult is never called when the fetch itself rejects.
       expect(vi.mocked(applyWizardRetrySetupResult)).not.toHaveBeenCalled();
     });
@@ -550,8 +550,8 @@ describe("SlotSetupWizard", () => {
         await Promise.resolve();
       });
 
-      expect(container.textContent).toContain("Failed to confirm slot:");
-      expect(container.textContent).toContain("network down");
+      expect(container.textContent).toContain("The save slot could not be confirmed. Try again.");
+      expect(container.textContent).not.toContain("network down");
     });
   });
 

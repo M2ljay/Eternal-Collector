@@ -35,7 +35,7 @@ export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /** Download, verify and hand the newest build to Decky. Returns "" on hand-off, else the reason. */
 export async function installPluginUpdate(): Promise<string> {
-  if (!canSelfUpdate()) return "This Decky Loader cannot install plugins from here.";
+  if (!canSelfUpdate()) return "Updates can't be installed from here.";
   try {
     const prepared = await preparePluginUpdate();
     if (!prepared.success) return prepared.message;
@@ -57,7 +57,7 @@ export async function installPluginUpdate(): Promise<string> {
  * the rollback snapshot of the last good build. Returns "" on hand-off, else why not.
  */
 export async function reinstallPlugin(): Promise<string> {
-  if (!canSelfUpdate()) return "This Decky Loader cannot install plugins from here.";
+  if (!canSelfUpdate()) return "Updates can't be installed from here.";
   try {
     const prepared = await preparePluginReinstall();
     if (!prepared.success) return prepared.message;
@@ -75,7 +75,7 @@ export async function reinstallPlugin(): Promise<string> {
 
 /** Reinstall the build kept from before the last update. Returns "" on hand-off, else the reason. */
 export async function rollbackPlugin(): Promise<string> {
-  if (!canSelfUpdate()) return "This Decky Loader cannot install plugins from here.";
+  if (!canSelfUpdate()) return "Updates can't be installed from here.";
   try {
     const kept = await getPluginRollback();
     if (!kept.available) return "No earlier build is kept.";

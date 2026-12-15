@@ -1,5 +1,6 @@
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, ButtonItem } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitButtonItem } from "./KitParts";
 import { dismissSettingsResetNotice, logError } from "../api/backend";
 import { setSettingsResetState } from "../utils/settingsResetStore";
 import { detach } from "../utils/detach";
@@ -74,9 +75,9 @@ export const SettingsResetBanner: FC<SettingsResetBannerProps> = ({ backedUpTo }
         </div>
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem layout="below" onClick={handleDismiss}>
+        <KitButtonItem layout="below" onClick={handleDismiss}>
           Dismiss
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
     </PanelSection>
   );

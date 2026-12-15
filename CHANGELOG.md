@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.15
+
+- With Core 3.5.1 or later, The Collector's Quick Access panel, its pages (Settings, Library, Downloads, System,
+  Achievements, Data Management) and the ROM page's Mods switches draw their rows, switches and focus with Core's own
+  plugin kit, so they match Core's settings exactly: rows on the starfield, Core's grey focus plate with the crimson bar,
+  Core's crimson switch. Without Core the plugin looks as before.
+- The Collector's notices are Core toasts (*Core · The Collector · ...*) when Core is running.
+- The Collector's crimson is now Core's crimson everywhere.
+- Error messages are plain sentences: a failed download, BIOS download, save slot setup, launcher switch or sync
+  conflict says what failed instead of showing an internal error, and update and restart messages no longer name the
+  plugin loader.
+
 ## 0.34.14
 
 - BIOS check before launch: when a game's console needs a BIOS that is not on disk, starting the game (from its Play

@@ -60,6 +60,33 @@ export const GAME_VIEW_CLASS = "romm-game-view";
 export const GAME_VIEW_HOST_CLASS = "romm-game-view-host";
 /** Screen two: the black page Core UI takes as a Starfield host ("collector-rom-page", CORE-UI.md). */
 export const CORE_PAGE_CLASS = "romm-core-page";
+/**
+ * The plugin's own DialogButtons, which paint their own rest and focus: every `romm-` class a DialogButton carries as
+ * its first class. Screen two's plain-button rule leaves them alone by name, not by matching a substring of the class
+ * attribute (Core's plugin kit: no class-substring selector in an injected sheet). `:not(a, b)` takes the specificity of one class, as the
+ * attribute selector did. `src/components/RomCorePage.test.tsx` fails when a DialogButton under `src/components/` carries
+ * a `romm-` class none of these names.
+ */
+export const OWN_BUTTON_CLASSES: readonly string[] = [
+  "romm-bios-warning",
+  "romm-btn-cancel",
+  "romm-btn-conflict",
+  "romm-btn-download",
+  "romm-btn-dropdown",
+  "romm-btn-play",
+  "romm-cheevo-icon",
+  "romm-cheevo-row",
+  "romm-cloud-row",
+  "romm-disc-btn",
+  "romm-guide-pill",
+  "romm-guide-row",
+  "romm-mods-btn",
+  "romm-panel-section",
+  "romm-slot-header",
+  "romm-tab",
+  "romm-walkthrough-btn",
+  "romm-wizard-btn",
+];
 /** The canvas of Core's starfield on screen two, drawn by `CoreStars` when Core's own canvas is not in the page. */
 export { CORE_STARS_CLASS };
 
@@ -197,8 +224,8 @@ export function corePageCss(): string {
   ]);
   const icon = `${view} .romm-core-playbar .romm-native-menu-btn, ${view} .romm-core-playbar .core-favorite-btn`;
   const iconFocus = `${view} .romm-core-playbar .romm-native-menu-btn.gpfocus, ${view} .romm-core-playbar .core-favorite-btn.gpfocus`;
-  // Plain buttons only: rows, sections and buttons that paint their own state carry an inline background.
-  const button = `${page} button.DialogButton:not([class*="romm-"]):not([style*="background"])`;
+  // Plain buttons only: the plugin's own buttons paint themselves, and so does a button with an inline background.
+  const button = `${page} button.DialogButton:not(${OWN_BUTTON_CLASSES.map((c) => `.${c}`).join(", ")}):not([style*="background"])`;
   const rules: string[] = [];
   {
     // Steam's InnerContainer while it holds the game view. Without the class map the mark alone still finds it.

@@ -29,7 +29,7 @@ export function canSelfUpdate(): boolean {
   return deckyRouter() !== undefined;
 }
 
-const NO_ROUTER = "This Decky Loader cannot install plugins from here.";
+const NO_ROUTER = "Updates can't be installed from here.";
 
 /** Hand a verified local build to Decky's installer. Returns "" once Decky has it, else why not. */
 export async function requestDeckyInstall(
@@ -45,14 +45,15 @@ export async function requestDeckyInstall(
     if (!ready.success) return ready.message;
   } catch (e) {
     logError(`prepareForPluginInstall failed: ${e}`);
-    return "The plugin could not get ready for the install.";
+    return "The Collector could not get ready for the install.";
   }
   try {
     // The name must be plugin.json's, or Decky installs a second copy beside this one.
     await router.call("utilities/install_plugin", artifact, PLUGIN_NAME, version, sha256, installType);
     return "";
   } catch (e) {
-    return `Decky refused the install: ${String(e)}`;
+    logError(`utilities/install_plugin refused: ${String(e)}`);
+    return "The install could not start. Try again.";
   }
 }
 
@@ -63,11 +64,12 @@ export async function requestDeckyInstall(
  */
 export async function reloadPlugin(): Promise<string> {
   const router = deckyRouter();
-  if (!router) return "This Decky Loader cannot restart plugins from here.";
+  if (!router) return "The Collector can't be restarted from here. Restart Steam instead.";
   try {
     await router.call("loader/reload_plugin", PLUGIN_NAME);
     return "";
   } catch (e) {
-    return `Decky could not restart the plugin: ${String(e)}`;
+    logError(`loader/reload_plugin refused: ${String(e)}`);
+    return "The Collector could not restart. Restart Steam instead.";
   }
 }

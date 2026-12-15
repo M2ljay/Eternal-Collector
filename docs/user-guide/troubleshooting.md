@@ -6,8 +6,8 @@ Common issues and how to fix them.
 
 ### Connection shows "Backend error"
 
-**Symptom**: The Collector's QAM panel **Connection** row shows a "Backend error" badge with the note "Plugin backend
-failed to start — check Decky logs", and the Sync buttons are disabled. This state means the plugin's own Python backend
+**Symptom**: The Collector's QAM panel **Connection** row shows a "Backend error" badge with the note "The Collector could
+not start. Restart Steam, then open it again.", and the Sync buttons are disabled. This state means the plugin's own Python backend
 process never started — it is **not** the same as an unreachable RomM server, which shows **Not connected** instead.
 
 **Fix**: The backend aborted during startup — most often a failed data migration after an update — so the UI can't reach
@@ -20,10 +20,10 @@ is merely slow to start rather than calling it dead too early. It runs to its co
 open, so you do not have to sit and watch it — close the QAM and reopen it later, and the row shows the answer. While a
 check is running, the row keeps showing the previous result rather than resetting to **Checking…**.
 
-### Sign-in reports "The plugin backend never answered"
+### Sign-in reports "The Collector never answered"
 
-**Symptom**: The **Sign in to RomM** dialog sits on **Signing in…** for a minute and then shows "The plugin backend
-never answered. Reload Decky or restart Steam, then try again."
+**Symptom**: The **Sign in to RomM** dialog sits on **Signing in…** for a minute and then shows "The Collector never
+answered. Restart Steam, then try again."
 
 **Fix**: The dialog reached the plugin's backend process and got no reply at all, which normally means the backend is no
 longer running — the panel itself keeps working because its code is already loaded in Steam. Reload **RomM-Dock**

@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState, FC, Fragment } from "react";
 import { showToast } from "../utils/toast";
-import {
-  ButtonItem,
-  DialogButton,
-  Field,
-  Focusable,
-  ModalRoot,
-  PanelSection,
-  PanelSectionRow,
-  ProgressBar,
-  ToggleField,
-  showModal,
-} from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot, PanelSection, PanelSectionRow, ProgressBar, showModal } from "@decky/ui";
+import { KitButtonItem, KitField, KitToggleField } from "./KitParts";
 import {
   cancelPrune,
   getPrunePreview,
@@ -65,7 +55,7 @@ async function requestPruneCancel(runId: string): Promise<string | null> {
     return null;
   } catch (e) {
     logError(`[prune] cancelPrune threw for run ${runId}: ${e}`);
-    return `Could not request cancellation: ${e}`;
+    return "Could not request cancellation. Try again.";
   }
 }
 
@@ -350,7 +340,8 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
       setItems((current) => [...current, ...(next.items ?? [])]);
       if (typeof next.free_bytes === "number") setFreeBytes(next.free_bytes);
     } catch (e) {
-      setStatus(`Could not load more candidates: ${e}`);
+      setStatus("Could not load more candidates. Try again.");
+      logError(`[prune] loading more candidates failed: ${e}`);
     } finally {
       setLoadingMore(false);
     }
@@ -375,7 +366,8 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
       }
       setFreeBytes(refreshed.free_bytes);
     } catch (e) {
-      setStatus(`Could not refresh recovery space: ${e}`);
+      setStatus("Could not refresh the recovery space. Try again.");
+      logError(`[prune] refreshing recovery space failed: ${e}`);
     }
   };
 
@@ -445,7 +437,7 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
         setStatus(adopted.complete ? "Cleanup completed." : "Cleanup running...");
         logWarn(`[prune] startPrune response was lost; adopted run ${adopted.runId} from its frames instead: ${e}`);
       } else {
-        setStatus(`Cleanup could not start: ${e}`);
+        setStatus("Cleanup could not start. Try again.");
         logError(`[prune] startPrune threw with no run adopted: ${e}`);
       }
     } finally {
@@ -485,20 +477,20 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
               view — Steam's focus engine only scrolls far enough to reveal the
               control itself, which strands the text off the top on a controller. */}
           <div onFocus={scrollNearestToTop}>
-            <ToggleField
+            <KitToggleField
               label="Repoint vanished shortcuts to the live default version"
               checked={repoint}
               disabled={runInFlight}
               onChange={setRepoint}
             />
           </div>
-          <ToggleField
+          <KitToggleField
             label="Remove confirmed rows and installed content from groups with a live version"
             checked={removeRows}
             disabled={runInFlight}
             onChange={setRemoveRows}
           />
-          <ToggleField
+          <KitToggleField
             label="Remove fully vanished games, including any Steam shortcut"
             description="Only for games where the server confirms every single version is gone — those are removed whole, Steam shortcut included. The recovery bundle keeps the shortcut's Steam details so you can rebuild it by hand."
             checked={removeDeadGames}
@@ -515,7 +507,7 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
               }
             }}
           />
-          <ToggleField
+          <KitToggleField
             label="Create recovery bundle"
             description={`Verified bundles are sealed under ${initial.recovery_root ?? "the recovery directory"}.`}
             checked={recovery}
@@ -527,7 +519,7 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
             }}
           />
           {!recovery && (
-            <ToggleField
+            <KitToggleField
               label="I understand local database state and playtime will have no recovery bundle"
               checked={confirmWithoutRecovery}
               disabled={runInFlight}
@@ -558,7 +550,7 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
                   item.group_id_truncated ||
                   item.warning_truncated) && (
                   <div style={{ color: core.warning, fontSize: "12px" }}>
-                    One or more display fields were shortened to keep this preview page within the Decky wire limit.
+                    One or more display fields were shortened to keep this preview page within its size limit.
                   </div>
                 )}
                 <div style={{ fontSize: "12px", color: core.hint }}>
@@ -572,7 +564,7 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
                 </div>
                 {item.warning && <div style={{ color: core.warning, fontSize: "12px" }}>{item.warning}</div>}
                 {item.installed && (
-                  <ToggleField
+                  <KitToggleField
                     label={`Include installed ROM content (${item.installed_bytes === null ? "size unavailable" : formatBytes(item.installed_bytes)})`}
                     checked={includedContent.has(item.rom_id)}
                     disabled={runInFlight || !recovery}
@@ -699,7 +691,7 @@ const CleanupModal: FC<CleanupModalProps> = ({ initial, scope, romId, closeModal
                     {item.bundle_path !== undefined && removedInGroup(item) === 0 && (
                       <div>Backup created, nothing removed. The folder stays at {item.bundle_path}.</div>
                     )}
-                    {item.message_truncated && <div>Detail was shortened to fit the Decky wire limit.</div>}
+                    {item.message_truncated && <div>Detail was shortened to fit the size limit.</div>}
                     {item.warnings?.map((warning) => (
                       <div key={warning}>Warning: {warning}</div>
                     ))}
@@ -814,32 +806,36 @@ export const RemovedGamesCleanupSection: FC = () => {
   return (
     <PanelSection title="Removed RomM Games">
       <PanelSectionRow>
-        <ButtonItem
+        <KitButtonItem
           layout="below"
           disabled={scanning || syncRunning || runActive || progress !== null}
           description={scanButtonDescription(syncRunning, runActive)}
           onClick={() => detach(scan())}
         >
           {scanning ? "Scanning..." : "Clean Up Removed RomM Games"}
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       {resultLost && (
         <PanelSectionRow>
-          <Field label={RESULT_LOST_MESSAGE} />
+          <KitField label={RESULT_LOST_MESSAGE} />
         </PanelSectionRow>
       )}
       {runActive && (
         <>
           <PanelSectionRow>
-            {progress ? <CleanupProgress progress={progress} /> : <Field label={runLabel} description={CANCEL_HINT} />}
+            {progress ? (
+              <CleanupProgress progress={progress} />
+            ) : (
+              <KitField label={runLabel} description={CANCEL_HINT} />
+            )}
           </PanelSectionRow>
           {progress?.bundle_path && (
             <PanelSectionRow>
-              <Field label={`Recovery sealed: ${progress.bundle_path}`} />
+              <KitField label={`Recovery sealed: ${progress.bundle_path}`} />
             </PanelSectionRow>
           )}
           <PanelSectionRow>
-            <ButtonItem
+            <KitButtonItem
               layout="below"
               disabled={cancelling}
               description={cancelStatus ?? (cancelling ? CANCELLING_HINT : undefined)}
@@ -858,7 +854,7 @@ export const RemovedGamesCleanupSection: FC = () => {
               }
             >
               {cancelling ? "Stopping..." : "Stop Cleanup"}
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
         </>
       )}
@@ -868,7 +864,7 @@ export const RemovedGamesCleanupSection: FC = () => {
             <FinishedCleanupBar />
           </PanelSectionRow>
           <PanelSectionRow>
-            <Field
+            <KitField
               label={`${complete.removed_count ?? complete.removed_rom_ids.length} removed; ${complete.problem_count ?? complete.results.filter((item) => ["partial", "failed", "skipped"].includes(item.status)).length} skipped, partial, or failed`}
               description={[
                 complete.message,

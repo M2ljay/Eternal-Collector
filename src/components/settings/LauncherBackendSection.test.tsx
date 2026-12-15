@@ -232,8 +232,8 @@ describe("LauncherBackendSection", () => {
     });
 
     const field = await findByTestId("field");
-    await waitFor(() => expect(field.textContent).toContain("Failed to switch launcher backend"));
-    expect(field.textContent).toContain("network down");
+    await waitFor(() => expect(field.textContent).toContain("The launcher could not be switched. Try again."));
+    expect(field.textContent).not.toContain("network down");
     expect(dropdownFor("Launcher")?.selectedOption).toBe("retrodeck");
   });
 

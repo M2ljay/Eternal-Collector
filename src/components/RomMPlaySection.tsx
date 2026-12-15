@@ -499,7 +499,7 @@ export const RomMPlaySection: FC<RomMPlaySectionProps> = ({ appId }) => { // NOS
       const coverResult = await refreshCoverArtwork(romId).catch(
         (e): { success: boolean; reason?: string; message: string; cover_path?: string } => {
           detach(debugLog(`refreshCoverArtwork rejected: ${e}`));
-          return { success: false, reason: "exception", message: String(e) };
+          return { success: false, reason: "exception", message: "The cover could not be refreshed." };
         },
       );
       if (coverResult.success) {

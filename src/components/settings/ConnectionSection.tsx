@@ -6,16 +6,8 @@
  */
 
 import { FC } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  ConfirmModal,
-  DialogButton,
-  Field,
-  showModal,
-  ToggleField,
-} from "@decky/ui";
+import { PanelSection, PanelSectionRow, ConfirmModal, DialogButton, showModal } from "@decky/ui";
+import { KitButtonItem, KitField, KitToggleField } from "../KitParts";
 import { TextInputModal } from "./TextInputModal";
 import { ConnectModal } from "./ConnectModal";
 import type { SignInResult } from "./ConnectModal";
@@ -54,7 +46,7 @@ export const ConnectionSection: FC<ConnectionSectionProps> = ({
   return (
     <PanelSection title="Connection">
       <PanelSectionRow>
-        <Field label="RomM URL" description={url || "(not set)"}>
+        <KitField label="RomM URL" description={url || "(not set)"}>
           <DialogButton
             style={{ minWidth: "auto", width: "auto" }}
             onClick={() =>
@@ -63,10 +55,10 @@ export const ConnectionSection: FC<ConnectionSectionProps> = ({
           >
             Edit
           </DialogButton>
-        </Field>
+        </KitField>
       </PanelSectionRow>
       <PanelSectionRow>
-        <Field label="RomM Account" description={hasToken ? "Signed in" : "Not signed in"}>
+        <KitField label="RomM Account" description={hasToken ? "Signed in" : "Not signed in"}>
           <DialogButton
             style={{ minWidth: "auto", width: "auto" }}
             onClick={() =>
@@ -81,11 +73,11 @@ export const ConnectionSection: FC<ConnectionSectionProps> = ({
           >
             {hasToken ? "Sign in again" : "Sign in"}
           </DialogButton>
-        </Field>
+        </KitField>
       </PanelSectionRow>
       {hasToken && (
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             description="Forgets the RomM token on this device. The token stays valid in RomM."
             onClick={() =>
@@ -101,12 +93,12 @@ export const ConnectionSection: FC<ConnectionSectionProps> = ({
             }
           >
             Sign out
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       )}
       {isHttpsUrl(url) && (
         <PanelSectionRow>
-          <ToggleField
+          <KitToggleField
             label="Allow Insecure SSL"
             description="Skip certificate verification for self-signed certs (LAN only)"
             checked={allowInsecureSsl}
@@ -116,7 +108,7 @@ export const ConnectionSection: FC<ConnectionSectionProps> = ({
       )}
       {status && (
         <PanelSectionRow>
-          <Field label={status} />
+          <KitField label={status} />
         </PanelSectionRow>
       )}
     </PanelSection>

@@ -13,6 +13,7 @@
 
 import type { DownloadFailedEvent, DownloadItem } from "../types";
 import { PLUGIN_DISPLAY_NAME } from "./toast";
+import { looksRaw } from "./plainError";
 
 export interface ToasterLike {
   toast: (msg: { title: string; body: string }) => void;
@@ -26,7 +27,8 @@ export interface DownloadStoreLike {
 /**
  * Apply a `download_failed` event globally: flip the matching entry in the
  * download store to `status: "failed"` (carrying `error_message` as `error`)
- * and surface a toast. Missing prior entries are tolerated — the store gains
+ * and surface a toast (the error's own text only when it is a sentence, never an
+ * exception or a path: `plainError.ts`). Missing prior entries are tolerated — the store gains
  * a synthetic entry with zeroed progress fields.
  */
 export function handleGlobalDownloadFailure(
@@ -47,9 +49,12 @@ export function handleGlobalDownloadFailure(
     resumable: prev?.resumable ?? false,
     error: event.error_message,
   });
+  const reason = looksRaw(event.error_message) ? "" : event.error_message.trim();
   toast.toast({
     title: PLUGIN_DISPLAY_NAME,
-    body: `Download failed: ${event.rom_name} — ${event.error_message}`,
+    body: reason
+      ? `Download failed: ${event.rom_name} — ${reason}`
+      : `Download failed: ${event.rom_name}. Try again from Downloads.`,
   });
 }
 

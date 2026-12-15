@@ -6,7 +6,8 @@
  */
 
 import { FC, useEffect, useState } from "react";
-import { ButtonItem, Field, PanelSection, PanelSectionRow } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitButtonItem, KitField } from "../KitParts";
 import { debugLog, getAchievementGoals } from "../../api/backend";
 import type { OverviewGoal } from "../../types";
 import { core } from "../../theme/coreTokens";
@@ -48,7 +49,7 @@ export const GoalsQamSection: FC<{ onOpen: () => void }> = ({ onOpen }) => {
           {nativeLook() ? (
             <QamRow label={goal.title} note={`${goal.game_title} · ${goal.points} pts`} />
           ) : (
-            <Field
+            <KitField
               label={
                 <span style={{ display: "flex", flexDirection: "column" }}>
                   <span style={{ fontSize: "13px", color: core.text }}>{goal.title}</span>
@@ -67,9 +68,9 @@ export const GoalsQamSection: FC<{ onOpen: () => void }> = ({ onOpen }) => {
         {nativeLook() ? (
           <QamRow label="All goals and unlock timeline" onPress={onOpen} testId="qam-nav-goals" />
         ) : (
-          <ButtonItem layout="below" bottomSeparator="none" onClick={onOpen}>
+          <KitButtonItem layout="below" bottomSeparator="none" onClick={onOpen}>
             All goals and unlock timeline
-          </ButtonItem>
+          </KitButtonItem>
         )}
       </PanelSectionRow>
     </PanelSection>

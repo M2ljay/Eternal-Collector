@@ -6,11 +6,11 @@
 // without the .catch.
 //
 // SystemPage catch sites (all asserted below):
-//   - refreshSystem try/catch → setBiosError(`Failed to fetch firmware status: ${e}`)
+//   - refreshSystem try/catch → setBiosError("The BIOS status could not be read. Try again.")
 //   - refreshSystem failure branch → setBiosError(result.message || fallback)
-//   - handleDownloadAll catch → setBiosStatus(`Download failed: ${e}`)
-//   - handleDownloadRequired catch → setBiosStatus(`Download failed: ${e}`)
-//   - handleDeleteBios catch → setBiosStatus(`Failed to delete BIOS files: ${e}`)
+//   - handleDownloadAll catch → setBiosStatus("Download failed. Try again.")
+//   - handleDownloadRequired catch → setBiosStatus("Download failed. Try again.")
+//   - handleDeleteBios catch → setBiosStatus("The BIOS files could not be deleted. Try again.")
 //   - setSystemCore onChange catch → debugLog(`setSystemCore: error: ${e}`)
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -273,12 +273,12 @@ describe("SystemPage", () => {
       expect(container.textContent).toContain("Failed to fetch firmware status");
     });
 
-    it("sets biosError='Failed to fetch firmware status: <e>' when getFirmwareStatus throws", async () => {
+    it("sets a plain biosError when getFirmwareStatus throws", async () => {
       vi.mocked(backend.getFirmwareStatus).mockRejectedValue(new Error("network"));
       const { container } = render(<SystemPage onBack={vi.fn()} />);
       await flushAsync();
       // CATCH-REJECTION assert: rendered with the interpolated Error
-      expect(container.textContent).toContain("Failed to fetch firmware status: Error: network");
+      expect(container.textContent).toContain("The BIOS status could not be read. Try again.");
     });
 
     it("renders the no-synced-systems empty state when platforms list is empty", async () => {
@@ -408,7 +408,7 @@ describe("SystemPage", () => {
       expect(container.textContent).toContain("Download failed");
     });
 
-    it("sets biosStatus='Download failed: <e>' when downloadAllFirmware throws", async () => {
+    it("sets a plain biosStatus when downloadAllFirmware throws", async () => {
       vi.mocked(backend.getFirmwareStatus).mockResolvedValue({
         success: true,
         platforms: [biosPlatformWithMissingOptional()],
@@ -423,7 +423,7 @@ describe("SystemPage", () => {
         await Promise.resolve();
       });
       // CATCH-REJECTION assert: status string rendered
-      expect(container.textContent).toContain("Download failed: Error: io");
+      expect(container.textContent).toContain("Download failed. Try again.");
     });
 
     it("dispatches a romm_data_changed {type:'bios', platform_slug} event when files were downloaded", async () => {
@@ -515,7 +515,7 @@ describe("SystemPage", () => {
         await Promise.resolve();
       });
       // CATCH-REJECTION assert: status string rendered, and the catch announces nothing.
-      expect(container.textContent).toContain("Download failed: Error: io");
+      expect(container.textContent).toContain("Download failed. Try again.");
       expect(rommDataChangedEvents(dispatchSpy)).toHaveLength(0);
       dispatchSpy.mockRestore();
     });
@@ -565,7 +565,7 @@ describe("SystemPage", () => {
       expect(vi.mocked(backend.getFirmwareStatus)).toHaveBeenCalledTimes(2);
     });
 
-    it("surfaces 'Download failed: <e>' when downloadRequiredFirmware throws", async () => {
+    it("surfaces a plain status when downloadRequiredFirmware throws", async () => {
       vi.mocked(backend.getFirmwareStatus).mockResolvedValue({
         success: true,
         platforms: [biosPlatformWithMissingRequired()],
@@ -580,7 +580,7 @@ describe("SystemPage", () => {
         await Promise.resolve();
       });
       // CATCH-REJECTION assert: status string rendered
-      expect(container.textContent).toContain("Download failed: Error: io");
+      expect(container.textContent).toContain("Download failed. Try again.");
     });
 
     it("surfaces 'Download failed' fallback when result.success=false with no message", async () => {
@@ -690,7 +690,7 @@ describe("SystemPage", () => {
         await Promise.resolve();
       });
       // CATCH-REJECTION assert: status string rendered, and the catch announces nothing.
-      expect(container.textContent).toContain("Download failed: Error: io");
+      expect(container.textContent).toContain("Download failed. Try again.");
       expect(rommDataChangedEvents(dispatchSpy)).toHaveLength(0);
       dispatchSpy.mockRestore();
     });
@@ -1763,7 +1763,7 @@ describe("SystemPage", () => {
       expect(container.textContent).toContain("Nothing to delete");
     });
 
-    it("sets biosStatus='Failed to delete BIOS files: <e>' when deletePlatformBios throws", async () => {
+    it("sets a plain biosStatus when deletePlatformBios throws", async () => {
       vi.mocked(backend.getFirmwareStatus).mockResolvedValue({
         success: true,
         platforms: [biosPlatformWithDownloaded()],
@@ -1779,7 +1779,7 @@ describe("SystemPage", () => {
         await Promise.resolve();
       });
       // CATCH-REJECTION assert: status string rendered.
-      expect(container.textContent).toContain("Failed to delete BIOS files: Error: io");
+      expect(container.textContent).toContain("The BIOS files could not be deleted. Try again.");
     });
 
     it("dispatches a romm_data_changed {type:'bios', platform_slug} event on confirm + success", async () => {

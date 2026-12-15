@@ -261,7 +261,7 @@ function createConfirmHandler({ romId, setConfirming, setError, onComplete }: Co
       }
       onComplete();
     } catch (e) {
-      setError(`Failed to confirm slot: ${e}`);
+      setError("The save slot could not be confirmed. Try again.");
       logError(`SlotSetupWizard confirm failed: ${e}`);
       setConfirming(false);
     }
@@ -538,7 +538,7 @@ function useSaveSetupInfo(romId: number, onComplete: () => void) {
         });
       } catch (e) {
         if (!cancelled) {
-          setError(`Failed to load save setup info: ${e}`);
+          setError("The save setup could not be loaded. Try again.");
           logError(`SlotSetupWizard fetch failed: ${e}`);
         }
       } finally {
@@ -593,7 +593,8 @@ function useSaveSetupInfo(romId: number, onComplete: () => void) {
           applyWizardRetrySetupResult(result, { setError, setLoading, setInfo });
         },
         (e) => {
-          setError(`Failed: ${e}`);
+          setError("The save setup could not be loaded. Try again.");
+          logError(`SlotSetupWizard retry failed: ${e}`);
           setLoading(false);
         },
       )

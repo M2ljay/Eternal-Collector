@@ -7,16 +7,8 @@
  */
 
 import { FC } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  DialogButton,
-  Field,
-  DropdownItem,
-  showModal,
-  ToggleField,
-} from "@decky/ui";
+import { PanelSection, PanelSectionRow, DialogButton, DropdownItem, showModal } from "@decky/ui";
+import { KitButtonItem, KitField, KitToggleField } from "../KitParts";
 import type {
   SaveSyncSettings as SaveSyncSettingsType,
   SavestateBackupScope,
@@ -60,7 +52,7 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
       {saveSyncSettings ? (
         <>
           <PanelSectionRow>
-            <ToggleField
+            <KitToggleField
               key={saveSyncToggleKey}
               label="Enable Save Sync"
               description="Sync RetroArch saves between this device and RomM server"
@@ -70,18 +62,18 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
           </PanelSectionRow>
           {!saveSyncEnabled && (
             <PanelSectionRow>
-              <Field label="Save sync is disabled" description="Enable above to configure sync settings" />
+              <KitField label="Save sync is disabled" description="Enable above to configure sync settings" />
             </PanelSectionRow>
           )}
           {saveSyncEnabled && (
             <>
               {deviceInfo && (
                 <PanelSectionRow>
-                  <Field label="Device" description={`Registered as "${deviceInfo.device_name}"`} />
+                  <KitField label="Device" description={`Registered as "${deviceInfo.device_name}"`} />
                 </PanelSectionRow>
               )}
               <PanelSectionRow>
-                <ToggleField
+                <KitToggleField
                   label="Sync before launch"
                   description="Download newer saves from server before starting a game"
                   checked={saveSyncSettings.sync_before_launch}
@@ -89,7 +81,7 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
                 />
               </PanelSectionRow>
               <PanelSectionRow>
-                <ToggleField
+                <KitToggleField
                   label="Sync after exit"
                   description="Upload changed saves to server after closing a game"
                   checked={saveSyncSettings.sync_after_exit}
@@ -97,7 +89,7 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
                 />
               </PanelSectionRow>
               <PanelSectionRow>
-                <Field
+                <KitField
                   label="Default Save Slot"
                   description={`${saveSyncSettings.default_slot} — applies to new games and games without a per-game slot override`}
                 >
@@ -115,13 +107,13 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
                   >
                     Edit
                   </DialogButton>
-                </Field>
+                </KitField>
               </PanelSectionRow>
               {saveSyncSettings.default_slot !== "default" && (
                 <PanelSectionRow>
-                  <ButtonItem layout="below" onClick={onResetDefaultSlot}>
+                  <KitButtonItem layout="below" onClick={onResetDefaultSlot}>
                     Reset to default
-                  </ButtonItem>
+                  </KitButtonItem>
                 </PanelSectionRow>
               )}
               <PanelSectionRow>
@@ -141,7 +133,7 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
               {savestateSettings && (
                 <>
                   <PanelSectionRow>
-                    <ToggleField
+                    <KitToggleField
                       label="Back up savestates to RomM"
                       description="After a RetroArch game exits, upload savestates made since you turned this on. A backup only: nothing is restored automatically."
                       checked={savestateSettings.enabled}
@@ -164,13 +156,13 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
                 </>
               )}
               <PanelSectionRow>
-                <ButtonItem layout="below" onClick={onSyncAll} disabled={syncing}>
+                <KitButtonItem layout="below" onClick={onSyncAll} disabled={syncing}>
                   {syncing ? "Syncing..." : "Sync All Saves Now"}
-                </ButtonItem>
+                </KitButtonItem>
               </PanelSectionRow>
               {syncStatus && (
                 <PanelSectionRow>
-                  <Field label={syncStatus} />
+                  <KitField label={syncStatus} />
                 </PanelSectionRow>
               )}
             </>
@@ -178,7 +170,7 @@ export const SaveSyncSection: FC<SaveSyncSectionProps> = ({
         </>
       ) : (
         <PanelSectionRow>
-          <Field label="Loading..." />
+          <KitField label="Loading..." />
         </PanelSectionRow>
       )}
     </PanelSection>

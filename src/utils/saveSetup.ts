@@ -198,7 +198,7 @@ export async function applyWizardInitialSetupResult(result: SaveSetupInfo, deps:
       deps.onComplete();
     } catch (e) {
       if (!deps.isCancelled()) {
-        deps.setError(`Auto-setup failed: ${e}`);
+        deps.setError("Save setup could not finish on its own. Choose a slot to continue.");
         deps.logError(`SlotSetupWizard auto-confirm failed: ${e}`);
         deps.setConfirming(false);
         deps.setInfo(result);

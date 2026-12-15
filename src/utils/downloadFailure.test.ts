@@ -81,7 +81,7 @@ describe("handleGlobalDownloadFailure", () => {
     });
   });
 
-  it("includes an empty error_message in the toast verbatim", () => {
+  it("says where to retry when the error_message is empty", () => {
     const store: DownloadStoreLike = {
       getDownloadState: vi.fn(() => []),
       updateDownload: vi.fn(),
@@ -92,7 +92,7 @@ describe("handleGlobalDownloadFailure", () => {
 
     expect(toast.toast).toHaveBeenCalledWith({
       title: "The Collector",
-      body: "Download failed: Super Mario 64 — ",
+      body: "Download failed: Super Mario 64. Try again from Downloads.",
     });
     const [updatedCall] = (store.updateDownload as unknown as { mock: { calls: [DownloadItem][] } }).mock.calls;
     expect(updatedCall![0].error).toBe("");

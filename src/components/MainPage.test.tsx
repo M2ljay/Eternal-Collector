@@ -794,7 +794,7 @@ describe("MainPage", () => {
         // The row lands on the explicit failure — not an eternal "Checking…"
         // spinner (the #1045 bug), and not the false "Not connected".
         expect(container.textContent).toContain("Backend error");
-        expect(container.textContent).toContain("Plugin backend failed to start — check Decky logs.");
+        expect(container.textContent).toContain("The Collector could not start. Restart Steam, then open it again.");
         expect(container.textContent).not.toContain("Checking...");
         expect(container.textContent).not.toContain("Not connected");
         // Sync is gated off while the backend is down.

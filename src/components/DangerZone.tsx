@@ -1,16 +1,6 @@
 import { useState, useEffect, useMemo, FC, ReactNode } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  ConfirmModal,
-  Field,
-  TextField,
-  ToggleField,
-  ModalRoot,
-  DialogButton,
-  showModal,
-} from "@decky/ui";
+import { PanelSection, PanelSectionRow, ConfirmModal, TextField, ModalRoot, DialogButton, showModal } from "@decky/ui";
+import { KitButtonItem, KitField, KitToggleField } from "./KitParts";
 import {
   getRegistryPlatforms,
   removePlatformShortcuts,
@@ -430,13 +420,13 @@ const ShortcutRemovalSection: FC<ShortcutRemovalSectionProps> = ({
   } else if (platforms.length === 0) {
     platformsBody = (
       <PanelSectionRow>
-        <Field label="No synced platforms" />
+        <KitField label="No synced platforms" />
       </PanelSectionRow>
     );
   } else {
     platformsBody = platforms.map((p) => (
       <PanelSectionRow key={p.slug || p.name}>
-        <ButtonItem
+        <KitButtonItem
           layout="below"
           // Busy-only (not sync): a sync leaves the platform modal openable — its
           // own Remove Shortcuts button carries the sync gate (#1390). A busy
@@ -458,7 +448,7 @@ const ShortcutRemovalSection: FC<ShortcutRemovalSectionProps> = ({
           }}
         >
           {p.name} ({p.count})
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
     ));
   }
@@ -467,7 +457,7 @@ const ShortcutRemovalSection: FC<ShortcutRemovalSectionProps> = ({
     <>
       <PanelSection title="Remove Shortcuts">
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={() => {
               detach(handleRemoveAllRomm());
@@ -484,11 +474,11 @@ const ShortcutRemovalSection: FC<ShortcutRemovalSectionProps> = ({
             ) : (
               "Remove All RomM Shortcuts"
             )}
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
         {status && (
           <PanelSectionRow>
-            <Field label={status} />
+            <KitField label={status} />
           </PanelSectionRow>
         )}
       </PanelSection>
@@ -497,14 +487,14 @@ const ShortcutRemovalSection: FC<ShortcutRemovalSectionProps> = ({
         {platformsBody}
         {actionStatus && (
           <PanelSectionRow>
-            <Field label={actionStatus} />
+            <KitField label={actionStatus} />
           </PanelSectionRow>
         )}
       </PanelSection>
 
       <PanelSection title="Installed ROMs">
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={() => {
               detach(handleUninstallAll());
@@ -517,11 +507,11 @@ const ShortcutRemovalSection: FC<ShortcutRemovalSectionProps> = ({
             ) : (
               "Uninstall All Installed ROMs"
             )}
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
         {confirmUninstall && (
           <PanelSectionRow>
-            <Field
+            <KitField
               label={
                 <span style={{ color: core.warning }}>
                   This will delete all downloaded ROM files. Shortcuts remain so you can re-download later.
@@ -532,7 +522,7 @@ const ShortcutRemovalSection: FC<ShortcutRemovalSectionProps> = ({
         )}
         {uninstallStatus && (
           <PanelSectionRow>
-            <Field label={uninstallStatus} />
+            <KitField label={uninstallStatus} />
           </PanelSectionRow>
         )}
       </PanelSection>
@@ -601,7 +591,7 @@ const OrphanedGridCleanupSection: FC = () => {
   return (
     <PanelSection title="Steam Grid Images">
       <PanelSectionRow>
-        <ButtonItem
+        <KitButtonItem
           layout="below"
           onClick={() => {
             detach(handleCleanup());
@@ -616,11 +606,11 @@ const OrphanedGridCleanupSection: FC = () => {
           ) : (
             "Remove Orphaned Grid Images"
           )}
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       {confirmCleanup && (
         <PanelSectionRow>
-          <Field
+          <KitField
             label={
               <span style={{ color: core.warning }}>
                 Deletes leftover Steam grid artwork whose shortcut no longer exists. Artwork of live shortcuts
@@ -632,7 +622,7 @@ const OrphanedGridCleanupSection: FC = () => {
       )}
       {cleanupStatus && (
         <PanelSectionRow>
-          <Field label={cleanupStatus} />
+          <KitField label={cleanupStatus} />
         </PanelSectionRow>
       )}
     </PanelSection>
@@ -695,7 +685,7 @@ const WhitelistSection: FC<WhitelistSectionProps> = ({
   return (
     <>
       <PanelSectionRow>
-        <ButtonItem
+        <KitButtonItem
           layout="below"
           onClick={() => {
             setShowWhitelist(!showWhitelist);
@@ -703,7 +693,7 @@ const WhitelistSection: FC<WhitelistSectionProps> = ({
           }}
         >
           {showWhitelist ? "Hide Whitelist" : `Configure Whitelist (${whitelistedIds.size} protected)`}
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
 
       {showWhitelist && !settingsLoaded && <LoadingRow />}
@@ -717,11 +707,11 @@ const WhitelistSection: FC<WhitelistSectionProps> = ({
             />
           </PanelSectionRow>
           <PanelSectionRow>
-            <Field label={`Toggle ON to protect (${filteredApps.length}/${nonSteamApps.length}):`} />
+            <KitField label={`Toggle ON to protect (${filteredApps.length}/${nonSteamApps.length}):`} />
           </PanelSectionRow>
           {filteredApps.map((app) => (
             <PanelSectionRow key={app.appId}>
-              <ToggleField
+              <KitToggleField
                 label={
                   DEFAULT_WHITELIST_PATTERNS.some((p) => app.name.toLowerCase().includes(p))
                     ? `${app.name} (auto)`
@@ -832,12 +822,12 @@ const RetroDeckSection: FC<RetroDeckSectionProps> = ({
     <PanelSection title="Remove Non-Steam Games">
       {nonSteamApps.length === 0 ? (
         <PanelSectionRow>
-          <Field label="No non-steam games found" />
+          <KitField label="No non-steam games found" />
         </PanelSectionRow>
       ) : (
         <>
           <PanelSectionRow>
-            <ButtonItem
+            <KitButtonItem
               layout="below"
               disabled={busy}
               onClick={() => {
@@ -845,11 +835,11 @@ const RetroDeckSection: FC<RetroDeckSectionProps> = ({
               }}
             >
               {removeButtonLabel()}
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
           {confirmRetrodeck && (
             <PanelSectionRow>
-              <Field
+              <KitField
                 label={
                   <span style={{ color: core.crimsonText }}>
                     RetroDECK is NOT in the whitelist and will be permanently removed!
@@ -990,14 +980,14 @@ export const DangerZone: FC<DangerZoneProps> = ({ onBack }) => {
     <>
       <PanelSection>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={onBack}
             // @ts-expect-error onFocus works at runtime; not in Decky's ButtonItem types
             onFocus={scrollToTop}
           >
             Back
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       </PanelSection>
 

@@ -7,7 +7,8 @@
  */
 
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, DialogButton, DropdownItem, Field, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow, DialogButton, DropdownItem, showModal } from "@decky/ui";
+import { KitField } from "../KitParts";
 import type { CoverStyle } from "../../utils/caseArt";
 import { SgdbApiKeyModal } from "./SgdbApiKeyModal";
 import type { VerifyKeyResult } from "./SgdbApiKeyModal";
@@ -38,14 +39,14 @@ export const SteamGridDBSection: FC<SteamGridDBSectionProps> = ({
   return (
     <PanelSection title="SteamGridDB">
       <PanelSectionRow>
-        <Field label="API Key" description={sgdbApiKey ? "••••" : "Not configured"}>
+        <KitField label="API Key" description={sgdbApiKey ? "••••" : "Not configured"}>
           <DialogButton
             style={{ minWidth: "auto", width: "auto" }}
             onClick={() => showModal(<SgdbApiKeyModal onVerify={onVerifyKey} onSave={onSaveKey} />)}
           >
             Edit
           </DialogButton>
-        </Field>
+        </KitField>
       </PanelSectionRow>
       <PanelSectionRow>
         <DropdownItem

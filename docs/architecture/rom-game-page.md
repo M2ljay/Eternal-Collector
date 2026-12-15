@@ -483,8 +483,14 @@ The primary form (owner decision for Core's plugins, 0.34.4) is `primaryButtonCs
 line is a solid `::after` (`PRIMARY_LINE`), not background layers: no gradient, no ring. Core UI paints Steam's
 `PlayButton` class, which Play and Install carry, crimson at rest and hides its `::after` (Core's `coreUiStyles.ts`,
 rule "game-actions", selectors under `html[data-core-ui]`), so the primary rules carry two id-weight no-ops
-(`PRIMARY_BOOST`) to win without depending on stylesheet order. The focused fill is Core's crimson `#E0314A`, not the
-plugin's own `core.crimson` (`#D7263D`).
+(`PRIMARY_BOOST`) to win without depending on stylesheet order. The focused fill is Core's crimson `#E0314A`, which is
+also the plugin's own `core.crimson` since 0.34.15 (Core's plugin kit, `colors.crimson`).
+
+A plain button on screen two (Steam's `DialogButton` with no fill of its own) takes the raised gunmetal and the short
+line. The rule leaves the plugin's own buttons alone by naming their classes (`OWN_BUTTON_CLASSES` in
+`utils/corePageStyles.ts`, `:not(.a, .b)`, one class of specificity), not by matching `romm-` inside the class
+attribute: Core's plugin kit allows no class-substring selector in an injected sheet. A test fails when a DialogButton
+under `src/components/` carries a `romm-` class the list does not name ([Core's plugin kit](plugin-kit.md)).
 
 Core 3.4.15 (queue items 10, 12, 23): a left bar only for wide, text-led rows; everything compact takes the short line
 underneath, inside its box. Core's long `under` line (10px clear of the corners) is kept in `utils/coreFocus.ts` for

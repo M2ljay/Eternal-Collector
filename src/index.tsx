@@ -1,4 +1,4 @@
-import { definePlugin, addEventListener, removeEventListener, routerHook, toaster } from "@decky/api";
+import { definePlugin, addEventListener, removeEventListener, routerHook } from "@decky/api";
 import { showToast, PLUGIN_NAME, PLUGIN_DISPLAY_NAME } from "./utils/toast";
 import { useState, useRef, useEffect, FC, type ReactNode } from "react";
 import { GamepadIcon } from "./components/icons";
@@ -104,6 +104,7 @@ import { publishCommittedVersionSwitch } from "./utils/versionSwitchApplication"
 import { startPluginUpdateWatch } from "./utils/pluginUpdate";
 import { startAutoSync } from "./utils/autoSync";
 import { rehomeLegacyLaunchers } from "./utils/launcherRehome";
+import { KitStyle } from "./components/KitParts";
 import { InstallIntegrityNotice } from "./components/InstallIntegrityNotice";
 
 // Module-level page state survives QAM remounts (e.g. after modal close)
@@ -170,6 +171,7 @@ const QAMPanel: FC = () => {
   // still answers when the rest of the backend failed to import.
   return (
     <div ref={rootRef}>
+      <KitStyle />
       <InstallIntegrityNotice />
       {content}
     </div>
@@ -833,7 +835,8 @@ export default definePlugin(() => {
 
   const downloadFailedListener = addEventListener<[DownloadFailedEvent]>(
     "download_failed",
-    (data: DownloadFailedEvent) => handleGlobalDownloadFailure(data, { getDownloadState, updateDownload }, toaster),
+    (data: DownloadFailedEvent) =>
+      handleGlobalDownloadFailure(data, { getDownloadState, updateDownload }, { toast: ({ body }) => showToast(body) }),
   );
 
   const pathChangedListener = addEventListener<[{ old_path: string; new_path: string; cleared?: boolean }]>(

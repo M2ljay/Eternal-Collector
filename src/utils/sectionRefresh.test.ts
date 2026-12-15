@@ -191,7 +191,7 @@ describe("refreshBiosInBackground", () => {
 describe("refreshCoreInfoInBackground", () => {
   beforeEach(() => vi.restoreAllMocks());
 
-  it("keys on rom_id and flows a non-default per-game core back (gold icon, #945)", async () => {
+  it("keys on rom_id and flows a non-default per-game core back (per-game core icon, #945)", async () => {
     vi.mocked(backend.getPlatformCoreInfo).mockResolvedValueOnce({
       active_core: "parallel_n64_libretro.so",
       active_core_label: "ParaLLEl N64",

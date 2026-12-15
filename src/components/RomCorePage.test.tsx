@@ -13,7 +13,10 @@ import {
   PLAY_ROW,
   GAME_VIEW_CLASS,
   HERO_TINT,
+  OWN_BUTTON_CLASSES,
 } from "../utils/corePageStyles";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 
 describe("consoleFamily", () => {
   it.each([
@@ -274,7 +277,9 @@ describe("corePageCss", () => {
     // Core 3.4.19 locks Play / Install to 126 x 42: no rule here sizes the box itself.
     const locked = /\.(romm-native-play|romm-btn-play|romm-native-install|romm-btn-download-idle)(?![\w-])/;
     for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-      const onBox = locked.test(selector!) && !/::|>|\ssvg/.test(selector!);
+      // A class named inside :not() is a button the rule leaves alone, not one it sizes.
+      const named = selector!.replace(/:not\([^)]*\)/g, "");
+      const onBox = locked.test(named) && !/::|>|\ssvg/.test(named);
       if (onBox) expect(body).not.toMatch(/(^|[\s;])(width|min-width|max-width|height|padding|border-radius):/);
     }
     expect(css).not.toContain("min-width: 140px");
@@ -298,7 +303,7 @@ describe("corePageCss", () => {
         ),
       );
     }
-    expect(css).not.toMatch(/\.romm-native-play[^{]*\{[^}]*background: #D7263D/);
+    expect(css).not.toMatch(/\.romm-native-play[^{]*\{[^}]*background: #E0314A/);
     expect(css).toMatch(/\.core-favorite-btn\.gpfocus \{ background-color: #4B545D !important;[^}]*calc\(100% - 4px\)/);
     expect(css).not.toContain("0 0 0 3px");
     expect(css).toMatch(/\.romm-native-menu-btn, [^{]*\.core-favorite-btn \{[^}]*background: transparent !important/);
@@ -357,7 +362,7 @@ describe("corePageCss", () => {
     expect(css).toMatch(/\.romm-ext-card \{[^}]*border-radius: 8px;/);
     expect(css).toMatch(/\.romm-gi-cover \{[^}]*border-radius: 10px;/);
     expect(css).toMatch(/\.romm-tab \{[^}]*border-radius: 9px !important/);
-    expect(css).toMatch(/button\.DialogButton:not\(\[class\*="romm-"\]\)[^{]*\{[^}]*border-radius: 9px !important/);
+    expect(css).toMatch(/button\.DialogButton:not\(\.romm-bios-warning, [^{]*\{[^}]*border-radius: 9px !important/);
     expect(css).toMatch(/\.romm-core-playbar \{[^}]*border-radius: 0 !important/);
     expect(css).not.toMatch(/\.romm-(core-card|panel-section|core-panel|ext-card) \{[^}]*border-radius: 0/);
   });
@@ -593,9 +598,30 @@ describe("corePageCss", () => {
   });
 
   it("paints only plain buttons in Core's style, not rows or buttons with their own fill", () => {
+    const own = OWN_BUTTON_CLASSES.map((c) => `.${c}`).join(", ");
     expect(corePageCss()).toContain(
-      '.romm-core-page button.DialogButton:not([class*="romm-"]):not([style*="background"]) { background: #2A2F36 !important;',
+      `.romm-core-page button.DialogButton:not(${own}):not([style*="background"]) { background: #2A2F36 !important;`,
     );
+    expect(corePageCss()).not.toMatch(/\[class[*^$~|]?=/);
+  });
+
+  it("names every DialogButton class of the plugin's own in the plain-button exclusion", () => {
+    const missing: string[] = [];
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return walk(path);
+        return name.endsWith(".tsx") && !name.endsWith(".test.tsx") ? [path] : [];
+      });
+    for (const file of walk(join(__dirname))) {
+      const text = readFileSync(file, "utf8");
+      for (const m of text.matchAll(/<DialogButton\b[^<]*?className=\{?([^}>]*)/g)) {
+        const classes = [...(m[1] ?? "").matchAll(/romm-[a-z0-9-]+/g)].map((c) => c[0]);
+        const named = classes.length === 0 || classes.some((c) => OWN_BUTTON_CLASSES.includes(c));
+        if (!named) missing.push(`${file}: ${classes.join(" ")}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it("takes screen two's measures and the scrim from Core when it publishes them", () => {

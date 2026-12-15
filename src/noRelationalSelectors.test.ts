@@ -26,6 +26,33 @@ describe("no relational selector anywhere The Collector injects", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("no shipped source file under src/ holds a class-substring selector (Core's plugin kit: none in an injected sheet)", () => {
+    const substring = new RegExp("\\[class" + "[*^$~|]?=");
+    const offenders = sources(SRC)
+      .filter((file) => substring.test(readFileSync(file, "utf8")))
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+
+  it("no file under src/ names the banned metal or paints Steam's blue", () => {
+    const banned = new RegExp("g" + "old", "i");
+    const steamBlue = new RegExp(["#1a9fff", "#1a44c2", "#67c1f5", "#66c0f4"].join("|"), "i");
+    const all = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return all(path);
+        return /\.(ts|tsx|css)$/.test(name) ? [path] : [];
+      });
+    const files = all(SRC).filter((f) => !f.endsWith("noRelationalSelectors.test.ts"));
+    const offenders = files
+      .filter((file) => {
+        const text = readFileSync(file, "utf8");
+        return banned.test(text) || (!/\.test\.tsx?$/.test(file) && steamBlue.test(text));
+      })
+      .map((f) => relative(SRC, f));
+    expect(offenders).toEqual([]);
+  });
+
   it("the console page's stylesheet holds none", async () => {
     const { COLLECTOR_CSS } = await import("./components/collector/collectorStyles");
     expect(COLLECTOR_CSS).not.toMatch(RELATIONAL);

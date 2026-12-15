@@ -11,7 +11,8 @@
  */
 
 import { FC, useCallback, useEffect, useState } from "react";
-import { DialogButton, Focusable, ToggleField } from "@decky/ui";
+import { DialogButton, Focusable } from "@decky/ui";
+import { KitStyle, KitToggleField } from "./KitParts";
 import { getGameMods, listModBuiltins, logError, setModBuiltin } from "../api/backend";
 import { detach } from "../utils/detach";
 import { pluralize } from "../utils/pluralize";
@@ -77,9 +78,10 @@ const ToggleRows: FC<{ romId: number; target: ModTarget }> = ({ romId, target })
   if (answer.entries.length === 0) return <div className="romm-core-empty">None for this game.</div>;
   return (
     <>
+      <KitStyle />
       {answer.entries.map((entry) => (
         <div key={entry.entry_id} className="romm-mods-toggle">
-          <ToggleField
+          <KitToggleField
             label={entry.name}
             description={entry.description || undefined}
             checked={entry.enabled}

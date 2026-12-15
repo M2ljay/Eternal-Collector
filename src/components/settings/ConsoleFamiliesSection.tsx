@@ -8,7 +8,8 @@
  */
 
 import { FC } from "react";
-import { DialogButton, Field, PanelSection, PanelSectionRow } from "@decky/ui";
+import { DialogButton, PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitField } from "../KitParts";
 import { FAMILY_NAMES, core, type ConsoleFamily } from "../../theme/coreTokens";
 import {
   nextFamily,
@@ -44,7 +45,7 @@ export const ConsoleFamiliesSection: FC<ConsoleFamiliesSectionProps> = ({ platfo
       ) : null}
       {rows.map((row) => (
         <PanelSectionRow key={row.slug}>
-          <Field label={row.name} description={platformFamilyDescription(row)}>
+          <KitField label={row.name} description={platformFamilyDescription(row)}>
             <DialogButton
               data-romm-platform-family={row.slug}
               style={{ minWidth: "auto", width: "auto" }}
@@ -52,7 +53,7 @@ export const ConsoleFamiliesSection: FC<ConsoleFamiliesSectionProps> = ({ platfo
             >
               {FAMILY_NAMES[row.family]}
             </DialogButton>
-          </Field>
+          </KitField>
         </PanelSectionRow>
       ))}
     </PanelSection>

@@ -1,5 +1,6 @@
 import { useState, useEffect, FC } from "react";
-import { PanelSection, PanelSectionRow, ButtonItem, ConfirmModal, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow, ConfirmModal, showModal } from "@decky/ui";
+import { KitButtonItem } from "./KitParts";
 import { showToast } from "../utils/toast";
 import {
   getSettings,
@@ -246,7 +247,8 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
         }
       })
       .catch((e: unknown) => {
-        setDevicesError(e instanceof Error ? e.message : "Failed to load devices");
+        setDevicesError("Failed to load devices");
+        logError(`Failed to load registered devices: ${String(e)}`);
         setRegisteredDevices([]);
       })
       .finally(() => {
@@ -731,14 +733,14 @@ export const SettingsPage: FC<SettingsPageProps> = ({ onBack }) => {
     <>
       <PanelSection>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={onBack}
             // @ts-expect-error onFocus works at runtime; not in Decky's ButtonItem types
             onFocus={scrollToTop}
           >
             Back
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       </PanelSection>
       {saveSortMigration.pending && (

@@ -46,14 +46,14 @@ describe("installHandoff", () => {
     it("reports Decky's refusal", async () => {
       installRouter(vi.fn().mockRejectedValue(new Error("busy")));
       expect(await requestDeckyInstall("file:///b.zip", "0.33.0-win.25", SHA, 2)).toBe(
-        "Decky refused the install: Error: busy",
+        "The install could not start. Try again.",
       );
     });
 
     it("does nothing without Decky's router", async () => {
       expect(canSelfUpdate()).toBe(false);
       expect(await requestDeckyInstall("file:///b.zip", "0.33.0-win.25", SHA, 2)).toBe(
-        "This Decky Loader cannot install plugins from here.",
+        "Updates can't be installed from here.",
       );
       expect(backend.prepareForPluginInstall).not.toHaveBeenCalled();
     });
@@ -68,11 +68,11 @@ describe("installHandoff", () => {
 
     it("reports a failed reload", async () => {
       installRouter(vi.fn().mockRejectedValue(new Error("no such plugin")));
-      expect(await reloadPlugin()).toBe("Decky could not restart the plugin: Error: no such plugin");
+      expect(await reloadPlugin()).toBe("The Collector could not restart. Restart Steam instead.");
     });
 
     it("says so without Decky's router", async () => {
-      expect(await reloadPlugin()).toBe("This Decky Loader cannot restart plugins from here.");
+      expect(await reloadPlugin()).toBe("The Collector can't be restarted from here. Restart Steam instead.");
     });
   });
 });

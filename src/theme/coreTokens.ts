@@ -2,16 +2,20 @@
  * The Core palette: the one source of colour for every surface this plugin draws.
  *
  * Crimson is the single accent — the selected or focused item, active toggles and
- * progress — and also the colour of a problem (error, conflict, failure). Status
- * colours are muted so they sit with black and gunmetal: green (`success`, Core's
- * success green, as Forge's "Ready") for done, amber for pending or partial,
- * steel for unknown. Gold is not part of the palette. Platinum is Core's line-icon
- * colour (Steam's own game info list as Core restyles it), drawn at reduced opacity.
+ * progress — and also the colour of a problem (error, conflict, failure). It is
+ * Core's crimson `#E0314A`, the plugin kit's `colors.crimson` (Core's
+ * docs/eternal/PLUGIN-KIT.md), so the plugin's accent and Core's focus bar are one
+ * colour. Status colours are muted so they sit with black and gunmetal: green
+ * (`success`, Core's success green, as Forge's "Ready") for done, amber for pending
+ * or partial, steel for unknown; no other metallic accent. Platinum is Core's
+ * line-icon colour (Steam's own game info list as Core restyles it), drawn at
+ * reduced opacity.
  *
- * Contrast: `crimson` measures 4.2:1 on black and 3.4:1 on gunmetal, below the
- * 4.5:1 that body text needs, so crimson reaches text only as `crimsonText`
- * (6.2:1 on black, 5.0:1 on gunmetal). `crimson` itself is for bars, dots,
- * borders, underlines and fills. Text on a green or amber fill is `black`.
+ * Contrast: `crimson` measures 4.7:1 on black and 3.8:1 on gunmetal, below the
+ * 4.5:1 that body text needs on gunmetal, so crimson reaches text only as
+ * `crimsonText` (6.2:1 on black, 5.0:1 on gunmetal). `crimson` itself is for bars,
+ * dots, borders, underlines and fills; white on a crimson fill (a focused primary's
+ * label) measures 4.46:1, Core's own pairing. Text on a green or amber fill is `black`.
  */
 export const core = {
   black: "#000000",
@@ -22,7 +26,7 @@ export const core = {
   hint: "#9AA4AE",
   white: "#FFFFFF",
   text: "#E6EAEE",
-  crimson: "#D7263D",
+  crimson: "#E0314A",
   crimsonText: "#EA5A68",
   success: "#6FA37F",
   warning: "#C98B4A",

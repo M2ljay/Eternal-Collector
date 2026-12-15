@@ -187,7 +187,7 @@ const SyncConflictModalHost: FC<SyncConflictModalHostProps> = ({ conflict, close
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       logError(`resolveSyncConflict(${conflict.rom_id}, ${conflict.filename}, ${action}) threw: ${msg}`);
-      setErrorMessage(msg || "Failed to resolve conflict");
+      setErrorMessage("The conflict could not be resolved. Try again.");
       setIsLoading(false);
     }
   };

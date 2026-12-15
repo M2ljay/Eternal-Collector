@@ -1,5 +1,6 @@
 import { FC, ReactNode } from "react";
-import { PanelSectionRow, ButtonItem, Focusable } from "@decky/ui";
+import { PanelSectionRow, Focusable } from "@decky/ui";
+import { KitButtonItem } from "./KitParts";
 import { showToast } from "../utils/toast";
 import { isAnyAppRunning } from "../utils/runningApps";
 import { core, tint } from "../theme/coreTokens";
@@ -209,7 +210,7 @@ export const SessionBudgetBanner: FC<SessionBudgetBannerProps> = ({
       {card}
       {!memoryFreedForResume && (
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={restartSteam}
             disabled={(restartDisabled ?? false) || gameRunning}
@@ -219,7 +220,7 @@ export const SessionBudgetBanner: FC<SessionBudgetBannerProps> = ({
             description={gameRunning ? "Close your running game first — restarting Steam would close it." : undefined}
           >
             Restart Steam now
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       )}
     </>

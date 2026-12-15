@@ -60,11 +60,15 @@
 // the Console families settings section) and the ROM page slide on Core's motion tokens (utils/cubicBezier.ts). About
 // 12 KB, from 945.11 KB to 957.08 KB (not minified: the comments count). The margin is kept small so the next growth is
 // a decision again.
+// 960 KB -> 975 KB (0.34.15): Core's plugin kit (Mark V milestone 2): the kit reader (utils/eternalKit.ts), the rows,
+// toggles and toasts drawn with it (components/KitParts.tsx, QamRow, showToast) and the plain-error filter
+// (utils/plainError.ts), with their contract comments. About 9 KB, from 957.08 KB to 966.27 KB (not minified: the
+// comments count). The margin is kept small so the next growth is a decision again.
 module.exports = [
   {
     name: "dist/index.js (raw)",
     path: "dist/index.js",
     brotli: false,
-    limit: "960 KB",
+    limit: "975 KB",
   },
 ];

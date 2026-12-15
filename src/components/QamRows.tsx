@@ -3,19 +3,23 @@
  * the panel, a hairline between them, the label on the left and the value or a chevron on the right, instead of
  * Decky's boxed buttons. Focus is Core's row form (the `#4B545D` plate and the crimson bar inside the left edge); the
  * one primary button (Sync Library) is Core's primary (gunmetal at rest, flat crimson with the white short line when
- * focused). Toggles stay Steam's own ToggleField, which Core paints as its pill.
+ * focused).
  *
- * Every class here is The Collector's own (`romm-qam-`), so Core's Quick Access palette reader leaves them to this
- * stylesheet (`utils/qamStyles.ts`). On the Deck (`nativeLook()` false) the panel keeps Decky's Fields and buttons.
+ * With Core's plugin kit published (`utils/eternalKit.ts`), a row whose label, value and note are text is the kit's
+ * own `Row`, and the rest keep this markup with the kit's focus rule (`qamCss(kit)`). Every class here is The
+ * Collector's own (`romm-qam-`), so Core's Quick Access palette reader leaves them to this stylesheet
+ * (`utils/qamStyles.ts`). On the Deck (`nativeLook()` false) the panel keeps Steam's Fields and buttons.
  */
 
 import type { FC, ReactNode } from "react";
 import { Focusable } from "@decky/ui";
 import { pressOnce } from "../utils/nativePress";
-import { QAM_CSS } from "../utils/qamStyles";
+import { qamCss } from "../utils/qamStyles";
+import { eternalKit, isKitText } from "../utils/eternalKit";
+import { kitRow } from "./KitParts";
 
 /** The panel's stylesheet, rendered once at its top, so nothing is injected while the plugin is unloaded. */
-export const QamStyles: FC = () => <style data-romm-qam-styles="">{QAM_CSS}</style>;
+export const QamStyles: FC = () => <style data-romm-qam-styles="">{qamCss(eternalKit())}</style>;
 
 const Chevron = () => (
   <svg width="8" height="12" viewBox="0 0 8 12" fill="none" aria-hidden="true">
@@ -41,6 +45,17 @@ export interface QamRowProps {
  * focus, so the D-pad walks every line of the panel as it did with Decky's focusable Fields.
  */
 export const QamRow: FC<QamRowProps> = ({ label, value, note, onPress, disabled, quiet, testId }) => {
+  if (isKitText(label) && (value == null || isKitText(value)) && (note == null || isKitText(note))) {
+    const drawn = kitRow({
+      label,
+      ...(value != null ? { value } : {}),
+      ...(note != null ? { description: note } : {}),
+      ...(disabled !== undefined ? { disabled } : {}),
+      ...(onPress ? { onActivate: onPress } : {}),
+      ...(testId ? { testId } : {}),
+    });
+    if (drawn) return <>{drawn}</>;
+  }
   const press = pressOnce(() => {
     if (!disabled) onPress?.();
   }, onPress ?? null);

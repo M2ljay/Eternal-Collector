@@ -273,7 +273,7 @@ describe("applyWizardInitialSetupResult", () => {
     });
     const result = makeInfo({ recommended_action: "auto_confirm_default", default_slot: "alpha" });
     await applyWizardInitialSetupResult(result, deps);
-    expect(deps.setError).toHaveBeenCalledWith(expect.stringContaining("Auto-setup failed:"));
+    expect(deps.setError).toHaveBeenCalledWith("Save setup could not finish on its own. Choose a slot to continue.");
     expect(deps.logError).toHaveBeenCalledWith(expect.stringContaining("SlotSetupWizard auto-confirm failed:"));
     expect(deps.setConfirming).toHaveBeenNthCalledWith(1, true);
     expect(deps.setConfirming).toHaveBeenNthCalledWith(2, false);

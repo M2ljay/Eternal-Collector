@@ -6,7 +6,8 @@
  */
 
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, ButtonItem, Field } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitButtonItem, KitField } from "../KitParts";
 import type { SaveSortMigrationStatus } from "../../types";
 import { sortLabel } from "./helpers";
 import { core, tint } from "../../theme/coreTokens";
@@ -54,18 +55,18 @@ export const SaveSortMigrationSection: FC<SaveSortMigrationSectionProps> = ({
         </div>
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem layout="below" disabled={migrating} onClick={onMigrate}>
+        <KitButtonItem layout="below" disabled={migrating} onClick={onMigrate}>
           {migrating ? "Migrating..." : "Migrate Save Files"}
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem layout="below" disabled={migrating} onClick={onDismiss}>
+        <KitButtonItem layout="below" disabled={migrating} onClick={onDismiss}>
           Dismiss (I migrated manually)
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       {result && (
         <PanelSectionRow>
-          <Field label={result} />
+          <KitField label={result} />
         </PanelSectionRow>
       )}
     </PanelSection>

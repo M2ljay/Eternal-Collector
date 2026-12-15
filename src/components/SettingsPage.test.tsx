@@ -535,7 +535,7 @@ describe("SettingsPage", () => {
       expect(capturedDevices[capturedDevices.length - 1]?.devicesError).toBe("Failed to load devices");
     });
 
-    it("surfaces a thrown listDevices via devicesError (Error.message)", async () => {
+    it("surfaces a thrown listDevices as a plain devicesError, never the error's text", async () => {
       vi.mocked(backend.getSaveSyncSettings).mockResolvedValue({
         ...defaultSaveSyncSettings(),
         save_sync_enabled: true,
@@ -544,7 +544,7 @@ describe("SettingsPage", () => {
       render(<SettingsPage onBack={vi.fn()} />);
       await flushAsync();
       const d = capturedDevices[capturedDevices.length - 1];
-      expect(d?.devicesError).toBe("network down");
+      expect(d?.devicesError).toBe("Failed to load devices");
       expect(d?.registeredDevices).toEqual([]);
     });
 

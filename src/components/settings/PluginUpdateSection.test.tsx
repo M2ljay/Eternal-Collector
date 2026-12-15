@@ -62,7 +62,7 @@ describe("PluginUpdateSection", () => {
     });
     render(<PluginUpdateSection />);
     fireEvent.click(await screen.findByText("Install 0.33.0-win.17 (2.0 MB)"));
-    expect(await screen.findByText("Decky will ask you to confirm, then reload the plugin.")).toBeTruthy();
+    expect(await screen.findByText("You'll be asked to confirm, then The Collector reloads.")).toBeTruthy();
     expect(call).toHaveBeenCalledOnce();
   });
 
@@ -145,6 +145,6 @@ describe("PluginUpdateSection", () => {
     render(<PluginUpdateSection />);
     const button = await screen.findByText("Install 0.33.0-win.17 (2.0 MB)");
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("This Decky Loader cannot install plugins from here.")).toBeTruthy();
+    expect(screen.getByText("Updates can't be installed from here.")).toBeTruthy();
   });
 });

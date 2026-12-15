@@ -6,7 +6,8 @@
  */
 
 import { FC } from "react";
-import { DialogButton, Field, Focusable, PanelSection, PanelSectionRow, ToggleField, showModal } from "@decky/ui";
+import { DialogButton, Focusable, PanelSection, PanelSectionRow, showModal } from "@decky/ui";
+import { KitField, KitToggleField } from "../KitParts";
 import { RaWebApiModal } from "./RaWebApiModal";
 
 export interface RaWebApiSettingsProps {
@@ -32,7 +33,7 @@ export const CollectorSection: FC<CollectorSectionProps> = ({ raWebApi, showInCo
   <PanelSection title="The Collector">
     {showInCore ? (
       <PanelSectionRow>
-        <ToggleField
+        <KitToggleField
           label="Show achievements in Core"
           description="RetroAchievements unlocks pop up as Core's own notifications, and the emulators' own pop-ups and sounds are turned off while they are closed. Tracking and hardcore stay as they are."
           checked={showInCore.checked}
@@ -42,7 +43,7 @@ export const CollectorSection: FC<CollectorSectionProps> = ({ raWebApi, showInCo
     ) : null}
     {raWebApi ? (
       <PanelSectionRow>
-        <Field
+        <KitField
           label="RetroAchievements Web API"
           description={
             raWebApi.configured
@@ -72,7 +73,7 @@ export const CollectorSection: FC<CollectorSectionProps> = ({ raWebApi, showInCo
               </DialogButton>
             ) : null}
           </Focusable>
-        </Field>
+        </KitField>
       </PanelSectionRow>
     ) : null}
   </PanelSection>

@@ -9,7 +9,8 @@
  */
 
 import { FC, useEffect, useMemo, useState } from "react";
-import { ButtonItem, DropdownItem, Field, Navigation, PanelSection, PanelSectionRow } from "@decky/ui";
+import { DropdownItem, Navigation, PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitButtonItem, KitField } from "./KitParts";
 import {
   debugLog,
   getAchievementGoals,
@@ -174,21 +175,21 @@ export const AchievementsPage: FC<{ onBack: () => void }> = ({ onBack }) => {
     <>
       <PanelSection>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={onBack}
             // @ts-expect-error onFocus works at runtime; not in Decky's ButtonItem types
             onFocus={scrollToTop}
           >
             Back
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       </PanelSection>
 
       <PanelSection title={goals.length > 0 ? `Goals (${openCount} open)` : "Goals"}>
         {goals.length === 0 ? (
           <PanelSectionRow>
-            <Field
+            <KitField
               label={<span style={subText}>No goals yet. Pin achievements from a game’s Achievements tab.</span>}
               focusable={true}
               bottomSeparator="none"
@@ -197,7 +198,7 @@ export const AchievementsPage: FC<{ onBack: () => void }> = ({ onBack }) => {
         ) : null}
         {goals.map((goal) => (
           <PanelSectionRow key={`${goal.ra_game_id}-${goal.achievement_id}`}>
-            <Field
+            <KitField
               label={<GoalRowLabel goal={goal} />}
               focusable={true}
               bottomSeparator="none"
@@ -225,14 +226,14 @@ export const AchievementsPage: FC<{ onBack: () => void }> = ({ onBack }) => {
         ))}
         {webApi && openCount > 0 ? (
           <PanelSectionRow>
-            <ButtonItem layout="below" bottomSeparator="none" disabled={checking} onClick={checkGoals}>
+            <KitButtonItem layout="below" bottomSeparator="none" disabled={checking} onClick={checkGoals}>
               {checking ? "Checking…" : "Check goals on RetroAchievements"}
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
         ) : null}
         {goalStatus ? (
           <PanelSectionRow>
-            <Field
+            <KitField
               label={
                 <span data-testid="goal-status" style={subText}>
                   {goalStatus}
@@ -279,7 +280,7 @@ export const AchievementsPage: FC<{ onBack: () => void }> = ({ onBack }) => {
               />
             </PanelSectionRow>
             <PanelSectionRow>
-              <Field
+              <KitField
                 label={
                   <span data-testid="timeline-summary" style={subText}>
                     {loadingTimeline
@@ -293,7 +294,7 @@ export const AchievementsPage: FC<{ onBack: () => void }> = ({ onBack }) => {
             </PanelSectionRow>
             {shown.map((entry) => (
               <PanelSectionRow key={`${entry.achievement_id}-${entry.unlocked_at}`}>
-                <Field
+                <KitField
                   label={<TimelineRowLabel entry={entry} />}
                   focusable={true}
                   bottomSeparator="none"
@@ -307,19 +308,19 @@ export const AchievementsPage: FC<{ onBack: () => void }> = ({ onBack }) => {
               </PanelSectionRow>
             ))}
             <PanelSectionRow>
-              <ButtonItem
+              <KitButtonItem
                 layout="below"
                 bottomSeparator="none"
                 disabled={loadingTimeline}
                 onClick={() => detach(loadTimeline(range, true))}
               >
                 Refresh timeline
-              </ButtonItem>
+              </KitButtonItem>
             </PanelSectionRow>
           </>
         ) : (
           <PanelSectionRow>
-            <Field
+            <KitField
               label={
                 <span data-testid="no-key-line" style={subText}>
                   {NO_KEY_LINE}

@@ -15,7 +15,8 @@
  */
 
 import { useState, useEffect, FC } from "react";
-import { PanelSection, PanelSectionRow, DropdownItem, Field } from "@decky/ui";
+import { PanelSection, PanelSectionRow, DropdownItem } from "@decky/ui";
+import { KitField } from "../KitParts";
 import { getLauncherBackends, setLauncherBackend, logError } from "../../api/backend";
 import type { LauncherBackendInfo } from "../../api/backend";
 import { detach } from "../../utils/detach";
@@ -96,7 +97,7 @@ export const LauncherBackendSection: FC = () => {
     } catch (e) {
       if (isPruneLeaseCancellation(e, admission)) return;
       logError(`LauncherBackendSection: setLauncherBackend failed: ${e}`);
-      setStatusMessage(`Failed to switch launcher backend: ${e}`);
+      setStatusMessage("The launcher could not be switched. Try again.");
     }
     setSwitching(false);
   };
@@ -153,7 +154,7 @@ export const LauncherBackendSection: FC = () => {
       </PanelSectionRow>
       {statusMessage && (
         <PanelSectionRow>
-          <Field label={statusMessage} />
+          <KitField label={statusMessage} />
         </PanelSectionRow>
       )}
     </PanelSection>

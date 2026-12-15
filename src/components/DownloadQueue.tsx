@@ -1,5 +1,7 @@
 import { useEffect, FC, Fragment } from "react";
-import { PanelSection, PanelSectionRow, ButtonItem, Field } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
+import { looksRaw } from "../utils/plainError";
+import { KitButtonItem, KitField } from "./KitParts";
 import { showToast } from "../utils/toast";
 import {
   getDownloadQueue,
@@ -22,7 +24,7 @@ interface DownloadQueueProps {
 function formatFinishedDescription(item: DownloadItem): string {
   if (item.status === "completed") return `Completed — ${formatBytes(item.total_bytes)}`;
   if (item.status === "failed") {
-    const detail = item.error ? `: ${item.error}` : "";
+    const detail = item.error && !looksRaw(item.error) ? `: ${item.error}` : "";
     return `Failed${detail}`;
   }
   return "Cancelled";
@@ -102,21 +104,21 @@ export const DownloadQueue: FC<DownloadQueueProps> = ({ onBack }) => {
     <>
       <PanelSection>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={onBack}
             // @ts-expect-error onFocus works at runtime; not in Decky's ButtonItem types
             onFocus={scrollToTop}
           >
             Back
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       </PanelSection>
 
       <PanelSection title="Downloads">
         {downloads.length === 0 ? (
           <PanelSectionRow>
-            <Field label="No downloads" />
+            <KitField label="No downloads" />
           </PanelSectionRow>
         ) : (
           <>
@@ -141,37 +143,37 @@ export const DownloadQueue: FC<DownloadQueueProps> = ({ onBack }) => {
                 <Fragment key={`actions-${item.rom_id}`}>
                   {item.status === "downloading" && item.resumable && (
                     <PanelSectionRow>
-                      <ButtonItem
+                      <KitButtonItem
                         layout="below"
                         onClick={() => {
                           detach(handlePause(item.rom_id));
                         }}
                       >
                         Pause {item.rom_name}
-                      </ButtonItem>
+                      </KitButtonItem>
                     </PanelSectionRow>
                   )}
                   {item.status === "paused" && (
                     <PanelSectionRow>
-                      <ButtonItem
+                      <KitButtonItem
                         layout="below"
                         onClick={() => {
                           detach(handleResume(item.rom_id));
                         }}
                       >
                         Resume {item.rom_name}
-                      </ButtonItem>
+                      </KitButtonItem>
                     </PanelSectionRow>
                   )}
                   <PanelSectionRow>
-                    <ButtonItem
+                    <KitButtonItem
                       layout="below"
                       onClick={() => {
                         detach(handleCancel(item.rom_id));
                       }}
                     >
                       Cancel {item.rom_name}
-                    </ButtonItem>
+                    </KitButtonItem>
                   </PanelSectionRow>
                 </Fragment>
               ),
@@ -179,20 +181,20 @@ export const DownloadQueue: FC<DownloadQueueProps> = ({ onBack }) => {
 
             {finished.map((item) => (
               <PanelSectionRow key={item.rom_id}>
-                <Field label={item.rom_name} description={formatFinishedDescription(item)} />
+                <KitField label={item.rom_name} description={formatFinishedDescription(item)} />
               </PanelSectionRow>
             ))}
 
             {hasFinished && (
               <PanelSectionRow>
-                <ButtonItem
+                <KitButtonItem
                   layout="below"
                   onClick={() => {
                     detach(handleClearCompleted());
                   }}
                 >
                   Clear Completed
-                </ButtonItem>
+                </KitButtonItem>
               </PanelSectionRow>
             )}
           </>

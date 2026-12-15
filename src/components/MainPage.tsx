@@ -2,16 +2,14 @@ import { useState, useEffect, useRef, FC, ReactNode } from "react";
 import {
   PanelSection,
   PanelSectionRow,
-  ButtonItem,
-  Field,
   Focusable,
   ProgressBar,
-  ToggleField,
   Spinner,
   DialogButton,
   ConfirmModal,
   showModal,
 } from "@decky/ui";
+import { KitButtonItem, KitField, KitToggleField } from "./KitParts";
 import { CheckCircleIcon, CrossCircleIcon, WarningIcon } from "./icons";
 import {
   cancelSync,
@@ -93,7 +91,7 @@ const SUB_PAGES: readonly [Exclude<Page, "main">, string][] = [
   ["data", "Data Management"],
 ];
 
-const BACKEND_FAILED_NOTE = "Plugin backend failed to start — check Decky logs.";
+const BACKEND_FAILED_NOTE = "The Collector could not start. Restart Steam, then open it again.";
 const FORCE_FULL_SYNC_NOTE = "Next sync checks every game again, not just what changed";
 
 interface MainPageProps {
@@ -1247,7 +1245,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             Apply button would start, so with an empty delta only "Everything is
             up to date." + Dismiss stand alone. */}
         <PanelSectionRow>
-          <Field
+          <KitField
             label="Changes"
             description={
               <>
@@ -1316,7 +1314,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
         {hasChanges && !expired ? (
           <>
             <PanelSectionRow>
-              <ButtonItem
+              <KitButtonItem
                 layout="below"
                 bottomSeparator="none"
                 onClick={() => {
@@ -1324,10 +1322,10 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
                 }}
               >
                 Apply Sync
-              </ButtonItem>
+              </KitButtonItem>
             </PanelSectionRow>
             <PanelSectionRow>
-              <ButtonItem
+              <KitButtonItem
                 layout="below"
                 bottomSeparator="none"
                 onClick={() => {
@@ -1335,12 +1333,12 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
                 }}
               >
                 Cancel
-              </ButtonItem>
+              </KitButtonItem>
             </PanelSectionRow>
           </>
         ) : (
           <PanelSectionRow>
-            <ButtonItem
+            <KitButtonItem
               layout="below"
               bottomSeparator="none"
               onClick={() => {
@@ -1348,7 +1346,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               }}
             >
               Dismiss
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
         )}
       </>
@@ -1395,7 +1393,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
         </PanelSectionRow>
         {hasFineDetail && (
           <PanelSectionRow>
-            <Field
+            <KitField
               bottomSeparator="none"
               label={
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
@@ -1428,15 +1426,15 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
         )}
         {etaText !== null && (
           <PanelSectionRow>
-            <Field label="Estimated time" bottomSeparator="none">
+            <KitField label="Estimated time" bottomSeparator="none">
               <span data-testid="estimate-time" style={{ fontSize: "12px" }}>
                 {etaText}
               </span>
-            </Field>
+            </KitField>
           </PanelSectionRow>
         )}
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             bottomSeparator="none"
             disabled={cancelling}
@@ -1445,7 +1443,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             }}
           >
             {cancelling ? "Cancelling…" : "Cancel Sync"}
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       </>
     );
@@ -1483,7 +1481,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               testId="qam-sync"
             />
           ) : (
-            <ButtonItem
+            <KitButtonItem
               layout="below"
               bottomSeparator="none"
               onClick={() => {
@@ -1493,12 +1491,12 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               description={resumeScopeText ?? undefined}
             >
               {syncButtonLabel}
-            </ButtonItem>
+            </KitButtonItem>
           )}
         </PanelSectionRow>
         <PanelSectionRow>
           <div className={coreQam ? "romm-qam-toggle" : undefined}>
-            <ToggleField
+            <KitToggleField
               label="Skip Preview"
               checked={skipPreview}
               onChange={onSkipPreviewChange}
@@ -1529,7 +1527,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
                 testId="qam-force-full-sync"
               />
             ) : (
-              <ButtonItem
+              <KitButtonItem
                 layout="below"
                 bottomSeparator="none"
                 description={FORCE_FULL_SYNC_NOTE}
@@ -1537,7 +1535,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
                 disabled={connectionUnavailable}
               >
                 Force Full Sync
-              </ButtonItem>
+              </KitButtonItem>
             )}
           </PanelSectionRow>
         )}
@@ -1573,7 +1571,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               testId="qam-connection"
             />
           ) : (
-            <Field
+            <KitField
               label="Connection"
               focusable={true}
               bottomSeparator="none"
@@ -1582,7 +1580,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <ConnectionIndicator connected={connected} failure={connectionFailure} />
               </div>
-            </Field>
+            </KitField>
           )}
         </PanelSectionRow>
         {stats && (
@@ -1591,9 +1589,9 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               {coreQam ? (
                 <QamRow label="Last sync" value={lastSyncValue(stats)} testId="qam-last-sync" />
               ) : (
-                <Field label="Last sync" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
+                <KitField label="Last sync" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
                   {lastSyncValue(stats)}
-                </Field>
+                </KitField>
               )}
             </PanelSectionRow>
             {stats.roms > 0 && (
@@ -1601,9 +1599,9 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
                 {coreQam ? (
                   <QamRow label="Library" value={formatLibraryLine(stats)} testId="qam-library-line" />
                 ) : (
-                  <Field label="Library" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
+                  <KitField label="Library" focusable={true} bottomSeparator="none" childrenContainerWidth="max">
                     <span style={{ fontSize: "12px", whiteSpace: "nowrap" }}>{formatLibraryLine(stats)}</span>
-                  </Field>
+                  </KitField>
                 )}
               </PanelSectionRow>
             )}
@@ -1614,7 +1612,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             reading is unavailable (rss_kb null) rather than shown as a blank. */}
         {budgetStatus?.rss_kb != null && (
           <PanelSectionRow>
-            <Field label="Steam memory" focusable={true} bottomSeparator="none">
+            <KitField label="Steam memory" focusable={true} bottomSeparator="none">
               <span data-testid="steam-memory" style={{ fontSize: "12px" }}>
                 {/* Only the value gets traffic-light colouring (green/amber/crimson),
                     driven by the payload thresholds; the delta stays muted. Both sit
@@ -1634,12 +1632,12 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
                   </span>
                 )}
               </span>
-            </Field>
+            </KitField>
           </PanelSectionRow>
         )}
         {retroarchWarning?.warning && (
           <PanelSectionRow>
-            <Field
+            <KitField
               label="RetroArch: input_driver issue"
               description={`Using "${retroarchWarning.current}"`}
               bottomSeparator="none"
@@ -1672,7 +1670,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               >
                 Fix
               </DialogButton>
-            </Field>
+            </KitField>
           </PanelSectionRow>
         )}
         {saveSortMigration.pending && (
@@ -1696,9 +1694,9 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
               </Focusable>
             </PanelSectionRow>
             <PanelSectionRow>
-              <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("settings")}>
+              <KitButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("settings")}>
                 Go to Settings
-              </ButtonItem>
+              </KitButtonItem>
             </PanelSectionRow>
           </>
         )}
@@ -1715,7 +1713,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             rather than let it ride into the next one. */}
         {status?.text && !previewCard && (
           <PanelSectionRow>
-            <Field
+            <KitField
               label={
                 <span
                   data-testid="sync-status"
@@ -1747,7 +1745,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
           ))}
           {activeDownloads.length > 2 && (
             <PanelSectionRow>
-              <Field
+              <KitField
                 label={`+${activeDownloads.length - 2} more downloading`}
                 focusable={true}
                 bottomSeparator="none"
@@ -1758,7 +1756,7 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             <PanelSectionRow>
               {/* Self-describing — the downloads block carries no heading, so a
                   bare "1 completed" floats without context. */}
-              <Field
+              <KitField
                 label={`${pluralize(completedDownloads.length, "download")} completed`}
                 focusable={true}
                 bottomSeparator="none"
@@ -1769,9 +1767,9 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             {coreQam ? (
               <QamRow label="View All" onPress={() => onNavigate("downloads")} testId="qam-nav-downloads" />
             ) : (
-              <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("downloads")}>
+              <KitButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate("downloads")}>
                 View All
-              </ButtonItem>
+              </KitButtonItem>
             )}
           </PanelSectionRow>
           <BlockSeparator />
@@ -1786,9 +1784,9 @@ export const MainPage: FC<MainPageProps> = ({ onNavigate }) => {
             {coreQam ? (
               <QamRow label={label} onPress={() => onNavigate(page)} testId={`qam-nav-${page}`} />
             ) : (
-              <ButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate(page)}>
+              <KitButtonItem layout="below" bottomSeparator="none" onClick={() => onNavigate(page)}>
                 {label}
-              </ButtonItem>
+              </KitButtonItem>
             )}
           </PanelSectionRow>
         ))}

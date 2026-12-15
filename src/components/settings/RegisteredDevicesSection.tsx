@@ -5,7 +5,8 @@
  */
 
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, Field } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitField } from "../KitParts";
 import type { RegisteredDevice } from "../../types";
 import { formatRelativeTime } from "./helpers";
 import { core } from "../../theme/coreTokens";
@@ -25,17 +26,17 @@ export const RegisteredDevicesSection: FC<RegisteredDevicesSectionProps> = ({
     <PanelSection title="Registered Devices">
       {devicesLoading && (
         <PanelSectionRow>
-          <Field label="Loading..." />
+          <KitField label="Loading..." />
         </PanelSectionRow>
       )}
       {!devicesLoading && devicesError && (
         <PanelSectionRow>
-          <Field label="Could not load devices" description={devicesError} />
+          <KitField label="Could not load devices" description={devicesError} />
         </PanelSectionRow>
       )}
       {!devicesLoading && !devicesError && registeredDevices !== null && registeredDevices.length === 0 && (
         <PanelSectionRow>
-          <Field label="No devices registered" />
+          <KitField label="No devices registered" />
         </PanelSectionRow>
       )}
       {!devicesLoading &&
@@ -50,7 +51,7 @@ export const RegisteredDevicesSection: FC<RegisteredDevicesSectionProps> = ({
           ];
           return (
             <PanelSectionRow key={device.id || `idx-${i}`}>
-              <Field
+              <KitField
                 label={
                   <span>
                     {device.name ?? "(unnamed)"}

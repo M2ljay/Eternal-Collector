@@ -34,8 +34,12 @@ describe("core palette", () => {
     expect(contrast(core.crimson, core.gunmetal)).toBeLessThan(4.5);
   });
 
-  it("white on a crimson fill reads at 4.5:1 or better", () => {
-    expect(contrast(core.white, core.crimson)).toBeGreaterThanOrEqual(4.5);
+  it("is Core's crimson, the plugin kit's colors.crimson", () => {
+    expect(core.crimson).toBe("#E0314A");
+  });
+
+  it("white on a crimson fill keeps Core's own pairing: 4.4:1 or better, a bold label's 3:1 with room", () => {
+    expect(contrast(core.white, core.crimson)).toBeGreaterThanOrEqual(4.4);
   });
 
   it("black on a green or amber fill reads at 4.5:1 or better", () => {
@@ -61,11 +65,11 @@ describe("core palette", () => {
   });
 
   it("tint renders a palette colour as rgba with the given alpha", () => {
-    expect(tint(core.crimson, 0.15)).toBe("rgba(215, 38, 61, 0.15)");
+    expect(tint(core.crimson, 0.15)).toBe("rgba(224, 49, 74, 0.15)");
   });
 
-  it("holds no gold", () => {
+  it("holds no yellow metallic accent and no earlier crimson", () => {
     const values = Object.values(core).map((v) => v.toLowerCase());
-    for (const gold of ["#d4a72c", "#d9a337", "#ffc83c", "#ffd700"]) expect(values).not.toContain(gold);
+    for (const banned of ["#d4a72c", "#d9a337", "#ffc83c", "#ffd700", "#d7263d"]) expect(values).not.toContain(banned);
   });
 });

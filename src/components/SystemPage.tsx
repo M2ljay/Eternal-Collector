@@ -1,14 +1,6 @@
 import { useState, useEffect, FC } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  Field,
-  Focusable,
-  ConfirmModal,
-  showContextMenu,
-  showModal,
-} from "@decky/ui";
+import { PanelSection, PanelSectionRow, Focusable, ConfirmModal, showContextMenu, showModal } from "@decky/ui";
+import { KitButtonItem, KitField } from "./KitParts";
 import {
   getFirmwareStatus,
   downloadAllFirmware,
@@ -144,7 +136,8 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
         setBiosError(result.message || "Failed to fetch firmware status");
       }
     } catch (e) {
-      setBiosError(`Failed to fetch firmware status: ${e}`);
+      setBiosError("The BIOS status could not be read. Try again.");
+      detach(debugLog(`Failed to fetch firmware status: ${e}`));
     }
     setBiosLoading(false);
   }
@@ -178,7 +171,8 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
         setBiosStatus(result.message || "Download failed");
       }
     } catch (e) {
-      setBiosStatus(`Download failed: ${e}`);
+      setBiosStatus("Download failed. Try again.");
+      detach(debugLog(`BIOS download failed: ${e}`));
     }
     setDownloading(null);
   };
@@ -196,7 +190,8 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
         setBiosStatus(result.message || "Download failed");
       }
     } catch (e) {
-      setBiosStatus(`Download failed: ${e}`);
+      setBiosStatus("Download failed. Try again.");
+      detach(debugLog(`BIOS download failed: ${e}`));
     }
     setDownloading(null);
   };
@@ -215,7 +210,8 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
         announceBiosChange(platformSlug);
       }
     } catch (e) {
-      setBiosStatus(`Failed to delete BIOS files: ${e}`);
+      setBiosStatus("The BIOS files could not be deleted. Try again.");
+      detach(debugLog(`Failed to delete BIOS files: ${e}`));
     }
   };
 
@@ -345,19 +341,23 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
             game-detail menu (#1210). */}
         {hasMultipleCores && (
           <PanelSectionRow>
-            <ButtonItem layout="below" bottomSeparator="none" onClick={(e: Event) => showSystemCoreMenu(platform, e)}>
+            <KitButtonItem
+              layout="below"
+              bottomSeparator="none"
+              onClick={(e: Event) => showSystemCoreMenu(platform, e)}
+            >
               {`Emulator Core: ${platform.active_core_label ?? "Default"}`}
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
         )}
         {platform.active_core_label && !hasMultipleCores && (
           <PanelSectionRow>
-            <Field label="Emulator Core" description={platform.active_core_label} bottomSeparator="none" />
+            <KitField label="Emulator Core" description={platform.active_core_label} bottomSeparator="none" />
           </PanelSectionRow>
         )}
         {platform.platform_slug === "xbox" && xemuBanner && (
           <PanelSectionRow>
-            <Field
+            <KitField
               label={<span style={{ color: core.warning }}>{xemuBanner.title}</span>}
               description={xemuBanner.message}
               bottomSeparator="none"
@@ -365,7 +365,7 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
           </PanelSectionRow>
         )}
         <PanelSectionRow>
-          <Field
+          <KitField
             label={
               isUnmanaged ? (
                 <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -390,7 +390,7 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             bottomSeparator="none"
             onClick={() =>
@@ -401,7 +401,7 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
             }
           >
             {isExpanded ? "Hide Files" : `Show Files (${total})`}
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
         {isExpanded && (
           <Focusable>
@@ -418,7 +418,7 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
               }
               return (
                 <PanelSectionRow key={file.id}>
-                  <Field
+                  <KitField
                     label={
                       <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                         <span
@@ -446,7 +446,7 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
             })}
             {unknownFiles.length > 0 && (
               <PanelSectionRow>
-                <Field
+                <KitField
                   label={`${unknownFiles.length} file(s) not recognized`}
                   description="Report at github.com/danielcopper/romm-tender/issues if needed."
                   bottomSeparator="none"
@@ -457,7 +457,7 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
         )}
         {hasRequiredMissing && !serverOffline && (
           <PanelSectionRow>
-            <ButtonItem
+            <KitButtonItem
               layout="below"
               bottomSeparator="none"
               onClick={() => {
@@ -466,12 +466,12 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
               disabled={isDownloading}
             >
               {isDownloading ? "Downloading..." : "Download Required"}
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
         )}
         {!allDone && (hasOptionalMissing || hasRequiredMissing) && !serverOffline && (
           <PanelSectionRow>
-            <ButtonItem
+            <KitButtonItem
               layout="below"
               bottomSeparator="none"
               onClick={() => {
@@ -480,21 +480,21 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
               disabled={isDownloading}
             >
               {isDownloading ? "Downloading..." : "Download All"}
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
         )}
         {/* Delete is local-only (no server needed) and shown only when there is
             at least one downloaded file to delete. Destructive → ConfirmModal. */}
         {done > 0 && (
           <PanelSectionRow>
-            <ButtonItem
+            <KitButtonItem
               layout="below"
               bottomSeparator="none"
               onClick={() => confirmDeleteBios(platform.platform_slug)}
               disabled={isDownloading}
             >
               {`Delete BIOS (${done})`}
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
         )}
         {!isLastPlatform && <PlatformSeparator />}
@@ -506,14 +506,14 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
     <>
       <PanelSection>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={onBack}
             // @ts-expect-error onFocus works at runtime; not in Decky's ButtonItem types
             onFocus={scrollToTop}
           >
             Back
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       </PanelSection>
 
@@ -532,19 +532,19 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
         </PanelSectionRow>
         {biosLoading && (
           <PanelSectionRow>
-            <Field label="Loading firmware status..." />
+            <KitField label="Loading firmware status..." />
           </PanelSectionRow>
         )}
 
         {biosError && (
           <PanelSectionRow>
-            <Field label="Error" description={biosError} />
+            <KitField label="Error" description={biosError} />
           </PanelSectionRow>
         )}
 
         {serverOffline && (
           <PanelSectionRow>
-            <Field
+            <KitField
               label="Server offline"
               description="RomM server is unreachable. Downloads unavailable, but core switching still works."
             />
@@ -553,13 +553,16 @@ export const SystemPage: FC<SystemPageProps> = ({ onBack }) => {
 
         {!biosLoading && !biosError && syncedPlatforms.length === 0 && (
           <PanelSectionRow>
-            <Field label="No synced systems" description="Sync some games to manage their cores and BIOS files here." />
+            <KitField
+              label="No synced systems"
+              description="Sync some games to manage their cores and BIOS files here."
+            />
           </PanelSectionRow>
         )}
 
         {biosStatus && (
           <PanelSectionRow>
-            <Field label={biosStatus} />
+            <KitField label={biosStatus} />
           </PanelSectionRow>
         )}
         {/* Close the System intro block off from the first platform with the same

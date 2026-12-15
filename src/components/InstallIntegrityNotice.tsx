@@ -12,7 +12,8 @@
  */
 
 import { useEffect, useState, FC } from "react";
-import { ButtonItem, PanelSection, PanelSectionRow } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "@decky/ui";
+import { KitButtonItem } from "./KitParts";
 import { getInstallIntegrity, logError, type InstallIntegrity } from "../api/backend";
 import { detach } from "../utils/detach";
 import { reloadPlugin } from "../utils/installHandoff";
@@ -70,8 +71,8 @@ export function integrityNotice(report: InstallIntegrity | null): Notice | null 
   return null;
 }
 
-const HANDED_OFF = "Decky will ask you to confirm, then reload the plugin.";
-const RESTARTING = "Decky is restarting the plugin.";
+const HANDED_OFF = "You'll be asked to confirm, then The Collector reloads.";
+const RESTARTING = "The Collector is restarting.";
 
 export const InstallIntegrityNotice: FC = () => {
   const [report, setReport] = useState<Shown | null>(null);
@@ -128,14 +129,14 @@ export const InstallIntegrityNotice: FC = () => {
         </div>
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem
+        <KitButtonItem
           layout="below"
           disabled={busy || !selfUpdate}
           onClick={() => detach(run())}
-          description={selfUpdate ? status || undefined : "This Decky Loader cannot install plugins from here."}
+          description={selfUpdate ? status || undefined : "Updates can't be installed from here."}
         >
           {restart ? `Restart ${PLUGIN_DISPLAY_NAME}` : target ? `Reinstall ${target}` : "Reinstall"}
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
     </PanelSection>
   );

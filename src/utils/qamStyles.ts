@@ -2,11 +2,14 @@
  * The Quick Access panel's stylesheet on Windows (`components/QamRows.tsx`): Core's Option B rows and its primary
  * button, in Core's values (Eternal Core `coreFocus.ts`: focus plate `#4B545D`, crimson `#E0314A`, primary rest
  * `#2A2F36`). Every selector is the plugin's own `romm-qam-` class, so nothing reaches Steam's or another plugin's
- * elements. No gradients, no rings; the bar and the short line are Core's (`focusCss`, `PRIMARY_LINE`).
+ * elements. No gradients, no rings; the bar and the short line are Core's (`focusCss`, `PRIMARY_LINE`). When Core's
+ * plugin kit is published, a row's focus is the kit's own `focusCss("row")` (`qamCss(kit)`), so the plate and bar are
+ * exactly Core's; the plugin's copy of the same values is the fallback.
  */
 
 import { core, coreRadii } from "../theme/coreTokens";
 import { DEFAULT_FOCUS, PRIMARY_FILL, PRIMARY_LINE, focusCss } from "./coreFocus";
+import { kitFocusRule, type EternalKit } from "./eternalKit";
 
 export const QAM_LOOK = {
   rowMinPx: 40,
@@ -23,9 +26,12 @@ const L = QAM_LOOK;
 const row = focusCss("row", DEFAULT_FOCUS);
 const line = PRIMARY_LINE;
 
-export const QAM_CSS = `
+/** The panel's stylesheet; *kit* (Core's plugin kit, when published) supplies the row focus. */
+export function qamCss(kit: EternalKit | null = null): string {
+  const rowFocus = kitFocusRule([".romm-qam-row"], "row", kit) || `.romm-qam-row:is(.gpfocus,:focus-visible){${row}}`;
+  return `
 .romm-qam-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;min-height:${L.rowMinPx}px;padding:8px ${L.rowPadXPx}px 8px ${L.rowPadXPx + 4}px;margin:0;border:0;border-bottom:1px solid ${L.hairline};border-radius:${coreRadii.control}px;background:transparent;color:${core.steel};box-shadow:none;outline:none}
-.romm-qam-row:is(.gpfocus,:focus-visible){${row}}
+${rowFocus}
 .romm-qam-row-text{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
 .romm-qam-row-label{font-size:${L.labelPx}px;font-weight:500;line-height:20px;color:${core.white};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .romm-qam-row-note{font-size:${L.notePx}px;line-height:16px;color:${core.hint};white-space:normal}
@@ -42,3 +48,7 @@ export const QAM_CSS = `
 .romm-qam-primary-disabled{opacity:.5}
 .romm-qam-primary-note{margin-top:6px;font-size:${L.notePx}px;line-height:16px;color:${core.hint}}
 `;
+}
+
+/** The stylesheet without the kit: the plugin's own copy of Core's focus. */
+export const QAM_CSS = qamCss(null);

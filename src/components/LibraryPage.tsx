@@ -1,16 +1,6 @@
 import { useState, useEffect, useMemo, useRef, FC } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  ToggleField,
-  DialogButton,
-  Field,
-  Focusable,
-  TextField,
-  ConfirmModal,
-  showModal,
-} from "@decky/ui";
+import { PanelSection, PanelSectionRow, DialogButton, Focusable, TextField, ConfirmModal, showModal } from "@decky/ui";
+import { KitButtonItem, KitField, KitToggleField } from "./KitParts";
 import {
   getPlatforms,
   savePlatformSync,
@@ -359,37 +349,37 @@ export const LibraryPage: FC<LibraryPageProps> = ({ onBack }) => {
     if (syncError) {
       return (
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={onBack}>
+          <KitButtonItem layout="below" onClick={onBack}>
             Failed to load platforms
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       );
     }
     return (
       <>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={() => {
               detach(handleSetAll(true));
             }}
           >
             Enable All
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={() => {
               detach(handleSetAll(false));
             }}
           >
             Disable All
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
         {syncPlatforms.map((platform) => (
           <PanelSectionRow key={platform.id}>
-            <ToggleField
+            <KitToggleField
               label={platform.name}
               // Prefer the persisted post-collapse shortcut count (#1382) — the
               // number of games the platform actually syncs into Steam — over
@@ -458,7 +448,7 @@ export const LibraryPage: FC<LibraryPageProps> = ({ onBack }) => {
             and grayed rather than disappearing. */}
         <PanelSection>
           <PanelSectionRow>
-            <ToggleField
+            <KitToggleField
               label="Sync RomM favorites"
               description={favoritesCollection ? favoritesDescription(favoritesCollection.rom_count) : undefined}
               checked={favoritesCollection ? favoritesCollection.sync_enabled : false}
@@ -475,7 +465,7 @@ export const LibraryPage: FC<LibraryPageProps> = ({ onBack }) => {
             {/* Pull the label up toward the section separator above it — the
                 default gap reads too large under the favorites toggle (#1539). */}
             <div style={{ marginTop: "-8px" }}>
-              <Field
+              <KitField
                 label="Show collections"
                 description={
                   ownerScope === "own"
@@ -631,21 +621,21 @@ export const LibraryPage: FC<LibraryPageProps> = ({ onBack }) => {
     if (collectionsError) {
       return (
         <PanelSectionRow>
-          <Field label="Failed to load collections" description="Check your connection and try again" />
+          <KitField label="Failed to load collections" description="Check your connection and try again" />
         </PanelSectionRow>
       );
     }
     if (collections.length === 0) {
       return (
         <PanelSectionRow>
-          <Field label="No collections found" description="Create collections in RomM to sync them here" />
+          <KitField label="No collections found" description="Create collections in RomM to sync them here" />
         </PanelSectionRow>
       );
     }
     if (matched.length === 0) {
       return (
         <PanelSectionRow>
-          <Field
+          <KitField
             label={
               search
                 ? `No ${activeLabel.toLowerCase()} collections match your search`
@@ -659,7 +649,7 @@ export const LibraryPage: FC<LibraryPageProps> = ({ onBack }) => {
       <>
         {rendered.map((collection) => (
           <PanelSectionRow key={`${collection.kind}:${collection.id}`}>
-            <ToggleField
+            <KitToggleField
               label={collection.name}
               description={collectionRowDescription(collection)}
               checked={collection.sync_enabled}
@@ -671,7 +661,7 @@ export const LibraryPage: FC<LibraryPageProps> = ({ onBack }) => {
         ))}
         {overflow > 0 && (
           <PanelSectionRow>
-            <Field
+            <KitField
               label={`${overflow} more — refine your search`}
               description="Type in the search box above to narrow the list."
             />
@@ -686,14 +676,14 @@ export const LibraryPage: FC<LibraryPageProps> = ({ onBack }) => {
     <>
       <PanelSection>
         <PanelSectionRow>
-          <ButtonItem
+          <KitButtonItem
             layout="below"
             onClick={onBack}
             // @ts-expect-error onFocus works at runtime; not in Decky's ButtonItem types
             onFocus={scrollToTop}
           >
             Back
-          </ButtonItem>
+          </KitButtonItem>
         </PanelSectionRow>
       </PanelSection>
       <Focusable flow-children="horizontal" style={{ display: "flex", gap: "4px", padding: "0 16px 12px" }}>

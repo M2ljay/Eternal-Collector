@@ -361,7 +361,7 @@ describe("SyncConflictModal", () => {
   });
 
   describe("SyncConflictModalHost — handleResolve throw branch", () => {
-    it("Error rejection: sets errorMessage to err.message, logs 'threw:', isLoading flips back", async () => {
+    it("Error rejection: logs 'threw:' with the error, shows a plain sentence, isLoading flips back", async () => {
       const logSpy = vi.spyOn(backend, "logError").mockImplementation(() => {});
       vi.mocked(backend.resolveSyncConflict).mockRejectedValue(new Error("network boom"));
 
@@ -377,17 +377,16 @@ describe("SyncConflictModal", () => {
       await flushAsync();
 
       expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("threw: network boom"));
-      expect(container.textContent).toContain("network boom");
+      expect(container.textContent).toContain("The conflict could not be resolved. Try again.");
+      expect(container.textContent).not.toContain("network boom");
       expect(buttonByText(container, "Keep Local").disabled).toBe(false);
       expect(resolved).not.toHaveBeenCalled();
 
       logSpy.mockRestore();
     });
 
-    it("non-Error rejection: uses String(e); empty string falls back to 'Failed to resolve conflict'", async () => {
+    it("non-Error rejection with an empty value: logs it and shows the plain sentence", async () => {
       const logSpy = vi.spyOn(backend, "logError").mockImplementation(() => {});
-      // Reject with an empty string — String("") === "" which falls back via
-      // the `msg || "Failed to resolve conflict"` ternary.
       vi.mocked(backend.resolveSyncConflict).mockRejectedValue("");
 
       detach(showSyncConflictModal(makeConflict()));
@@ -399,11 +398,11 @@ describe("SyncConflictModal", () => {
       await flushAsync();
 
       expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("threw: "));
-      expect(container.textContent).toContain("Failed to resolve conflict");
+      expect(container.textContent).toContain("The conflict could not be resolved. Try again.");
       logSpy.mockRestore();
     });
 
-    it("non-Error rejection with non-empty value: uses String(e) verbatim", async () => {
+    it("non-Error rejection with a value: logs it verbatim, never shows it", async () => {
       const logSpy = vi.spyOn(backend, "logError").mockImplementation(() => {});
       vi.mocked(backend.resolveSyncConflict).mockRejectedValue("bare string error");
 
@@ -416,7 +415,8 @@ describe("SyncConflictModal", () => {
       await flushAsync();
 
       expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("threw: bare string error"));
-      expect(container.textContent).toContain("bare string error");
+      expect(container.textContent).not.toContain("bare string error");
+      expect(container.textContent).toContain("The conflict could not be resolved. Try again.");
       logSpy.mockRestore();
     });
   });

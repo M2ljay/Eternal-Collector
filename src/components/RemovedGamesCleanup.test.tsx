@@ -200,7 +200,7 @@ describe("RemovedGamesCleanup", () => {
     const confirm = modal.getByRole("button", { name: "Confirm Cleanup" }) as HTMLButtonElement;
 
     fireEvent.click(confirm);
-    await waitFor(() => expect(modal.container.textContent).toContain("bridge offline"));
+    await waitFor(() => expect(modal.container.textContent).toContain("Cleanup could not start. Try again."));
 
     expect(confirm.disabled).toBe(false);
     expect(vi.mocked(backend.startPrune)).toHaveBeenCalledWith({

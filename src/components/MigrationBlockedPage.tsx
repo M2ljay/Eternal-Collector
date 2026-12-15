@@ -1,5 +1,6 @@
 import { FC, useState } from "react";
-import { PanelSection, PanelSectionRow, ButtonItem, Field, ConfirmModal, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow, ConfirmModal, showModal } from "@decky/ui";
+import { KitButtonItem, KitField } from "./KitParts";
 import { showToast } from "../utils/toast";
 import { migrateRetroDeckFiles, dismissRetrodeckMigration } from "../api/backend";
 import type { MigrationStatus } from "../types";
@@ -113,7 +114,7 @@ export const MigrationBlockedPage: FC<MigrationBlockedPageProps> = ({ migration 
         </div>
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem
+        <KitButtonItem
           layout="below"
           disabled={migrating}
           onClick={handleMigrate}
@@ -121,16 +122,16 @@ export const MigrationBlockedPage: FC<MigrationBlockedPageProps> = ({ migration 
           onFocus={scrollToTop}
         >
           {migrating ? "Migrating..." : "Migrate Files"}
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem layout="below" disabled={migrating} onClick={handleDismiss}>
+        <KitButtonItem layout="below" disabled={migrating} onClick={handleDismiss}>
           Dismiss
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       {migrateResult && (
         <PanelSectionRow>
-          <Field label={migrateResult} />
+          <KitField label={migrateResult} />
         </PanelSectionRow>
       )}
       <PanelSectionRow>

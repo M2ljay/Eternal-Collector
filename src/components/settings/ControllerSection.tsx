@@ -5,7 +5,8 @@
  */
 
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, ButtonItem, Field, DropdownItem } from "@decky/ui";
+import { PanelSection, PanelSectionRow, DropdownItem } from "@decky/ui";
+import { KitButtonItem, KitField } from "../KitParts";
 import type { RetroArchInputCheck } from "../../types";
 
 interface ControllerSectionProps {
@@ -45,31 +46,31 @@ export const ControllerSection: FC<ControllerSectionProps> = ({
         />
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem layout="below" onClick={onApplyMode} disabled={loading}>
+        <KitButtonItem layout="below" onClick={onApplyMode} disabled={loading}>
           Apply to All Shortcuts
-        </ButtonItem>
+        </KitButtonItem>
       </PanelSectionRow>
       {steamInputStatus && (
         <PanelSectionRow>
-          <Field label={steamInputStatus} />
+          <KitField label={steamInputStatus} />
         </PanelSectionRow>
       )}
       {retroarchWarning?.warning && (
         <>
           <PanelSectionRow>
-            <Field
+            <KitField
               label={`RetroArch input_driver: "${retroarchWarning.current}"`}
               description="Controller navigation in RetroArch menus may not work with this setting."
             />
           </PanelSectionRow>
           <PanelSectionRow>
-            <ButtonItem layout="below" onClick={onFixInputDriver}>
+            <KitButtonItem layout="below" onClick={onFixInputDriver}>
               Fix input_driver to sdl2
-            </ButtonItem>
+            </KitButtonItem>
           </PanelSectionRow>
           {retroarchFixStatus && (
             <PanelSectionRow>
-              <Field label={retroarchFixStatus} />
+              <KitField label={retroarchFixStatus} />
             </PanelSectionRow>
           )}
         </>

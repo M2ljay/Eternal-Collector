@@ -108,7 +108,7 @@ describe("pluginUpdate", () => {
     });
 
     it("refuses without Decky's router", async () => {
-      expect(await reinstallPlugin()).toBe("This Decky Loader cannot install plugins from here.");
+      expect(await reinstallPlugin()).toBe("Updates can't be installed from here.");
       expect(backend.preparePluginReinstall).not.toHaveBeenCalled();
     });
   });
@@ -158,7 +158,7 @@ describe("pluginUpdate", () => {
         size: 1,
         install_type: 2,
       });
-      expect(await installPluginUpdate()).toBe("Decky refused the install: Error: nope");
+      expect(await installPluginUpdate()).toBe("The install could not start. Try again.");
     });
 
     it("reports a thrown prepare call", async () => {
@@ -168,7 +168,7 @@ describe("pluginUpdate", () => {
     });
 
     it("does nothing without Decky's router", async () => {
-      expect(await installPluginUpdate()).toBe("This Decky Loader cannot install plugins from here.");
+      expect(await installPluginUpdate()).toBe("Updates can't be installed from here.");
       expect(backend.preparePluginUpdate).not.toHaveBeenCalled();
     });
   });
@@ -239,7 +239,7 @@ describe("pluginUpdate", () => {
         sha256: SHA,
       });
       vi.mocked(backend.prepareForPluginInstall).mockRejectedValue(new Error("bridge"));
-      expect(await rollbackPlugin()).toBe("The plugin could not get ready for the install.");
+      expect(await rollbackPlugin()).toBe("The Collector could not get ready for the install.");
       expect(call).not.toHaveBeenCalled();
     });
 

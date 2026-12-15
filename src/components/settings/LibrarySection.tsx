@@ -7,7 +7,8 @@
  */
 
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, DropdownItem, ToggleField } from "@decky/ui";
+import { PanelSection, PanelSectionRow, DropdownItem } from "@decky/ui";
+import { KitToggleField } from "../KitParts";
 import type { CollectionNameStyle, CollectionNamingMode, OwnedSteamCollection } from "../../types";
 
 interface LibrarySectionProps {
@@ -126,7 +127,7 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
         />
       </PanelSectionRow>
       <PanelSectionRow>
-        <ToggleField
+        <KitToggleField
           label="Show collection games in platform groups"
           description="When syncing a collection, also add its games to their platform-specific Steam group."
           checked={platformGroups}
@@ -134,7 +135,7 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
         />
       </PanelSectionRow>
       <PanelSectionRow>
-        <ToggleField
+        <KitToggleField
           label="Distinguish collection types in Steam names"
           description="Adds the collection type (e.g. Franchise, IGDB Collection) to the Steam collection name so collections that share a name stay separate instead of merging into one. Applies on the next sync."
           checked={namingMode === "by_label"}
@@ -163,7 +164,7 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
       )}
       {onAutoSyncChange ? (
         <PanelSectionRow>
-          <ToggleField
+          <KitToggleField
             label="Sync automatically"
             description="Sync the library when The Collector starts and the last sync is a day old, then once a day while no game is running. Follows Skip Preview: with previews on, a sync that would remove games waits for you on the main page."
             checked={autoSync ?? true}
@@ -172,7 +173,7 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
         </PanelSectionRow>
       ) : null}
       <PanelSectionRow>
-        <ToggleField
+        <KitToggleField
           label="Keep an Installed ROMs collection"
           description={INSTALLED_COLLECTION_DESCRIPTION}
           checked={installedCollection}
@@ -180,7 +181,7 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
         />
       </PanelSectionRow>
       <PanelSectionRow>
-        <ToggleField
+        <KitToggleField
           label="Keep console family collections"
           description={FAMILY_COLLECTIONS_DESCRIPTION}
           checked={familyCollections}
@@ -188,7 +189,7 @@ export const LibrarySection: FC<LibrarySectionProps> = ({
         />
       </PanelSectionRow>
       <PanelSectionRow>
-        <ToggleField
+        <KitToggleField
           label="Warn when RetroAchievements isn't working"
           description="When a game starts, show one notice if its emulator has RetroAchievements turned off or isn't signed in (PCSX2 also after a failed login). Never stops the game."
           checked={raWarning}
